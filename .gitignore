@@ -19,3 +19,12 @@ corpus/**
 !corpus/*/manifest.json
 !corpus/*.sh
 .corpus-cache/
+
+# The Springer Nature template package the user downloaded, and the built
+# submission zip. The .tex and .bib are tracked; the class files belong to
+# Springer and the zip is a build artefact.
+Download+the+journal+article+template*.zip
+SmileBERTa-paper-overleaf.zip
+paper-latex/sn-jnl.cls
+paper-latex/user-manual.pdf
+paper-latex/bst/

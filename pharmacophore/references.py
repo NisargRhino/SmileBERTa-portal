@@ -1,144 +1,213 @@
-"""Bibliography, kept separate so citations are data rather than prose.
+"""Bibliography as structured data, rendered to either Vancouver text or BibTeX.
 
-Each entry is cited by key in `paper.py` and numbered in order of first
-appearance, which is the style Journal of Cheminformatics uses.
+Holding fields rather than formatted strings means the Markdown manuscript and
+the LaTeX submission cannot disagree about a citation, and a style change is a
+renderer change rather than seventeen edits.
 
 `verified` records whether the bibliographic details were checked against the
-publisher during this work. Anything False is a reference whose *existence* is
-certain but whose volume or page numbers were written from memory, and memory
-is exactly where fabricated citations come from. Those must be checked against
-the publisher before submission, and the generated manuscript prints a warning
-listing them rather than letting them pass silently.
+publisher during this work. False means the work exists and is correctly
+attributed but its volume or page numbers were written from memory, and memory
+is where fabricated citations come from. Both renderers emit a warning naming
+those entries rather than letting them pass silently.
 """
 
 REFERENCES = {
-    'pdb': {
-        'text': 'Berman HM, Westbrook J, Feng Z, Gilliland G, Bhat TN, Weissig H, '
-                'Shindyalov IN, Bourne PE. The Protein Data Bank. Nucleic Acids Res. '
-                '2000;28:235–242.',
-        'verified': False,
-    },
-    'prolif': {
-        'text': 'Bouysset C, Fiorucci S. ProLIF: a library to encode molecular '
-                'interactions as fingerprints. J Cheminform. 2021;13:72. '
-                'doi: 10.1186/s13321-021-00548-6',
-        'verified': True,
-    },
-    'deepicl': {
-        'text': 'Zhung W, Kim H, Kim WY. 3D molecular generative framework for '
-                'interaction-guided drug design. Nat Commun. 2024;15:2688. '
-                'doi: 10.1038/s41467-024-47011-2',
-        'verified': True,
-    },
-    'masif': {
-        'text': 'Gainza P, Sverrisson F, Monti F, Rodolà E, Boscaini D, Bronstein MM, '
-                'Correia BE. Deciphering interaction fingerprints from protein '
-                'molecular surfaces using geometric deep learning. Nat Methods. '
-                '2020;17:184–192.',
-        'verified': False,
-    },
-    'vina': {
-        'text': 'Trott O, Olson AJ. AutoDock Vina: improving the speed and accuracy '
-                'of docking with a new scoring function, efficient optimization and '
-                'multithreading. J Comput Chem. 2010;31:455–461.',
-        'verified': False,
-    },
-    'vina12': {
-        'text': 'Eberhardt J, Santos-Martins D, Tillack AF, Forli S. AutoDock Vina '
-                '1.2.0: new docking methods, expanded force field, and Python '
-                'bindings. J Chem Inf Model. 2021;61:3891–3898.',
-        'verified': False,
-    },
-    'murcko': {
-        'text': 'Bemis GW, Murcko MA. The properties of known drugs. 1. Molecular '
-                'frameworks. J Med Chem. 1996;39:2887–2893.',
-        'verified': False,
-    },
-    'brics': {
-        'text': 'Degen J, Wegscheid-Gerlach C, Zaliani A, Rarey M. On the art of '
-                'compiling and using "drug-like" chemical fragment spaces. '
-                'ChemMedChem. 2008;3:1503–1507.',
-        'verified': False,
-    },
-    'openbabel': {
-        'text': 'O\'Boyle NM, Banck M, James CA, Morley C, Vandermeersch T, '
-                'Hutchison GR. Open Babel: an open chemical toolbox. J Cheminform. '
-                '2011;3:33.',
-        'verified': False,
-    },
-    'mdanalysis': {
-        'text': 'Michaud-Agrawal N, Denning EJ, Woolf TB, Beckstein O. MDAnalysis: a '
-                'toolkit for the analysis of molecular dynamics simulations. J Comput '
-                'Chem. 2011;32:2319–2327.',
-        'verified': False,
-    },
-    'sklearn': {
-        'text': 'Pedregosa F, Varoquaux G, Gramfort A, et al. Scikit-learn: machine '
-                'learning in Python. J Mach Learn Res. 2011;12:2825–30.',
-        'verified': False,
-    },
-    'pytorch': {
-        'text': 'Paszke A, Gross S, Massa F, et al. PyTorch: an imperative style, '
-                'high-performance deep learning library. In: Advances in Neural '
-                'Information Processing Systems 32. 2019. p. 8024–35.',
-        'verified': False,
-    },
-    'transformer': {
-        'text': 'Vaswani A, Shazeer N, Parmar N, et al. Attention is all you need. '
-                'In: Advances in Neural Information Processing Systems 30. 2017. '
-                'p. 5998–6008.',
-        'verified': False,
-    },
-    'rdkit': {
-        'text': 'RDKit: open-source cheminformatics. https://www.rdkit.org',
-        'verified': True,
-    },
-    'sifts': {
-        'text': 'Velankar S, Dana JM, Jacobsen J, et al. SIFTS: Structure Integration '
-                'with Function, Taxonomy and Sequences resource. Nucleic Acids Res. '
-                '2013;41:D483–D489.',
-        'verified': False,
-    },
-    'fbdd': {
-        'text': 'Erlanson DA, Fesik SW, Hubbard RE, Jahnke W, Jhoti H. Twenty years '
-                'on: the impact of fragments on drug discovery. Nat Rev Drug Discov. '
-                '2016;15:605–619.',
-        'verified': False,
-    },
-    'chemberta': {
-        'text': 'Chithrananda S, Grand G, Ramsundar B. ChemBERTa: large-scale '
-                'self-supervised pretraining for molecular property prediction. arXiv '
-                'preprint arXiv:2010.09885. 2020.',
-        'verified': False,
-    },
-    'posebusters': {
-        'text': 'Buttenschoen M, Morris GM, Deane CM. PoseBusters: AI-based docking '
-                'methods fail to generate physically valid poses or generalise to '
-                'novel sequences. Chem Sci. 2024;15:3130–3139.',
-        'verified': False,
-    },
+    'fbdd': dict(
+        key='Erlanson2016',
+        authors=['Erlanson DA', 'Fesik SW', 'Hubbard RE', 'Jahnke W', 'Jhoti H'],
+        title='Twenty years on: the impact of fragments on drug discovery',
+        journal='Nat Rev Drug Discov', year=2016, volume='15', pages='605–619',
+        doi='10.1038/nrd.2016.109', verified=False),
+    'posebusters': dict(
+        key='Buttenschoen2024',
+        authors=['Buttenschoen M', 'Morris GM', 'Deane CM'],
+        title='PoseBusters: AI-based docking methods fail to generate physically '
+              'valid poses or generalise to novel sequences',
+        journal='Chem Sci', year=2024, volume='15', pages='3130–3139',
+        doi='10.1039/D3SC04185A', verified=False),
+    'prolif': dict(
+        key='Bouysset2021',
+        authors=['Bouysset C', 'Fiorucci S'],
+        title='ProLIF: a library to encode molecular interactions as fingerprints',
+        journal='J Cheminform', year=2021, volume='13', pages='72',
+        doi='10.1186/s13321-021-00548-6', verified=True),
+    'masif': dict(
+        key='Gainza2020',
+        authors=['Gainza P', 'Sverrisson F', 'Monti F', 'Rodolà E', 'Boscaini D',
+                 'Bronstein MM', 'Correia BE'],
+        title='Deciphering interaction fingerprints from protein molecular '
+              'surfaces using geometric deep learning',
+        journal='Nat Methods', year=2020, volume='17', pages='184–192',
+        doi='10.1038/s41592-019-0666-6', verified=False),
+    'deepicl': dict(
+        key='Zhung2024',
+        authors=['Zhung W', 'Kim H', 'Kim WY'],
+        title='3D molecular generative framework for interaction-guided drug design',
+        journal='Nat Commun', year=2024, volume='15', pages='2688',
+        doi='10.1038/s41467-024-47011-2', verified=True),
+    'chemberta': dict(
+        key='Chithrananda2020',
+        authors=['Chithrananda S', 'Grand G', 'Ramsundar B'],
+        title='ChemBERTa: large-scale self-supervised pretraining for molecular '
+              'property prediction',
+        journal='arXiv preprint arXiv:2010.09885', year=2020, volume='', pages='',
+        doi='10.48550/arXiv.2010.09885', verified=False),
+    'pdb': dict(
+        key='Berman2000',
+        authors=['Berman HM', 'Westbrook J', 'Feng Z', 'Gilliland G', 'Bhat TN',
+                 'Weissig H', 'Shindyalov IN', 'Bourne PE'],
+        title='The Protein Data Bank',
+        journal='Nucleic Acids Res', year=2000, volume='28', pages='235–242',
+        doi='10.1093/nar/28.1.235', verified=False),
+    'rdkit': dict(
+        key='RDKit',
+        authors=['Landrum G'],
+        title='RDKit: open-source cheminformatics',
+        journal='', year=None, volume='', pages='',
+        url='https://www.rdkit.org', verified=True),
+    'openbabel': dict(
+        key='OBoyle2011',
+        authors=["O'Boyle NM", 'Banck M', 'James CA', 'Morley C',
+                 'Vandermeersch T', 'Hutchison GR'],
+        title='Open Babel: an open chemical toolbox',
+        journal='J Cheminform', year=2011, volume='3', pages='33',
+        doi='10.1186/1758-2946-3-33', verified=False),
+    'mdanalysis': dict(
+        key='MichaudAgrawal2011',
+        authors=['Michaud-Agrawal N', 'Denning EJ', 'Woolf TB', 'Beckstein O'],
+        title='MDAnalysis: a toolkit for the analysis of molecular dynamics '
+              'simulations',
+        journal='J Comput Chem', year=2011, volume='32', pages='2319–2327',
+        doi='10.1002/jcc.21787', verified=False),
+    'sifts': dict(
+        key='Velankar2013',
+        authors=['Velankar S', 'Dana JM', 'Jacobsen J', 'van Ginkel G',
+                 'Gane PJ', 'Luo J', 'et al.'],
+        title='SIFTS: Structure Integration with Function, Taxonomy and '
+              'Sequences resource',
+        journal='Nucleic Acids Res', year=2013, volume='41', pages='D483–D489',
+        doi='10.1093/nar/gks1258', verified=False),
+    'murcko': dict(
+        key='Bemis1996',
+        authors=['Bemis GW', 'Murcko MA'],
+        title='The properties of known drugs. 1. Molecular frameworks',
+        journal='J Med Chem', year=1996, volume='39', pages='2887–2893',
+        doi='10.1021/jm9602928', verified=False),
+    'brics': dict(
+        key='Degen2008',
+        authors=['Degen J', 'Wegscheid-Gerlach C', 'Zaliani A', 'Rarey M'],
+        title='On the art of compiling and using "drug-like" chemical fragment '
+              'spaces',
+        journal='ChemMedChem', year=2008, volume='3', pages='1503–1507',
+        doi='10.1002/cmdc.200800178', verified=False),
+    'vina': dict(
+        key='Trott2010',
+        authors=['Trott O', 'Olson AJ'],
+        title='AutoDock Vina: improving the speed and accuracy of docking with '
+              'a new scoring function, efficient optimization and multithreading',
+        journal='J Comput Chem', year=2010, volume='31', pages='455–461',
+        doi='10.1002/jcc.21334', verified=False),
+    'vina12': dict(
+        key='Eberhardt2021',
+        authors=['Eberhardt J', 'Santos-Martins D', 'Tillack AF', 'Forli S'],
+        title='AutoDock Vina 1.2.0: new docking methods, expanded force field, '
+              'and Python bindings',
+        journal='J Chem Inf Model', year=2021, volume='61', pages='3891–3898',
+        doi='10.1021/acs.jcim.1c00203', verified=False),
+    'sklearn': dict(
+        key='Pedregosa2011',
+        authors=['Pedregosa F', 'Varoquaux G', 'Gramfort A', 'Michel V',
+                 'Thirion B', 'Grisel O', 'et al.'],
+        title='Scikit-learn: machine learning in Python',
+        journal='J Mach Learn Res', year=2011, volume='12', pages='2825–2830',
+        verified=False),
+    'pytorch': dict(
+        key='Paszke2019',
+        authors=['Paszke A', 'Gross S', 'Massa F', 'Lerer A', 'Bradbury J',
+                 'Chanan G', 'et al.'],
+        title='PyTorch: an imperative style, high-performance deep learning '
+              'library',
+        journal='Adv Neural Inf Process Syst', year=2019, volume='32',
+        pages='8024–8035', verified=False),
+    'transformer': dict(
+        key='Vaswani2017',
+        authors=['Vaswani A', 'Shazeer N', 'Parmar N', 'Uszkoreit J', 'Jones L',
+                 'Gomez AN', 'et al.'],
+        title='Attention is all you need',
+        journal='Adv Neural Inf Process Syst', year=2017, volume='30',
+        pages='5998–6008', verified=False),
 }
+
+
+def vancouver(entry):
+    """One reference in the style this journal's published articles use."""
+    authors = ', '.join(entry['authors'])
+    bits = ['%s. %s.' % (authors, entry['title'])]
+    if entry.get('journal'):
+        tail = entry['journal'] + '.'
+        if entry.get('year'):
+            tail += ' %s' % entry['year']
+            if entry.get('volume'):
+                tail += ';%s' % entry['volume']
+                if entry.get('pages'):
+                    tail += ':%s' % entry['pages']
+            tail += '.'
+        bits.append(tail)
+    elif entry.get('year'):
+        bits.append('%s.' % entry['year'])
+    if entry.get('doi'):
+        bits.append('doi: %s' % entry['doi'])
+    if entry.get('url'):
+        bits.append(entry['url'])
+    return ' '.join(bits)
+
+
+def bibtex(entry):
+    """A BibTeX record for the Springer Nature template's bibliography."""
+    kind = 'article' if entry.get('journal') else 'misc'
+    fields = [('author', ' and '.join(entry['authors'])),
+              ('title', '{%s}' % entry['title'])]
+    if entry.get('journal'):
+        fields.append(('journal', entry['journal']))
+    if entry.get('year'):
+        fields.append(('year', str(entry['year'])))
+    if entry.get('volume'):
+        fields.append(('volume', entry['volume']))
+    if entry.get('pages'):
+        # BibTeX wants an ASCII double hyphen for page ranges, not an en dash.
+        fields.append(('pages', entry['pages'].replace('–', '--')))
+    if entry.get('doi'):
+        fields.append(('doi', entry['doi']))
+    if entry.get('url'):
+        fields.append(('howpublished', '\\url{%s}' % entry['url']))
+    body = ',\n'.join('  %s = {%s}' % (k, v) for k, v in fields)
+    return '@%s{%s,\n%s\n}' % (kind, entry['key'], body)
 
 
 class Bibliography:
     """Numbers references in order of first citation."""
 
-    def __init__(self):
+    def __init__(self, latex=False):
         self.order = []
+        self.latex = latex
 
     def cite(self, *keys):
-        numbers = []
         for key in keys:
             if key not in REFERENCES:
                 raise KeyError('unknown reference %r' % key)
             if key not in self.order:
                 self.order.append(key)
-            numbers.append(self.order.index(key) + 1)
-        return '[%s]' % ', '.join(str(n) for n in sorted(numbers))
+        if self.latex:
+            return '\\cite{%s}' % ','.join(REFERENCES[k]['key'] for k in keys)
+        numbers = sorted(self.order.index(k) + 1 for k in keys)
+        return '[%s]' % ', '.join(str(n) for n in numbers)
 
     def rendered(self):
-        return ['%d. %s' % (i + 1, REFERENCES[k]['text'])
+        return ['%d. %s' % (i + 1, vancouver(REFERENCES[k]))
                 for i, k in enumerate(self.order)]
 
+    def bibfile(self):
+        return '\n\n'.join(bibtex(REFERENCES[k]) for k in self.order) + '\n'
+
     def unverified(self):
-        return [k for k in self.order if not REFERENCES[k]['verified']]
+        return [k for k in self.order if not REFERENCES[k].get('verified')]
