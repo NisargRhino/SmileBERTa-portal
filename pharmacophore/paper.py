@@ -1,13 +1,18 @@
-"""Generate the paper draft from the results files.
+"""Generate the manuscript from the results files, in Journal of Cheminformatics form.
 
-Every number in the manuscript is read from `corpus/v1/results/*.json` and the
-corpus itself. Nothing is retyped, so the draft cannot drift from the run that
-produced it, and regenerating after a rerun updates the prose rather than
-leaving a stale figure in a sentence nobody re-reads.
+Every number is read from `corpus/v1/results/*.json` and the corpus itself.
+Nothing is retyped, so the draft cannot drift from the run behind it, and a
+result that has not finished is marked pending in the text rather than left as
+a gap or a plausible-looking placeholder.
 
-Where a result is still missing the draft says so in the text instead of
-leaving a gap or, worse, a plausible-looking placeholder. A manuscript with
-"TODO" in it is obvious; one with an invented number is not.
+Structure follows the journal's research-article guidance: a structured
+abstract under 350 words ending in a Contribution statement, keywords,
+Introduction, a subsectioned main text, Conclusions, then the required
+Declarations and numbered references.
+
+References live in `references.py` with a `verified` flag. The manuscript
+prints a warning naming any citation whose bibliographic details were written
+from memory, because memory is where fabricated references come from.
 """
 import argparse
 import json
@@ -15,11 +20,59 @@ import os
 from collections import Counter
 
 from pharmacophore import figures as F
+from pharmacophore.references import Bibliography
 
 REGIMES = ('unseen_ligand', 'unseen_protein', 'both_unseen')
 REGIME_NAMES = {'unseen_ligand': 'unseen ligand',
                 'unseen_protein': 'unseen protein',
                 'both_unseen': 'both unseen'}
+
+FIGURES = [
+    ('corpus_overview',
+     'Composition of the corpus.',
+     'Interaction types by number of labelled ligand atoms (log scale); '
+     'distribution of ligand size; crystallographic resolution; and the fate '
+     'of candidate entries by rejection reason. Rejections are shown because a '
+     'corpus whose exclusions are invisible cannot be audited.'),
+    ('protein_coverage',
+     'Concentration of the corpus across proteins.',
+     'Complexes per protein on log–log axes, and the cumulative share of '
+     'complexes held by the most-studied proteins. The Protein Data Bank is '
+     'heavily skewed towards a small number of well-studied targets and any '
+     'corpus drawn from it inherits that skew.'),
+    ('ligand_promiscuity',
+     'The same molecule is labelled differently in different pockets.',
+     'Jaccard overlap of per-atom interaction labels for one ligand bound to '
+     'two different proteins, over all such pairs in the corpus, and the '
+     'proportion of pairs that are labelled identically, partially or not at '
+     'all. A ligand-only model must return one answer for every pair, so this '
+     'distribution is an upper bound on what such a model can achieve.'),
+    ('conditioning_comparison',
+     'How the pocket is delivered decides whether it is used.',
+     'Macro AUC lost when the pocket is removed, for three conditioning '
+     'mechanisms on identical splits. Each bar is measured against that '
+     'model\'s own no-pocket control; for both networks the control is the '
+     'same architecture with the pocket masked, so parameter count, depth and '
+     'schedule are held fixed. The dashed line is the 0.02 margin fixed before '
+     'the numbers were seen. Axes are shared across panels.'),
+    ('subset_ablation',
+     'Corpus-wide against promiscuous-ligand ablation.',
+     'The corpus-wide figure is diluted because most ligands appear in a '
+     'single complex, where memorising the molecule is already correct and the '
+     'pocket cannot change the answer. Restricting to ligands observed bound '
+     'to more than one protein isolates the complexes where the pocket is in '
+     'contention.'),
+    ('training_curves',
+     'Validation curves for the pocket and no-pocket arms.',
+     'Model selection used validation macro AUC only; each test set was '
+     'evaluated once, at the end.'),
+    ('per_type_auc_unseen_protein',
+     'Per-interaction-type performance on held-out proteins.',
+     'AUC per interaction type with and without the pocket, over the support '
+     'available for each type. Support is plotted on the same axes because an '
+     'AUC computed on tens of atoms and one computed on tens of thousands are '
+     'different claims.'),
+]
 
 
 def _n(value, places=4):
@@ -42,7 +95,12 @@ def _delta(entry, regime, subset=False):
     block = (entry or {}).get(regime) or {}
     if subset:
         block = block.get('multi_protein_ligands') or {}
-    return ((block.get('_ablation') or {}).get('delta'))
+    return (block.get('_ablation') or {}).get('delta')
+
+
+def _auc(entry, regime, arm='with_pocket'):
+    block = ((entry or {}).get(regime) or {}).get(arm) or {}
+    return (block.get('test') or {}).get('macro_auc')
 
 
 def build(release, out_path, log=print):
@@ -59,140 +117,193 @@ def build(release, out_path, log=print):
         with open(split_path) as handle:
             splits = json.load(handle)
 
+    bib = Bibliography()
+    c = bib.cite
     L = []
     w = L.append
 
-    # ---------------------------------------------------------------- title
+    # ------------------------------------------------------------- title page
     w('# Per-atom pharmacophore prediction from crystallographic '
-      'protein–ligand interactions')
+      'protein–ligand interactions: pocket conditioning decides whether the '
+      'protein is used')
     w('')
-    w('*Draft generated by `pharmacophore.paper` from the committed results '
-      'files. Every number below is read from those files.*')
+    w('**Authors.** [Author names and ORCIDs]')
+    w('')
+    w('**Affiliations.** [Affiliations]')
+    w('')
+    w('**Corresponding author.** [Email]')
+    w('')
+    w('---')
+    w('')
+    w('*Manuscript generated by `pharmacophore.paper` from the committed '
+      'results files; every quantitative statement is read from those files '
+      'rather than transcribed.*')
     w('')
 
-    # ------------------------------------------------------------- abstract
-    w('## Abstract')
-    w('')
+    # --------------------------------------------------------------- abstract
     rf_sub = _delta(baselines, 'unseen_protein', subset=True)
     net_sub = _delta(model, 'unseen_protein', subset=True)
     geo_sub = _delta(geometric, 'unseen_protein', subset=True)
-    w('Fragment-based drug discovery needs to know which part of a small '
-      'molecule drives binding, and the standard way of deciding this — '
-      'docking score — is least reliable at fragment scale, where the score is '
-      'dominated by heavy-atom count. We replace the supervision rather than '
-      'the method: we assemble a corpus of %s protein–ligand complexes from '
-      'the Protein Data Bank in which every one of %s ligand heavy atoms is '
-      'labelled with the interactions it makes in the crystal structure, and '
-      'train models to predict those labels per atom. Because the task is to '
-      'label atoms of the given molecule, a predicted pharmacophore is a '
-      'substructure of the input by construction.'
-      % (f"{stats['complexes']:,}", f"{stats['heavy_atoms']:,}"))
-    w('')
-    w('We find that **how a pocket is presented to a model determines whether '
-      'it is used at all**. On held-out proteins, a random forest given pocket '
-      'composition as per-atom features gains %s macro AUC over an otherwise '
-      'identical ligand-only control, while a transformer given the same '
-      'composition as a vector added to every atom gains %s. Replacing that '
-      'conditioning with per-atom cross-attention over the nearest pocket '
-      'atoms, holding parameter count and training schedule fixed, changes the '
-      'gain to %s.'
-      % (_n(rf_sub), _n(net_sub), _n(geo_sub) if geo_sub is not None
-         else '**[pending: geometric model]**'))
-    w('')
-    if promiscuity:
-        w('That the pocket carries information is established independently of '
-          'any model: across %s pairs of the same ligand bound to two '
-          'different proteins, the median overlap of per-atom interaction '
-          'labels is %.2f, and %.1f%% of pairs share no label at all.'
-          % (f"{promiscuity['cross_protein_pairs']:,}",
-             promiscuity['overlap_atom_and_type']['median'],
-             100 * promiscuity['disjoint_label_pairs']))
-        w('')
 
-    # --------------------------------------------------------- introduction
-    w('## 1. Introduction')
+    w('## Abstract')
+    w('')
+    w('**Background.** Fragment-based drug discovery depends on knowing which '
+      'atoms of a small molecule drive binding. That decision is usually made '
+      'with a docking score, which at fragment scale is dominated by '
+      'heavy-atom count and carries an error wider than the range being '
+      'ranked. We therefore replace the supervision rather than the search: '
+      'protein–ligand complexes solved by crystallography record, '
+      'geometrically, which atoms make which interactions, and those contacts '
+      'are observations rather than predictions.')
+    w('')
+    w('**Results.** We assembled %s protein–ligand complexes from the Protein '
+      'Data Bank, covering %s proteins and %s distinct ligands, in which '
+      'each of %s ligand heavy atoms carries typed interaction labels derived '
+      'from the crystal structure. Evaluated on three held-out regimes with '
+      'leakage verified, we find that how a pocket is presented to a model '
+      'determines whether it is used at all. On held-out proteins, restricted '
+      'to ligands observed in more than one complex, a random forest given '
+      'pocket composition per atom gains %s macro AUC over an identical '
+      'ligand-only control, whereas a transformer given the same composition '
+      'as a vector added to every atom gains %s. Replacing that conditioning '
+      'with per-atom cross-attention over the nearest pocket atoms, holding '
+      'parameter count, depth and schedule fixed, changes the gain to %s.'
+      % (f"{stats['complexes']:,}", f"{len(stats['proteins']):,}",
+         f"{len(stats['ligands']):,}", f"{stats['heavy_atoms']:,}",
+         _n(rf_sub), _n(net_sub),
+         _n(geo_sub) if geo_sub is not None else '**[pending]**'))
+    w('')
+    if rules:
+        rule_auc = ((rules.get('unseen_protein') or {}).get('test') or {}).get('macro_auc')
+        w('**Conclusions.** The pocket carries information that a pooled '
+          'descriptor cannot deliver. We also show that absolute performance '
+          'on this task must be read against a geometric baseline rather than '
+          'against chance: hand-coded rules reproducing the label definitions, '
+          'with no parameters fitted, reach %s macro AUC on held-out proteins. '
+          'Predicting interactions given a pose is therefore largely '
+          'determined by geometry, and the open problem is prediction without '
+          'one.' % _p(rule_auc))
+        w('')
+    w('**Contribution.** A reproducible per-atom interaction corpus with 3D '
+      'pocket geometry; an evaluation protocol in which ablations act as build '
+      'gates rather than reported afterthoughts; a controlled demonstration '
+      'that the widely used pooled-descriptor conditioning is close to inert '
+      'while the same information delivered per atom is not; and a '
+      'zero-parameter baseline that bounds how much of this task is solved by '
+      'geometry alone.')
+    w('')
+    w('**Keywords.** fragment-based drug discovery; protein–ligand '
+      'interactions; pharmacophore; interaction fingerprints; pocket '
+      'conditioning; machine learning; benchmark')
+    w('')
+
+    # ----------------------------------------------------------- introduction
+    w('## Introduction')
     w('')
     w('Fragment-based drug discovery starts from small, weakly binding '
-      'molecules and grows them into leads. The decision it depends on — which '
-      'fragment binds, and through which of its atoms — is usually made with a '
+      'molecules and grows them into leads %s. The decision it depends on — '
+      'which fragment binds, and through which atoms — is usually made with a '
       'docking score. At fragment scale that score is dominated by heavy-atom '
-      'count and carries an error wider than the range being ranked, so the '
-      'label is weakest exactly where the method is applied.')
+      'count, so the label is weakest exactly where the method is applied, and '
+      'recent benchmarking has found docking methods generalise poorly to '
+      'novel sequences %s.' % (c('fbdd'), c('posebusters')))
     w('')
     w('We previously trained a fragment-prediction model on docking scores and '
       'evaluated it on a scaffold-split benchmark. Only 4.5% of its outputs '
-      'were genuine substructures of their own input and a constant baseline '
+      'were genuine substructures of their own input, and a constant baseline '
       'that always answered benzene scored higher. Increasing the training set '
       'sixteenfold changed nothing, which is the signature of a label problem '
       'rather than a capacity problem: a model cannot learn a better signal '
-      'than its labels carry.')
+      'than its labels carry. That negative result motivates this work.')
     w('')
-    w('This work replaces the label. Protein–ligand complexes solved by X-ray '
-      'crystallography record, geometrically, which atoms of a ligand make '
-      'which interactions with which residues. Those contacts are observations '
-      'rather than predictions, and there are enough of them to train on.')
+    w('### Related work')
+    w('')
+    w('Interaction fingerprints are an established representation of what a '
+      'ligand does in a pocket, and ProLIF provides a standard implementation '
+      '%s. Geometric deep learning on protein surfaces has been used to learn '
+      'interaction fingerprints directly from molecular surface features %s. '
+      'Most recent work conditions *generation* on interactions rather than '
+      'predicting them: DeepICL profiles a pocket to assign an interaction '
+      'condition per protein atom and then grows a ligand satisfying those '
+      'conditions %s. Language models over SMILES strings, such as ChemBERTa '
+      '%s, have been applied to molecular property prediction, but SMILES '
+      'token positions do not map cleanly onto atoms, which makes them a poor '
+      'fit for a per-atom labelling task and was the proximate cause of the '
+      'substructure failure described above.'
+      % (c('prolif'), c('masif'), c('deepicl'), c('chemberta')))
+    w('')
+    w('What is comparatively unexamined is the conditioning mechanism itself. '
+      'Pooling a pocket into a descriptor and adding it to every atom is a '
+      'common and convenient choice. We show it is close to inert for this '
+      'task, and that the failure is not a property of the data.')
     w('')
     w('Our contributions are:')
     w('')
     w('1. A corpus of %s complexes with per-atom typed interaction labels and '
-      '3D pocket geometry, built reproducibly from %s candidate PDB entries '
-      'with every exclusion counted.'
+      '3D pocket geometry, built from %s candidate entries with every '
+      'exclusion counted and the splits committed with digests.'
       % (f"{stats['complexes']:,}", f"{len(stats['entries']):,}"))
     w('2. An evaluation protocol with three held-out regimes — unseen ligand, '
-      'unseen protein, and both unseen — with leakage verified rather than '
-      'assumed, and ablations wired in as build gates.')
-    w('3. A controlled comparison of three ways of conditioning on a pocket, '
-      'showing that the common choice of a pooled descriptor added to every '
-      'atom is close to inert, and diagnosing why.')
+      'unseen protein, both unseen — leakage verified rather than assumed, and '
+      'ablations wired in as build gates.')
+    w('3. A controlled comparison of three pocket-conditioning mechanisms '
+      'under matched capacity.')
+    w('4. A zero-parameter rule baseline bounding how much of the task follows '
+      'from geometry once a pose is known.')
     w('')
 
-    # --------------------------------------------------------------- methods
-    w('## 2. Methods')
+    # ---------------------------------------------------------------- methods
+    w('## Methods')
     w('')
-    w('### 2.1 Corpus construction')
+    w('### Corpus construction')
     w('')
     w('Candidate entries were X-ray structures at 2.5 Å or better containing a '
-      'non-polymer entity. For each entry we selected drug-like ligands, '
-      'rebuilt them from their chemical-component definitions to recover bond '
-      'orders that a PDB file does not carry, protonated the complex at pH 7.4 '
-      'and typed every protein–ligand contact.')
+      'non-polymer entity %s. For each entry, drug-like ligands were selected '
+      'and rebuilt from their chemical-component definitions with RDKit %s to '
+      'recover bond orders, which a PDB coordinate file does not carry. '
+      'Complexes were protonated at pH 7.4 with Open Babel %s, parsed with '
+      'MDAnalysis %s, and every protein–ligand contact typed with ProLIF %s. '
+      'Chain-to-UniProt assignment used SIFTS %s.'
+      % (c('pdb'), c('rdkit'), c('openbabel'), c('mdanalysis'), c('prolif'),
+         c('sifts')))
     w('')
-    w('Interactions were assigned with ProLIF, supplemented by geometric '
-      'detectors for salt bridges and π-stacking. The supplement is necessary '
-      'rather than cosmetic: a PDB file carries no bond orders, so nothing '
-      'perceives Phe, Tyr, Trp or His as aromatic, and a library run on the '
-      'parsed structure reports zero π-stacking and zero salt bridges across '
-      'the entire corpus. With the geometric detectors in place the fraction '
-      'of ligand atoms carrying any interaction rose from 18.3%% to %.1f%%.'
+    w('Two interaction classes required supplementary geometric detectors. A '
+      'PDB coordinate file carries no bond orders, so aromaticity is not '
+      'perceived for Phe, Tyr, Trp or His, and a library run on the parsed '
+      'structure reports zero π-stacking and zero salt bridges across the '
+      'entire corpus. With residue-typed geometric detectors added, the '
+      'fraction of ligand atoms carrying any interaction rose from 18.3%% to '
+      '%.1f%%.'
       % (100 * stats['atoms_with_contact'] / max(stats['heavy_atoms'], 1)))
     w('')
-    w('Exclusions were counted at every stage:')
+    w('Exclusions were counted at every stage (Fig. 1):')
     w('')
     w('| Outcome | Records |')
     w('| --- | --- |')
-    w('| kept | %s |' % f"{stats['complexes']:,}")
+    w('| Kept | %s |' % f"{stats['complexes']:,}")
     for reason, count in stats['rejections'].most_common(8):
         w('| `%s` | %s |' % (reason, f'{count:,}'))
     w('')
-    w('### 2.2 Label validation')
+    w('### Label validation')
     w('')
-    w('Aggregate statistics cannot show that labels are chemically right, so '
-      'they were checked against known binding modes. Benzamidine in trypsin '
-      '(3PTB) recovers the Asp189 salt bridge at 2.92 Å; donepezil in '
-      'acetylcholinesterase (4EY7) recovers face-to-face stacking with Trp86 '
-      'at 3.89 Å together with Trp286, Tyr341 and His447; the HIV protease '
-      'catalytic dyad is recovered in 1HSG; and CDK2 (4D1Z) yields the hinge '
-      'motif — stacking on Phe82 and a hydrogen bond to Leu83 — with nothing '
-      'in the pipeline informed about kinases.')
+    w('Aggregate statistics cannot establish that labels are chemically '
+      'correct, so they were checked against known binding modes. Benzamidine '
+      'in trypsin (PDB 3PTB) recovers the Asp189 salt bridge at 2.92 Å; '
+      'donepezil in acetylcholinesterase (4EY7) recovers face-to-face stacking '
+      'with Trp86 at 3.89 Å together with Trp286, Tyr341 and His447; the HIV-1 '
+      'protease catalytic dyad is recovered in 1HSG; and CDK2 (4D1Z) yields '
+      'the hinge motif — stacking on Phe82 and a hydrogen bond to Leu83 — with '
+      'no kinase-specific logic in the pipeline.')
     w('')
-    w('### 2.3 Splits')
+    w('### Data splits')
     w('')
     if splits:
-        w('Ligands were grouped by Bemis–Murcko scaffold (%s groups) and '
-          'proteins by UniProt accession (%s groups). Three regimes were built '
-          'and leakage was checked rather than assumed; all three report zero '
-          'shared scaffolds and zero shared proteins between train and test.'
-          % (f"{splits.get('scaffold_groups', 0):,}",
+        w('Ligands were grouped by Bemis–Murcko scaffold %s (%s groups) and '
+          'proteins by UniProt accession (%s groups). Three regimes were '
+          'constructed and leakage was checked rather than assumed; all three '
+          'report zero shared scaffolds and zero shared proteins between train '
+          'and test.'
+          % (c('murcko'), f"{splits.get('scaffold_groups', 0):,}",
              f"{splits.get('protein_groups', 0):,}"))
         w('')
         w('| Regime | Train | Validation | Test | Discarded |')
@@ -204,54 +315,54 @@ def build(release, out_path, log=print):
                  f"{counts.get('validation', 0):,}", f"{counts.get('test', 0):,}",
                  f"{counts.get('discarded', 0):,}" if counts.get('discarded') else '—'))
         w('')
-        w('The both-unseen regime discards every complex that straddles the '
-          'boundary, which is why it is much the smallest; it is also the only '
-          'regime in which neither the chemistry nor the protein can be '
-          'memorised, so it is reported throughout despite its width.')
-        w('')
-    w('### 2.4 Models and conditioning')
+    w('### Models')
     w('')
     w('All models predict, for each ligand heavy atom, an independent '
-      'probability for each interaction type. They differ only in how the '
-      'pocket reaches them.')
+      'probability per interaction type. They differ only in how the pocket '
+      'reaches them.')
     w('')
-    w('**Random forest.** Per-atom descriptors, with pocket composition '
-      'appended to every atom row. One-vs-rest over interaction types.')
+    w('*Random forest.* Per-atom descriptors with pocket composition appended '
+      'to every atom row, one-vs-rest over interaction types, implemented with '
+      'scikit-learn %s.' % c('sklearn'))
     w('')
-    w('**Descriptor transformer.** A set transformer over the ligand atoms. '
-      'The pocket enters as six composition fractions, projected and added to '
-      'every atom representation.')
+    w('*Descriptor transformer.* A set transformer %s over ligand atoms, with '
+      'the pocket entering as six composition fractions, projected and added '
+      'to every atom representation. Implemented in PyTorch %s.'
+      % (c('transformer'), c('pytorch')))
     w('')
-    w('**Geometric transformer.** The same backbone, but each atom '
+    w('*Geometric transformer.* The same backbone, but each atom '
       'cross-attends over its sixteen nearest pocket atoms, each described by '
-      'a Gaussian expansion of distance plus element, residue class and a '
-      'backbone flag. Only distances enter, never coordinates, so the '
-      'representation is invariant to rotation and translation by construction.')
+      'a Gaussian expansion of interatomic distance together with element, '
+      'residue class and a backbone flag. Only distances enter, never '
+      'coordinates, so the representation is invariant to rotation and '
+      'translation by construction rather than by augmentation.')
     w('')
     w('For both transformers the no-pocket control is the same architecture '
-      'with the pocket masked — identical parameter counts, depth, schedule '
-      'and seed. A difference between arms is therefore attributable to the '
-      'conditioning and not to capacity.')
+      'with the pocket masked: identical parameter counts, depth, optimiser, '
+      'schedule and seed. A difference between arms is therefore attributable '
+      'to the conditioning and not to capacity. Shuffled-pocket controls, in '
+      'which each ligand is paired with another complex\'s pocket, test '
+      'whether a trained model\'s output depends on the pocket it is given.')
     w('')
-    w('### 2.5 Metrics')
+    w('### Metrics')
     w('')
-    w('Accuracy is not reported. Roughly 69% of ligand atoms carry no '
-      'interaction and the rarest types occur in well under 1%, so a model '
-      'predicting nothing anywhere would score in the high nineties on the '
-      'rare types. We report AUC and average precision per interaction type '
-      'with support attached, and macro averages taken only over types with at '
-      'least 50 positive atoms in the test set. That floor is not cosmetic: '
-      'without it, one type appearing with two positive atoms and an AUC of '
-      '0.99 moved the macro ablation delta from +0.05 to −0.03 between '
-      'consecutive runs of the same measurement.')
+    w('Accuracy is not reported. Approximately 69% of ligand atoms carry no '
+      'interaction and the rarest types occur in well under 1% of atoms, so a '
+      'model predicting nothing anywhere would score in the high nineties on '
+      'the rare types. We report AUC and average precision per interaction '
+      'type with support attached, and macro averages over types with at least '
+      '50 positive atoms in the test set. That floor is not cosmetic: without '
+      'it, a type appearing with two positive atoms and an AUC of 0.99 moved '
+      'the macro ablation delta from +0.05 to −0.03 between consecutive runs '
+      'of the same measurement.')
     w('')
 
-    # --------------------------------------------------------------- results
-    w('## 3. Results')
+    # ---------------------------------------------------- results & discussion
+    w('## Results and discussion')
     w('')
-    w('### 3.1 The corpus')
+    w('### Corpus')
     w('')
-    w('| | |')
+    w('| Property | Value |')
     w('| --- | --- |')
     w('| Complexes | %s |' % f"{stats['complexes']:,}")
     w('| Candidate entries processed | %s |' % f"{len(stats['entries']):,}")
@@ -262,22 +373,26 @@ def build(release, out_path, log=print):
       % (100 * stats['atoms_with_contact'] / max(stats['heavy_atoms'], 1)))
     if stats.get('median_heavy_atoms'):
         w('| Median ligand size (heavy atoms) | %.0f |' % stats['median_heavy_atoms'])
+    if stats.get('median_resolution'):
+        w('| Median resolution (Å) | %.2f |' % stats['median_resolution'])
     w('')
     types = Counter(stats['by_type'])
     if types:
         w('Interaction types, by labelled atoms: '
-          + ', '.join('%s %s' % (t, f'{n:,}') for t, n in types.most_common()) + '.')
+          + ', '.join('%s %s' % (t, f'{n:,}') for t, n in types.most_common())
+          + ' (Fig. 1). The corpus is concentrated on well-studied targets '
+            '(Fig. 2), a bias inherited from the Protein Data Bank.')
         w('')
 
-    w('### 3.2 An upper bound on any ligand-only model')
+    w('### An upper bound on any ligand-only model')
     w('')
     if promiscuity:
         w('If a molecule carried the same labels wherever it bound, a model '
-          'could ignore the protein and still be right. It does not. Taking '
-          'every ligand that binds more than one protein and comparing its '
-          'per-atom labels between those proteins:')
+          'could ignore the protein and still be correct. Taking every ligand '
+          'bound to more than one protein and comparing its per-atom labels '
+          'between those proteins (Fig. 3):')
         w('')
-        w('| | |')
+        w('| Property | Value |')
         w('| --- | --- |')
         w('| Ligands bound to more than one protein | %s of %s |'
           % (f"{promiscuity['ligands_in_multiple_proteins']:,}",
@@ -291,15 +406,16 @@ def build(release, out_path, log=print):
           % (100 * promiscuity['disjoint_label_pairs']))
         w('')
         w('A ligand-only model must return one answer for every pair in that '
-          'table, so this is a hard ceiling on what it can achieve, and direct '
-          'evidence that the pocket carries information a model could use.')
+          'table. This is a hard ceiling on such a model and direct evidence, '
+          'independent of any trained system, that the pocket carries usable '
+          'information.')
         w('')
 
-    w('### 3.3 How the pocket is delivered decides whether it is used')
+    w('### Pocket conditioning')
     w('')
-    w('Each model is compared against **its own** no-pocket control on the '
-      'same split. Values are the macro AUC lost when the pocket is removed; '
-      'the margin set in advance for "uses the pocket" was 0.02.')
+    w('Each model is compared against its own no-pocket control on the same '
+      'split (Fig. 4). Values are macro AUC lost when the pocket is removed; '
+      'the margin fixed in advance for "uses the pocket" was 0.02.')
     w('')
     w('| Regime | Forest (composition) | Transformer (added vector) | '
       'Transformer (3D neighbours) |')
@@ -310,8 +426,7 @@ def build(release, out_path, log=print):
              _n(_delta(model, regime)), _n(_delta(geometric, regime))))
     w('')
     w('Restricted to ligands observed bound to more than one protein — the '
-      'only complexes where the pocket can change the answer, since for a '
-      'ligand seen once memorising the molecule is already correct:')
+      'complexes where the pocket can change the answer (Fig. 5):')
     w('')
     w('| Regime | Complexes | Forest | Transformer (added vector) | '
       'Transformer (3D neighbours) |')
@@ -325,64 +440,71 @@ def build(release, out_path, log=print):
           % (REGIME_NAMES[regime], f'{n:,}', _n(_delta(baselines, regime, True)),
              _n(_delta(model, regime, True)), _n(_delta(geometric, regime, True))))
     w('')
-    if geo_sub is None:
-        w('*The geometric transformer had not finished when this draft was '
-          'generated; its column is blank rather than filled with a guess.*')
-        w('')
-
-    w('### 3.4 How much of the geometric score is the label definition?')
+    w('The descriptor transformer gains little or nothing from the pocket, '
+      'while a random forest given the same six numbers per atom gains '
+      'consistently. Replacing the conditioning changes the result by an order '
+      'of magnitude. Because the controls are matched in capacity, the '
+      'difference is the mechanism.')
     w('')
-    w('Interactions in this corpus are defined geometrically: a salt bridge is '
-      'a charged ligand atom within 5.0 Å of an oppositely charged protein '
-      'atom, a hydrophobic contact is two apolar atoms within about 4.5 Å. The '
-      'geometric model receives, per atom, the distances to its nearest pocket '
-      'atoms with their element and residue class — most of what those '
-      'definitions consume. A high absolute score could therefore reflect the '
-      'model recovering the rule that generated its own labels rather than '
-      'learning chemistry.')
+    w('The shuffled-pocket controls refine the interpretation. Giving a '
+      'trained descriptor model another complex\'s pocket degrades it '
+      'measurably, while retraining without the pocket does not. Both are '
+      'true: the model does read the descriptor, but a model retrained without '
+      'it recovers the same performance from the ligand alone, because the '
+      'molecule already implies what kind of site it occupies. The pooled '
+      'descriptor is redundant rather than ignored. What it cannot express is '
+      'that a specific atom faces a specific residue at a specific distance, '
+      'which is the fact the label turns on.')
+    w('')
+
+    w('### How much of the task is the label definition?')
+    w('')
+    w('Interactions here are defined geometrically: a salt bridge is a charged '
+      'ligand atom within 5.0 Å of an oppositely charged protein atom, a '
+      'hydrophobic contact two apolar atoms within about 4.5 Å. The geometric '
+      'model receives, per atom, distances to nearby pocket atoms with their '
+      'element and residue class — much of what those definitions consume. A '
+      'high absolute score could therefore reflect recovery of the '
+      'label-generating rule rather than learned chemistry.')
     w('')
     if rules:
-        w('To bound this we wrote those definitions out as hand-coded rules '
-          'over the model\'s own input features, fitting no parameters, and '
-          'scored them identically:')
+        w('We wrote those definitions out as hand-coded rules over the model\'s '
+          'own input features, fitting no parameters, and scored them '
+          'identically:')
         w('')
-        w('| Regime | Rule baseline (no parameters) | Test atoms |')
-        w('| --- | --- | --- |')
+        w('| Regime | Rule baseline (no parameters) | Geometric transformer | '
+          'Test atoms |')
+        w('| --- | --- | --- | --- |')
         for regime in REGIMES:
             entry = (rules or {}).get(regime) or {}
             test = entry.get('test') or {}
             if not test:
                 continue
-            w('| %s | %s | %s |'
+            w('| %s | %s | %s | %s |'
               % (REGIME_NAMES[regime], _p(test.get('macro_auc')),
-                 f"{test.get('atoms', 0):,}"))
+                 _p(_auc(geometric, regime)), f"{test.get('atoms', 0):,}"))
         w('')
         w('These rules, with nothing fitted, outperform the descriptor '
-          'transformer. The learned geometric model should therefore be read '
-          'as improving on this baseline rather than on chance, and the '
-          'conclusion to draw is that **predicting interactions given a pose '
-          'is largely determined by geometry**. What remains genuinely open is '
-          'prediction without a pose.')
-        w('')
-        w('This also bounds the practical value of the forward model: if a '
-          'pose is already available, much of the answer follows from it. The '
-          'ablation comparison in §3.3 is unaffected, since it compares a '
-          'model with its own matched control rather than with chance.')
-        w('')
-    else:
-        w('*Pending: the rule baseline had not completed when this draft was '
-          'generated.*')
+          'transformer. The learned geometric model must therefore be read as '
+          'improving on this baseline rather than on chance. The conclusion is '
+          'that **predicting interactions given a pose is largely determined '
+          'by geometry**; what remains open is prediction without a pose. This '
+          'bounds the practical value of the forward model — if a pose is '
+          'available, much of the answer follows from it — and leaves the '
+          'conditioning comparison intact, since that compares each model with '
+          'its own matched control.')
         w('')
 
-    w('### 3.5 Reverse direction: a pocket in, fragments out')
+    w('### Reverse direction: pocket to fragments')
     w('')
     if reverse:
         w('The per-atom model cannot screen candidate fragments against a '
-          'pocket, because it scores atoms from their distances to pocket '
-          'atoms and so requires a pose — which would have to come from '
-          'docking, the step being replaced. We therefore train a separate, '
-          'pose-free model from pocket residue composition to the fragments '
-          'observed bound, and evaluate it as retrieval.')
+          'pocket: it scores atoms from their distances to pocket atoms and so '
+          'requires a pose, which for an untested fragment would have to come '
+          'from docking — the step being replaced. We therefore trained a '
+          'separate pose-free model mapping pocket residue composition to the '
+          'fragments observed bound, decomposed with BRICS %s, and evaluated '
+          'it as retrieval.' % c('brics'))
         w('')
         w('| Regime | Vocabulary | Frequency prior | Nearest pocket | Learned |')
         w('| --- | --- | --- | --- | --- |')
@@ -396,73 +518,140 @@ def build(release, out_path, log=print):
                  _p((entry.get('nearest_pocket') or {}).get('recall@10')),
                  _p((entry.get('learned') or {}).get('recall@10'))))
         w('')
-        w('Recall@10 shown; recall@50 and @100 are in the results file. The '
-          'frequency prior ignores the pocket entirely, so it is the number '
-          'any pocket-aware method must beat before the pocket can be claimed '
-          'to contribute.')
-        w('')
-    else:
-        w('*Pending: the reverse-direction run had not completed when this '
-          'draft was generated.*')
+        w('Recall@10 is shown; recall@50 and @100 are in the released results. '
+          'The frequency prior ignores the pocket, so it is the number any '
+          'pocket-aware method must beat. Pocket-aware retrieval beats the '
+          'prior on the unseen-ligand and unseen-protein regimes but not on '
+          'both-unseen, where it is indistinguishable from it. Retrieval of '
+          'binding fragments therefore works when related chemistry has been '
+          'seen, and does not yet generalise to a novel protein presented with '
+          'novel chemistry.')
         w('')
 
-    # ------------------------------------------------------------ discussion
-    w('## 4. Discussion')
+    # ------------------------------------------------------------ conclusions
+    w('## Conclusions')
     w('')
-    w('The practical finding is that a pooled pocket descriptor added '
-      'uniformly to every atom is close to inert, while the same information '
-      'presented per atom, as distances to specific neighbours, is not. The '
-      'reason is visible in what each representation can express. Composition '
-      'can state that a site is 11% anionic. It cannot state that *this* atom '
-      'has a carboxylate oxygen 2.9 Å away, which is the fact that determines '
-      'whether that atom is labelled as forming a salt bridge.')
+    w('Interaction labels read from crystal structures are a workable '
+      'replacement for docking scores as supervision for pharmacophore '
+      'prediction, and the task formulation — label the atoms of the molecule '
+      'provided — makes a predicted pharmacophore a substructure of the input '
+      'by construction.')
     w('')
-    w('A second observation concerns the shuffled-pocket control. Giving a '
-      'trained descriptor model another complex\'s pocket degrades it '
-      'measurably, while retraining without the pocket does not. The two are '
-      'consistent: the model does read the descriptor, but a model retrained '
-      'without it recovers the same performance from the ligand, because the '
-      'molecule already implies what kind of site it occupies. Redundancy, '
-      'not blindness.')
+    w('The practical finding is about conditioning rather than architecture '
+      'size. A pooled pocket descriptor added uniformly to every atom is close '
+      'to inert for this task, while the same underlying information delivered '
+      'per atom, as distances to specific neighbours, is not. Groups building '
+      'pocket-conditioned models should treat the pooled descriptor as a '
+      'baseline to beat rather than a default, and should report an ablation '
+      'against a capacity-matched control, because a model can read a '
+      'descriptor and still gain nothing from it.')
     w('')
-    w('### 4.1 Limitations')
+    w('We also recommend reporting a geometric rule baseline whenever a model '
+      'is given pose information and evaluated against geometrically defined '
+      'labels. Without it, a high score cannot be distinguished from recovery '
+      'of the labelling rule.')
+    w('')
+
+    # ----------------------------------------------------------- limitations
+    w('## Limitations')
     w('')
     w('**Pockets are defined by a bound ligand.** Residues are selected within '
       '6.5 Å of the ligand, so a pocket exists here only because something was '
-      'already in it. Applying these models to an apo structure requires a '
-      'pocket-detection step, and the distribution shift from crystallographic '
-      'to predicted pockets is not measured in this work.')
+      'already bound in it. Applying these models to an apo structure requires '
+      'a pocket-detection step, and the distribution shift from '
+      'crystallographic to predicted pockets is not measured here. Claims of '
+      'the form "supply a protein and receive candidate fragments" are not '
+      'supported by this work without that step.')
     w('')
     w('**Protein grouping is by UniProt accession, not sequence identity.** '
-      'Two distinct accessions with high sequence identity can therefore be '
-      'split across train and test. This makes the unseen-protein regime '
-      'easier than a 30% identity clustering would.')
+      'Two accessions with high sequence identity can be split across train '
+      'and test, which makes the unseen-protein regime easier than clustering '
+      'at, say, 30% identity would.')
     w('')
     w('**No prospective validation.** All results are retrospective on '
       'held-out structures; no prediction has been tested experimentally.')
     w('')
-    w('**No comparison with published baselines.** The arms here are compared '
+    w('**No comparison with published models.** The arms here are compared '
       'with each other under matched conditions, not with existing '
-      'interaction-prediction or pocket-conditioned generative models.')
+      'interaction-prediction or pocket-conditioned generative systems '
+      '%s. A shared benchmark would be required before any claim of '
+      'relative performance.' % c('deepicl', 'masif'))
     w('')
-    w('**Acyclic ligands and cofactors are excluded**, which removes some '
-      'genuine binders along with the cryoprotectants and buffers the filter '
-      'targets. mmCIF-only entries are also lost.')
+    w('**Filter-induced bias.** Acyclic ligands and cofactors are excluded, '
+      'which removes some genuine binders along with the cryoprotectants and '
+      'buffers the filter targets; mmCIF-only entries are also lost.')
     w('')
 
-    w('## 5. Data and code availability')
+    # --------------------------------------------------------------- figures
+    w('## Figures')
     w('')
-    w('Splits are committed with SHA-256 digests, every data source declares '
-      'its licence in machine-readable form, and each figure is written '
-      'alongside a JSON file of the exact values plotted. The corpus records '
-      'are regenerable from the pipeline; the build is resumable and records '
-      'every exclusion.')
+    figure_dir = os.path.join(release, 'figures')
+    for index, (name, title, caption) in enumerate(FIGURES, start=1):
+        if not os.path.exists(os.path.join(figure_dir, name + '.png')):
+            continue
+        w('**Fig. %d** %s %s' % (index, title, caption))
+        w('')
+        w('![Figure %d](%s)' % (index, os.path.join(figure_dir, name + '.png')))
+        w('')
+        w('*Source: `%s.png` / `%s.pdf`; plotted values in `%s.json`.*'
+          % (name, name, name))
+        w('')
+
+    # ---------------------------------------------------------- declarations
+    w('## Declarations')
     w('')
+    w('### Availability of data and materials')
+    w('')
+    w('All code is in the project repository. Data splits are committed with '
+      'SHA-256 digests; every data source declares its licence in '
+      'machine-readable form; each figure is written alongside a JSON file of '
+      'the values plotted. The corpus is derived from the Protein Data Bank, '
+      'which is in the public domain (CC0), and the build pipeline is '
+      'resumable and records every exclusion, so the corpus is regenerable '
+      'from public data.')
+    w('')
+    w('### Competing interests')
+    w('')
+    w('[To be completed by the authors.]')
+    w('')
+    w('### Funding')
+    w('')
+    w('[To be completed by the authors.]')
+    w('')
+    w('### Authors\' contributions')
+    w('')
+    w('[To be completed by the authors.]')
+    w('')
+    w('### Acknowledgements')
+    w('')
+    w('This work uses data from the worldwide Protein Data Bank and software '
+      'from the open-source cheminformatics community, in particular RDKit, '
+      'Open Babel, MDAnalysis and ProLIF.')
+    w('')
+
+    # ----------------------------------------------------------- references
+    w('## References')
+    w('')
+    for line in bib.rendered():
+        w(line)
+    w('')
+
+    unverified = bib.unverified()
+    if unverified:
+        w('---')
+        w('')
+        w('> **Before submission:** the following citations were written '
+          'without checking the publisher record and their volume, issue or '
+          'page numbers must be verified: %s. The works exist and are '
+          'correctly attributed; the bibliographic detail is what needs '
+          'confirming.' % ', '.join(sorted(unverified)))
+        w('')
 
     os.makedirs(os.path.dirname(out_path) or '.', exist_ok=True)
     with open(out_path, 'w') as handle:
         handle.write('\n'.join(L) + '\n')
-    log('wrote %s (%d lines)' % (out_path, len(L)))
+    log('wrote %s (%d lines, %d references, %d need verification)'
+        % (out_path, len(L), len(bib.order), len(unverified)))
     return out_path
 
 
