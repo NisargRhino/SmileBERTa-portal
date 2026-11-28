@@ -467,8 +467,11 @@ def figure_conditioning_comparison(baselines, model, geometric, out_dir):
     if not regimes:
         return None
 
+    # Shared y-axis. With independent axes the tallest bar in each panel fills
+    # the same space whatever its value, so +0.11 and +0.23 looked identical
+    # and the figure argued for something the numbers do not say.
     fig, axes = plt.subplots(1, len(regimes), figsize=(3.6 * len(regimes), 4.2),
-                             squeeze=False)
+                             squeeze=False, sharey=True)
     payload = {}
     for index, regime in enumerate(regimes):
         ax = axes[0][index]
@@ -489,10 +492,11 @@ def figure_conditioning_comparison(baselines, model, geometric, out_dir):
         if not rows:
             continue
         ax.bar(range(len(rows)), rows, color=colours, width=0.6)
-        ax.axhline(0.02, color=SHUFFLED, ls='--', lw=1.1)
+        ax.axhline(0.02, color=SHUFFLED, ls='--', lw=1.1,
+                   label='0.02 margin' if index == 0 else None)
         ax.axhline(0, color='#333', lw=0.8)
-        ax.text(len(rows) - 0.4, 0.021, '0.02 margin', fontsize=7,
-                color=SHUFFLED, ha='right')
+        if index == 0:
+            ax.legend(frameon=False, fontsize=6.5, loc='upper left')
         for i, value in enumerate(rows):
             ax.text(i, value + (0.002 if value >= 0 else -0.006),
                     '%+.4f' % value, ha='center', fontsize=8,

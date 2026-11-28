@@ -6,7 +6,7 @@
 
 Fragment-based drug discovery needs to know which part of a small molecule drives binding, and the standard way of deciding this — docking score — is least reliable at fragment scale, where the score is dominated by heavy-atom count. We replace the supervision rather than the method: we assemble a corpus of 48,150 protein–ligand complexes from the Protein Data Bank in which every one of 1,195,427 ligand heavy atoms is labelled with the interactions it makes in the crystal structure, and train models to predict those labels per atom. Because the task is to label atoms of the given molecule, a predicted pharmacophore is a substructure of the input by construction.
 
-We find that **how a pocket is presented to a model determines whether it is used at all**. On held-out proteins, a random forest given pocket composition as per-atom features gains +0.0386 macro AUC over an otherwise identical ligand-only control, while a transformer given the same composition as a vector added to every atom gains -0.0093. Replacing that conditioning with per-atom cross-attention over the nearest pocket atoms, holding parameter count and training schedule fixed, changes the gain to **[pending: geometric model]**.
+We find that **how a pocket is presented to a model determines whether it is used at all**. On held-out proteins, a random forest given pocket composition as per-atom features gains +0.0386 macro AUC over an otherwise identical ligand-only control, while a transformer given the same composition as a vector added to every atom gains -0.0093. Replacing that conditioning with per-atom cross-attention over the nearest pocket atoms, holding parameter count and training schedule fixed, changes the gain to +0.1054.
 
 That the pocket carries information is established independently of any model: across 151,827 pairs of the same ligand bound to two different proteins, the median overlap of per-atom interaction labels is 0.25, and 20.4% of pairs share no label at all.
 
@@ -113,18 +113,16 @@ Each model is compared against **its own** no-pocket control on the same split. 
 
 | Regime | Forest (composition) | Transformer (added vector) | Transformer (3D neighbours) |
 | --- | --- | --- | --- |
-| unseen ligand | +0.0525 | +0.0175 | — |
-| unseen protein | +0.0262 | -0.0037 | — |
-| both unseen | +0.0342 | +0.0241 | — |
+| unseen ligand | +0.0525 | +0.0175 | +0.1860 |
+| unseen protein | +0.0262 | -0.0037 | +0.1105 |
+| both unseen | +0.0342 | +0.0241 | +0.2256 |
 
 Restricted to ligands observed bound to more than one protein — the only complexes where the pocket can change the answer, since for a ligand seen once memorising the molecule is already correct:
 
 | Regime | Complexes | Forest | Transformer (added vector) | Transformer (3D neighbours) |
 | --- | --- | --- | --- | --- |
-| unseen ligand | 141 | +0.0442 | +0.0142 | — |
-| unseen protein | 2,552 | +0.0386 | -0.0093 | — |
-
-*The geometric transformer had not finished when this draft was generated; its column is blank rather than filled with a guess.*
+| unseen ligand | 141 | +0.0442 | +0.0142 | +0.2588 |
+| unseen protein | 2,552 | +0.0386 | -0.0093 | +0.1054 |
 
 ### 3.4 How much of the geometric score is the label definition?
 
@@ -144,7 +142,15 @@ This also bounds the practical value of the forward model: if a pose is already 
 
 ### 3.5 Reverse direction: a pocket in, fragments out
 
-*Pending: the reverse-direction run had not completed when this draft was generated.*
+The per-atom model cannot screen candidate fragments against a pocket, because it scores atoms from their distances to pocket atoms and so requires a pose — which would have to come from docking, the step being replaced. We therefore train a separate, pose-free model from pocket residue composition to the fragments observed bound, and evaluate it as retrieval.
+
+| Regime | Vocabulary | Frequency prior | Nearest pocket | Learned |
+| --- | --- | --- | --- | --- |
+| unseen ligand | 403 | 0.3518 | 0.5287 | 0.4710 |
+| unseen protein | 410 | 0.3842 | 0.4223 | 0.4284 |
+| both unseen | 333 | 0.3901 | 0.3787 | 0.3909 |
+
+Recall@10 shown; recall@50 and @100 are in the results file. The frequency prior ignores the pocket entirely, so it is the number any pocket-aware method must beat before the pocket can be claimed to contribute.
 
 ## 4. Discussion
 
