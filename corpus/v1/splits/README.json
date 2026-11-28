@@ -5,18 +5,18 @@
     0.1,
     0.1
   ],
-  "complexes": 23554,
+  "complexes": 36827,
   "protein_grouping": "uniprot_accession",
-  "protein_groups": 6170,
-  "scaffold_groups": 9341,
+  "protein_groups": 8121,
+  "scaffold_groups": 13321,
   "regimes": {
     "unseen_ligand": {
       "counts": {
-        "test": 2356,
-        "validation": 2355,
-        "train": 18843
+        "train": 29461,
+        "validation": 3683,
+        "test": 3683
       },
-      "sha256_16": "5f9b39307458544e",
+      "sha256_16": "e7e07614f02110f8",
       "leaks": {
         "shared_scaffolds": 0,
         "shared_proteins": 0
@@ -25,11 +25,11 @@
     },
     "unseen_protein": {
       "counts": {
-        "train": 18843,
-        "validation": 2356,
-        "test": 2355
+        "train": 29461,
+        "test": 3683,
+        "validation": 3683
       },
-      "sha256_16": "5dba0441899ab326",
+      "sha256_16": "0ce194e22790dcdc",
       "leaks": {
         "shared_scaffolds": 0,
         "shared_proteins": 0
@@ -38,12 +38,12 @@
     },
     "both_unseen": {
       "counts": {
-        "discarded": 8796,
-        "train": 14553,
-        "test": 106,
-        "validation": 99
+        "train": 22773,
+        "discarded": 13714,
+        "test": 170,
+        "validation": 170
       },
-      "sha256_16": "85ad27af0647f7c4",
+      "sha256_16": "adcc89ab319c407f",
       "leaks": {
         "shared_scaffolds": 0,
         "shared_proteins": 0

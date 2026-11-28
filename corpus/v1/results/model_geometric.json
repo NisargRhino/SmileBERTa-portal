@@ -1,0 +1,2831 @@
+{
+  "unseen_ligand": {
+    "regime": "unseen_ligand",
+    "device": "mps",
+    "geometry_coverage": {
+      "train": {
+        "examples": 29461,
+        "with_geometry": 29461,
+        "fraction": 1.0
+      },
+      "validation": {
+        "examples": 3683,
+        "with_geometry": 3683,
+        "fraction": 1.0
+      },
+      "test": {
+        "examples": 3683,
+        "with_geometry": 3683,
+        "fraction": 1.0
+      }
+    },
+    "counts": {
+      "train": 29461,
+      "validation": 3683,
+      "test": 3683
+    },
+    "with_pocket": {
+      "training": {
+        "history": [
+          {
+            "epoch": 1,
+            "train_loss": 0.3329,
+            "val_macro_auc": 0.9379,
+            "seconds": 92.8
+          },
+          {
+            "epoch": 2,
+            "train_loss": 0.2675,
+            "val_macro_auc": 0.9434,
+            "seconds": 69.0
+          },
+          {
+            "epoch": 3,
+            "train_loss": 0.2518,
+            "val_macro_auc": 0.9452,
+            "seconds": 70.1
+          },
+          {
+            "epoch": 4,
+            "train_loss": 0.2405,
+            "val_macro_auc": 0.9476,
+            "seconds": 68.0
+          },
+          {
+            "epoch": 5,
+            "train_loss": 0.232,
+            "val_macro_auc": 0.9488,
+            "seconds": 67.6
+          },
+          {
+            "epoch": 6,
+            "train_loss": 0.224,
+            "val_macro_auc": 0.9506,
+            "seconds": 69.9
+          },
+          {
+            "epoch": 7,
+            "train_loss": 0.217,
+            "val_macro_auc": 0.9512,
+            "seconds": 59.8
+          },
+          {
+            "epoch": 8,
+            "train_loss": 0.2105,
+            "val_macro_auc": 0.9526,
+            "seconds": 61.6
+          },
+          {
+            "epoch": 9,
+            "train_loss": 0.2046,
+            "val_macro_auc": 0.9538,
+            "seconds": 63.6
+          },
+          {
+            "epoch": 10,
+            "train_loss": 0.1984,
+            "val_macro_auc": 0.9539,
+            "seconds": 63.9
+          },
+          {
+            "epoch": 11,
+            "train_loss": 0.1929,
+            "val_macro_auc": 0.9539,
+            "seconds": 63.9
+          },
+          {
+            "epoch": 12,
+            "train_loss": 0.1884,
+            "val_macro_auc": 0.9554,
+            "seconds": 63.1
+          },
+          {
+            "epoch": 13,
+            "train_loss": 0.1832,
+            "val_macro_auc": 0.9553,
+            "seconds": 62.3
+          },
+          {
+            "epoch": 14,
+            "train_loss": 0.1794,
+            "val_macro_auc": 0.9551,
+            "seconds": 63.1
+          },
+          {
+            "epoch": 15,
+            "train_loss": 0.1749,
+            "val_macro_auc": 0.9556,
+            "seconds": 60.9
+          },
+          {
+            "epoch": 16,
+            "train_loss": 0.1711,
+            "val_macro_auc": 0.9562,
+            "seconds": 63.3
+          },
+          {
+            "epoch": 17,
+            "train_loss": 0.1683,
+            "val_macro_auc": 0.9565,
+            "seconds": 62.5
+          },
+          {
+            "epoch": 18,
+            "train_loss": 0.165,
+            "val_macro_auc": 0.9568,
+            "seconds": 61.1
+          },
+          {
+            "epoch": 19,
+            "train_loss": 0.1615,
+            "val_macro_auc": 0.9567,
+            "seconds": 65.6
+          },
+          {
+            "epoch": 20,
+            "train_loss": 0.1585,
+            "val_macro_auc": 0.9571,
+            "seconds": 68.8
+          },
+          {
+            "epoch": 21,
+            "train_loss": 0.1554,
+            "val_macro_auc": 0.9571,
+            "seconds": 68.1
+          },
+          {
+            "epoch": 22,
+            "train_loss": 0.1533,
+            "val_macro_auc": 0.9564,
+            "seconds": 66.4
+          },
+          {
+            "epoch": 23,
+            "train_loss": 0.1512,
+            "val_macro_auc": 0.9583,
+            "seconds": 63.2
+          },
+          {
+            "epoch": 24,
+            "train_loss": 0.1484,
+            "val_macro_auc": 0.9566,
+            "seconds": 60.7
+          },
+          {
+            "epoch": 25,
+            "train_loss": 0.1459,
+            "val_macro_auc": 0.958,
+            "seconds": 60.7
+          },
+          {
+            "epoch": 26,
+            "train_loss": 0.1445,
+            "val_macro_auc": 0.9584,
+            "seconds": 60.8
+          },
+          {
+            "epoch": 27,
+            "train_loss": 0.1422,
+            "val_macro_auc": 0.9578,
+            "seconds": 61.7
+          },
+          {
+            "epoch": 28,
+            "train_loss": 0.1392,
+            "val_macro_auc": 0.9575,
+            "seconds": 60.9
+          }
+        ],
+        "best_epoch": 23,
+        "best_val_macro_auc": 0.9583,
+        "parameters": 1977612
+      },
+      "test": {
+        "atoms": 108620,
+        "types_present": 9,
+        "types_in_macro": 8,
+        "min_support_for_macro": 50,
+        "types_below_support": {
+          "MetalDonor": 1
+        },
+        "per_type": {
+          "Hydrophobic": {
+            "support": 9382,
+            "base_rate": 0.08637,
+            "auc": 0.8428,
+            "average_precision": 0.3192,
+            "precision": 0.2005,
+            "recall": 0.8489,
+            "f1": 0.3244,
+            "predicted_positive": 39716
+          },
+          "HBDonor": {
+            "support": 3184,
+            "base_rate": 0.02931,
+            "auc": 0.9848,
+            "average_precision": 0.7179,
+            "precision": 0.3973,
+            "recall": 0.9077,
+            "f1": 0.5527,
+            "predicted_positive": 7274
+          },
+          "HBAcceptor": {
+            "support": 4405,
+            "base_rate": 0.04055,
+            "auc": 0.9948,
+            "average_precision": 0.8959,
+            "precision": 0.6068,
+            "recall": 0.9632,
+            "f1": 0.7446,
+            "predicted_positive": 6992
+          },
+          "Cationic": {
+            "support": 794,
+            "base_rate": 0.00731,
+            "auc": 0.9903,
+            "average_precision": 0.6502,
+            "precision": 0.2546,
+            "recall": 0.8829,
+            "f1": 0.3953,
+            "predicted_positive": 2753
+          },
+          "Anionic": {
+            "support": 580,
+            "base_rate": 0.00534,
+            "auc": 0.9919,
+            "average_precision": 0.4147,
+            "precision": 0.238,
+            "recall": 0.8741,
+            "f1": 0.3742,
+            "predicted_positive": 2130
+          },
+          "PiStacking": {
+            "support": 18124,
+            "base_rate": 0.16686,
+            "auc": 0.9128,
+            "average_precision": 0.6803,
+            "precision": 0.427,
+            "recall": 0.9093,
+            "f1": 0.5811,
+            "predicted_positive": 38600
+          },
+          "PiCation": {
+            "support": 527,
+            "base_rate": 0.00485,
+            "auc": 0.975,
+            "average_precision": 0.3794,
+            "precision": 0.1252,
+            "recall": 0.7552,
+            "f1": 0.2148,
+            "predicted_positive": 3178
+          },
+          "CationPi": {
+            "support": 0,
+            "base_rate": 0.0,
+            "auc": null,
+            "average_precision": null,
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1": 0.0,
+            "predicted_positive": 0
+          },
+          "XBDonor": {
+            "support": 286,
+            "base_rate": 0.00263,
+            "auc": 0.9684,
+            "average_precision": 0.2701,
+            "precision": 0.1287,
+            "recall": 0.5944,
+            "f1": 0.2116,
+            "predicted_positive": 1321
+          },
+          "XBAcceptor": {
+            "support": 0,
+            "base_rate": 0.0,
+            "auc": null,
+            "average_precision": null,
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1": 0.0,
+            "predicted_positive": 0
+          },
+          "MetalDonor": {
+            "support": 1,
+            "base_rate": 1e-05,
+            "auc": 1.0,
+            "average_precision": 0.3333,
+            "precision": 0.3333,
+            "recall": 1.0,
+            "f1": 0.5,
+            "predicted_positive": 3
+          },
+          "MetalAcceptor": {
+            "support": 0,
+            "base_rate": 0.0,
+            "auc": null,
+            "average_precision": null,
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1": 0.0,
+            "predicted_positive": 0
+          }
+        },
+        "macro_auc": 0.9576,
+        "macro_average_precision": 0.541,
+        "macro_f1": 0.4248,
+        "macro_auc_all_types": 0.9623,
+        "any_interaction": {
+          "base_rate": 0.2999,
+          "auc": 0.8492,
+          "average_precision": 0.7217
+        }
+      }
+    },
+    "shuffled_pocket": {
+      "test": {
+        "atoms": 108620,
+        "types_present": 9,
+        "types_in_macro": 8,
+        "min_support_for_macro": 50,
+        "types_below_support": {
+          "MetalDonor": 1
+        },
+        "per_type": {
+          "Hydrophobic": {
+            "support": 9382,
+            "base_rate": 0.08637,
+            "auc": 0.5446,
+            "average_precision": 0.0993,
+            "precision": 0.0991,
+            "recall": 0.4501,
+            "f1": 0.1625,
+            "predicted_positive": 42599
+          },
+          "HBDonor": {
+            "support": 3184,
+            "base_rate": 0.02931,
+            "auc": 0.5471,
+            "average_precision": 0.0345,
+            "precision": 0.0381,
+            "recall": 0.0945,
+            "f1": 0.0543,
+            "predicted_positive": 7895
+          },
+          "HBAcceptor": {
+            "support": 4405,
+            "base_rate": 0.04055,
+            "auc": 0.5192,
+            "average_precision": 0.043,
+            "precision": 0.0445,
+            "recall": 0.0658,
+            "f1": 0.0531,
+            "predicted_positive": 6520
+          },
+          "Cationic": {
+            "support": 794,
+            "base_rate": 0.00731,
+            "auc": 0.6675,
+            "average_precision": 0.0136,
+            "precision": 0.0179,
+            "recall": 0.0567,
+            "f1": 0.0272,
+            "predicted_positive": 2515
+          },
+          "Anionic": {
+            "support": 580,
+            "base_rate": 0.00534,
+            "auc": 0.6232,
+            "average_precision": 0.0121,
+            "precision": 0.0242,
+            "recall": 0.0603,
+            "f1": 0.0346,
+            "predicted_positive": 1446
+          },
+          "PiStacking": {
+            "support": 18124,
+            "base_rate": 0.16686,
+            "auc": 0.5445,
+            "average_precision": 0.187,
+            "precision": 0.1892,
+            "recall": 0.4406,
+            "f1": 0.2647,
+            "predicted_positive": 42211
+          },
+          "PiCation": {
+            "support": 527,
+            "base_rate": 0.00485,
+            "auc": 0.6756,
+            "average_precision": 0.0112,
+            "precision": 0.0193,
+            "recall": 0.1328,
+            "f1": 0.0337,
+            "predicted_positive": 3624
+          },
+          "CationPi": {
+            "support": 0,
+            "base_rate": 0.0,
+            "auc": null,
+            "average_precision": null,
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1": 0.0,
+            "predicted_positive": 0
+          },
+          "XBDonor": {
+            "support": 286,
+            "base_rate": 0.00263,
+            "auc": 0.8529,
+            "average_precision": 0.0129,
+            "precision": 0.0139,
+            "recall": 0.0664,
+            "f1": 0.023,
+            "predicted_positive": 1365
+          },
+          "XBAcceptor": {
+            "support": 0,
+            "base_rate": 0.0,
+            "auc": null,
+            "average_precision": null,
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1": 0.0,
+            "predicted_positive": 0
+          },
+          "MetalDonor": {
+            "support": 1,
+            "base_rate": 1e-05,
+            "auc": 0.6707,
+            "average_precision": 0.0,
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1": 0.0,
+            "predicted_positive": 6
+          },
+          "MetalAcceptor": {
+            "support": 0,
+            "base_rate": 0.0,
+            "auc": null,
+            "average_precision": null,
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1": 0.0,
+            "predicted_positive": 0
+          }
+        },
+        "macro_auc": 0.6218,
+        "macro_average_precision": 0.0517,
+        "macro_f1": 0.0816,
+        "macro_auc_all_types": 0.6273,
+        "any_interaction": {
+          "base_rate": 0.2999,
+          "auc": 0.5281,
+          "average_precision": 0.3146
+        }
+      }
+    },
+    "no_pocket": {
+      "training": {
+        "history": [
+          {
+            "epoch": 1,
+            "train_loss": 0.5643,
+            "val_macro_auc": 0.7618,
+            "seconds": 40.6
+          },
+          {
+            "epoch": 2,
+            "train_loss": 0.5265,
+            "val_macro_auc": 0.7652,
+            "seconds": 40.1
+          },
+          {
+            "epoch": 3,
+            "train_loss": 0.5178,
+            "val_macro_auc": 0.7671,
+            "seconds": 40.4
+          },
+          {
+            "epoch": 4,
+            "train_loss": 0.5122,
+            "val_macro_auc": 0.7682,
+            "seconds": 39.6
+          },
+          {
+            "epoch": 5,
+            "train_loss": 0.5076,
+            "val_macro_auc": 0.7695,
+            "seconds": 40.5
+          },
+          {
+            "epoch": 6,
+            "train_loss": 0.5036,
+            "val_macro_auc": 0.7716,
+            "seconds": 41.7
+          },
+          {
+            "epoch": 7,
+            "train_loss": 0.4991,
+            "val_macro_auc": 0.7715,
+            "seconds": 43.3
+          },
+          {
+            "epoch": 8,
+            "train_loss": 0.4951,
+            "val_macro_auc": 0.7719,
+            "seconds": 43.2
+          },
+          {
+            "epoch": 9,
+            "train_loss": 0.4919,
+            "val_macro_auc": 0.7736,
+            "seconds": 43.4
+          },
+          {
+            "epoch": 10,
+            "train_loss": 0.4882,
+            "val_macro_auc": 0.7707,
+            "seconds": 43.7
+          },
+          {
+            "epoch": 11,
+            "train_loss": 0.4853,
+            "val_macro_auc": 0.7728,
+            "seconds": 42.7
+          },
+          {
+            "epoch": 12,
+            "train_loss": 0.4819,
+            "val_macro_auc": 0.7711,
+            "seconds": 42.5
+          },
+          {
+            "epoch": 13,
+            "train_loss": 0.4778,
+            "val_macro_auc": 0.7735,
+            "seconds": 43.4
+          },
+          {
+            "epoch": 14,
+            "train_loss": 0.4758,
+            "val_macro_auc": 0.773,
+            "seconds": 40.8
+          }
+        ],
+        "best_epoch": 9,
+        "best_val_macro_auc": 0.7736,
+        "parameters": 1977612
+      },
+      "test": {
+        "atoms": 108620,
+        "types_present": 9,
+        "types_in_macro": 8,
+        "min_support_for_macro": 50,
+        "types_below_support": {
+          "MetalDonor": 1
+        },
+        "per_type": {
+          "Hydrophobic": {
+            "support": 9382,
+            "base_rate": 0.08637,
+            "auc": 0.6276,
+            "average_precision": 0.1293,
+            "precision": 0.1049,
+            "recall": 0.8214,
+            "f1": 0.186,
+            "predicted_positive": 73483
+          },
+          "HBDonor": {
+            "support": 3184,
+            "base_rate": 0.02931,
+            "auc": 0.692,
+            "average_precision": 0.0599,
+            "precision": 0.0538,
+            "recall": 0.5138,
+            "f1": 0.0975,
+            "predicted_positive": 30388
+          },
+          "HBAcceptor": {
+            "support": 4405,
+            "base_rate": 0.04055,
+            "auc": 0.6311,
+            "average_precision": 0.0688,
+            "precision": 0.0851,
+            "recall": 0.2095,
+            "f1": 0.1211,
+            "predicted_positive": 10844
+          },
+          "Cationic": {
+            "support": 794,
+            "base_rate": 0.00731,
+            "auc": 0.8638,
+            "average_precision": 0.0365,
+            "precision": 0.0331,
+            "recall": 0.4144,
+            "f1": 0.0613,
+            "predicted_positive": 9935
+          },
+          "Anionic": {
+            "support": 580,
+            "base_rate": 0.00534,
+            "auc": 0.9124,
+            "average_precision": 0.0461,
+            "precision": 0.033,
+            "recall": 0.6138,
+            "f1": 0.0627,
+            "predicted_positive": 10780
+          },
+          "PiStacking": {
+            "support": 18124,
+            "base_rate": 0.16686,
+            "auc": 0.6486,
+            "average_precision": 0.265,
+            "precision": 0.2173,
+            "recall": 0.7214,
+            "f1": 0.3339,
+            "predicted_positive": 60184
+          },
+          "PiCation": {
+            "support": 527,
+            "base_rate": 0.00485,
+            "auc": 0.8756,
+            "average_precision": 0.0312,
+            "precision": 0.031,
+            "recall": 0.3814,
+            "f1": 0.0573,
+            "predicted_positive": 6490
+          },
+          "CationPi": {
+            "support": 0,
+            "base_rate": 0.0,
+            "auc": null,
+            "average_precision": null,
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1": 0.0,
+            "predicted_positive": 0
+          },
+          "XBDonor": {
+            "support": 286,
+            "base_rate": 0.00263,
+            "auc": 0.9216,
+            "average_precision": 0.0318,
+            "precision": 0.0226,
+            "recall": 0.3776,
+            "f1": 0.0426,
+            "predicted_positive": 4788
+          },
+          "XBAcceptor": {
+            "support": 0,
+            "base_rate": 0.0,
+            "auc": null,
+            "average_precision": null,
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1": 0.0,
+            "predicted_positive": 0
+          },
+          "MetalDonor": {
+            "support": 1,
+            "base_rate": 1e-05,
+            "auc": 0.9994,
+            "average_precision": 0.0152,
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1": 0.0,
+            "predicted_positive": 59
+          },
+          "MetalAcceptor": {
+            "support": 0,
+            "base_rate": 0.0,
+            "auc": null,
+            "average_precision": null,
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1": 0.0,
+            "predicted_positive": 0
+          }
+        },
+        "macro_auc": 0.7716,
+        "macro_average_precision": 0.0836,
+        "macro_f1": 0.1203,
+        "macro_auc_all_types": 0.7969,
+        "any_interaction": {
+          "base_rate": 0.2999,
+          "auc": 0.5798,
+          "average_precision": 0.3552
+        }
+      }
+    },
+    "_ablation": {
+      "metric": "macro_auc",
+      "with_pocket": 0.9576,
+      "without_pocket": 0.7716,
+      "delta": 0.186,
+      "verdict": "uses_the_pocket",
+      "reason": "removing the pocket costs 0.1860, at or above the 0.02 margin"
+    },
+    "_shuffle_check": {
+      "metric": "macro_auc",
+      "with_pocket": 0.9576,
+      "without_pocket": 0.6218,
+      "delta": 0.3358,
+      "verdict": "uses_the_pocket",
+      "reason": "removing the pocket costs 0.3358, at or above the 0.02 margin"
+    },
+    "multi_protein_ligands": {
+      "atoms": 3522,
+      "complexes": 141,
+      "share_of_test_atoms": 0.0324,
+      "with_pocket": {
+        "atoms": 3522,
+        "types_present": 8,
+        "types_in_macro": 4,
+        "min_support_for_macro": 50,
+        "types_below_support": {
+          "Cationic": 31,
+          "Anionic": 41,
+          "PiCation": 24,
+          "XBDonor": 4
+        },
+        "per_type": {
+          "Hydrophobic": {
+            "support": 279,
+            "base_rate": 0.07922,
+            "auc": 0.8628,
+            "average_precision": 0.3115,
+            "precision": 0.2059,
+            "recall": 0.853,
+            "f1": 0.3317,
+            "predicted_positive": 1156
+          },
+          "HBDonor": {
+            "support": 111,
+            "base_rate": 0.03152,
+            "auc": 0.9879,
+            "average_precision": 0.7779,
+            "precision": 0.4581,
+            "recall": 0.9369,
+            "f1": 0.6154,
+            "predicted_positive": 227
+          },
+          "HBAcceptor": {
+            "support": 132,
+            "base_rate": 0.03748,
+            "auc": 0.9947,
+            "average_precision": 0.8709,
+            "precision": 0.5799,
+            "recall": 0.9621,
+            "f1": 0.7236,
+            "predicted_positive": 219
+          },
+          "Cationic": {
+            "support": 31,
+            "base_rate": 0.0088,
+            "auc": 0.9926,
+            "average_precision": 0.6358,
+            "precision": 0.2132,
+            "recall": 0.9355,
+            "f1": 0.3473,
+            "predicted_positive": 136
+          },
+          "Anionic": {
+            "support": 41,
+            "base_rate": 0.01164,
+            "auc": 0.9908,
+            "average_precision": 0.5537,
+            "precision": 0.2453,
+            "recall": 0.9512,
+            "f1": 0.39,
+            "predicted_positive": 159
+          },
+          "PiStacking": {
+            "support": 511,
+            "base_rate": 0.14509,
+            "auc": 0.9252,
+            "average_precision": 0.7089,
+            "precision": 0.4159,
+            "recall": 0.9002,
+            "f1": 0.569,
+            "predicted_positive": 1106
+          },
+          "PiCation": {
+            "support": 24,
+            "base_rate": 0.00681,
+            "auc": 0.9747,
+            "average_precision": 0.2531,
+            "precision": 0.1449,
+            "recall": 0.8333,
+            "f1": 0.2469,
+            "predicted_positive": 138
+          },
+          "CationPi": {
+            "support": 0,
+            "base_rate": 0.0,
+            "auc": null,
+            "average_precision": null,
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1": 0.0,
+            "predicted_positive": 0
+          },
+          "XBDonor": {
+            "support": 4,
+            "base_rate": 0.00114,
+            "auc": 0.9988,
+            "average_precision": 0.6222,
+            "precision": 0.2105,
+            "recall": 1.0,
+            "f1": 0.3478,
+            "predicted_positive": 19
+          },
+          "XBAcceptor": {
+            "support": 0,
+            "base_rate": 0.0,
+            "auc": null,
+            "average_precision": null,
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1": 0.0,
+            "predicted_positive": 0
+          },
+          "MetalDonor": {
+            "support": 0,
+            "base_rate": 0.0,
+            "auc": null,
+            "average_precision": null,
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1": 0.0,
+            "predicted_positive": 2
+          },
+          "MetalAcceptor": {
+            "support": 0,
+            "base_rate": 0.0,
+            "auc": null,
+            "average_precision": null,
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1": 0.0,
+            "predicted_positive": 0
+          }
+        },
+        "macro_auc": 0.9426,
+        "macro_average_precision": 0.6673,
+        "macro_f1": 0.5599,
+        "macro_auc_all_types": 0.9659,
+        "any_interaction": {
+          "base_rate": 0.2831,
+          "auc": 0.8588,
+          "average_precision": 0.7175
+        }
+      },
+      "no_pocket": {
+        "atoms": 3522,
+        "types_present": 8,
+        "types_in_macro": 4,
+        "min_support_for_macro": 50,
+        "types_below_support": {
+          "Cationic": 31,
+          "Anionic": 41,
+          "PiCation": 24,
+          "XBDonor": 4
+        },
+        "per_type": {
+          "Hydrophobic": {
+            "support": 279,
+            "base_rate": 0.07922,
+            "auc": 0.6238,
+            "average_precision": 0.1163,
+            "precision": 0.1001,
+            "recall": 0.7527,
+            "f1": 0.1768,
+            "predicted_positive": 2097
+          },
+          "HBDonor": {
+            "support": 111,
+            "base_rate": 0.03152,
+            "auc": 0.7283,
+            "average_precision": 0.0742,
+            "precision": 0.0613,
+            "recall": 0.6306,
+            "f1": 0.1118,
+            "predicted_positive": 1141
+          },
+          "HBAcceptor": {
+            "support": 132,
+            "base_rate": 0.03748,
+            "auc": 0.7226,
+            "average_precision": 0.088,
+            "precision": 0.0859,
+            "recall": 0.3409,
+            "f1": 0.1372,
+            "predicted_positive": 524
+          },
+          "Cationic": {
+            "support": 31,
+            "base_rate": 0.0088,
+            "auc": 0.8561,
+            "average_precision": 0.0762,
+            "precision": 0.0382,
+            "recall": 0.6774,
+            "f1": 0.0723,
+            "predicted_positive": 550
+          },
+          "Anionic": {
+            "support": 41,
+            "base_rate": 0.01164,
+            "auc": 0.9192,
+            "average_precision": 0.1212,
+            "precision": 0.0581,
+            "recall": 0.8293,
+            "f1": 0.1086,
+            "predicted_positive": 585
+          },
+          "PiStacking": {
+            "support": 511,
+            "base_rate": 0.14509,
+            "auc": 0.6605,
+            "average_precision": 0.3056,
+            "precision": 0.2003,
+            "recall": 0.7006,
+            "f1": 0.3116,
+            "predicted_positive": 1787
+          },
+          "PiCation": {
+            "support": 24,
+            "base_rate": 0.00681,
+            "auc": 0.8982,
+            "average_precision": 0.0555,
+            "precision": 0.0448,
+            "recall": 0.5,
+            "f1": 0.0822,
+            "predicted_positive": 268
+          },
+          "CationPi": {
+            "support": 0,
+            "base_rate": 0.0,
+            "auc": null,
+            "average_precision": null,
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1": 0.0,
+            "predicted_positive": 0
+          },
+          "XBDonor": {
+            "support": 4,
+            "base_rate": 0.00114,
+            "auc": 0.9773,
+            "average_precision": 0.031,
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1": 0.0,
+            "predicted_positive": 30
+          },
+          "XBAcceptor": {
+            "support": 0,
+            "base_rate": 0.0,
+            "auc": null,
+            "average_precision": null,
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1": 0.0,
+            "predicted_positive": 0
+          },
+          "MetalDonor": {
+            "support": 0,
+            "base_rate": 0.0,
+            "auc": null,
+            "average_precision": null,
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1": 0.0,
+            "predicted_positive": 59
+          },
+          "MetalAcceptor": {
+            "support": 0,
+            "base_rate": 0.0,
+            "auc": null,
+            "average_precision": null,
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1": 0.0,
+            "predicted_positive": 0
+          }
+        },
+        "macro_auc": 0.6838,
+        "macro_average_precision": 0.146,
+        "macro_f1": 0.1844,
+        "macro_auc_all_types": 0.7982,
+        "any_interaction": {
+          "base_rate": 0.2831,
+          "auc": 0.628,
+          "average_precision": 0.3664
+        }
+      },
+      "_ablation": {
+        "metric": "macro_auc",
+        "with_pocket": 0.9426,
+        "without_pocket": 0.6838,
+        "delta": 0.2588,
+        "verdict": "uses_the_pocket",
+        "reason": "removing the pocket costs 0.2588, at or above the 0.02 margin"
+      }
+    }
+  },
+  "unseen_protein": {
+    "regime": "unseen_protein",
+    "device": "mps",
+    "geometry_coverage": {
+      "train": {
+        "examples": 29461,
+        "with_geometry": 29461,
+        "fraction": 1.0
+      },
+      "validation": {
+        "examples": 3683,
+        "with_geometry": 3683,
+        "fraction": 1.0
+      },
+      "test": {
+        "examples": 3683,
+        "with_geometry": 3683,
+        "fraction": 1.0
+      }
+    },
+    "counts": {
+      "train": 29461,
+      "validation": 3683,
+      "test": 3683
+    },
+    "with_pocket": {
+      "training": {
+        "history": [
+          {
+            "epoch": 1,
+            "train_loss": 0.3283,
+            "val_macro_auc": 0.9502,
+            "seconds": 60.3
+          },
+          {
+            "epoch": 2,
+            "train_loss": 0.2639,
+            "val_macro_auc": 0.9552,
+            "seconds": 61.3
+          },
+          {
+            "epoch": 3,
+            "train_loss": 0.2481,
+            "val_macro_auc": 0.9591,
+            "seconds": 61.0
+          },
+          {
+            "epoch": 4,
+            "train_loss": 0.2378,
+            "val_macro_auc": 0.9598,
+            "seconds": 61.6
+          },
+          {
+            "epoch": 5,
+            "train_loss": 0.23,
+            "val_macro_auc": 0.9608,
+            "seconds": 61.0
+          },
+          {
+            "epoch": 6,
+            "train_loss": 0.2217,
+            "val_macro_auc": 0.962,
+            "seconds": 60.3
+          },
+          {
+            "epoch": 7,
+            "train_loss": 0.2147,
+            "val_macro_auc": 0.9638,
+            "seconds": 59.9
+          },
+          {
+            "epoch": 8,
+            "train_loss": 0.2086,
+            "val_macro_auc": 0.9644,
+            "seconds": 60.2
+          },
+          {
+            "epoch": 9,
+            "train_loss": 0.2017,
+            "val_macro_auc": 0.9638,
+            "seconds": 64.7
+          },
+          {
+            "epoch": 10,
+            "train_loss": 0.1966,
+            "val_macro_auc": 0.9638,
+            "seconds": 61.4
+          },
+          {
+            "epoch": 11,
+            "train_loss": 0.1913,
+            "val_macro_auc": 0.9645,
+            "seconds": 63.1
+          },
+          {
+            "epoch": 12,
+            "train_loss": 0.1855,
+            "val_macro_auc": 0.9655,
+            "seconds": 60.8
+          },
+          {
+            "epoch": 13,
+            "train_loss": 0.1812,
+            "val_macro_auc": 0.965,
+            "seconds": 61.8
+          },
+          {
+            "epoch": 14,
+            "train_loss": 0.177,
+            "val_macro_auc": 0.9642,
+            "seconds": 61.2
+          },
+          {
+            "epoch": 15,
+            "train_loss": 0.1735,
+            "val_macro_auc": 0.9642,
+            "seconds": 62.1
+          },
+          {
+            "epoch": 16,
+            "train_loss": 0.1694,
+            "val_macro_auc": 0.9651,
+            "seconds": 60.3
+          },
+          {
+            "epoch": 17,
+            "train_loss": 0.1656,
+            "val_macro_auc": 0.966,
+            "seconds": 61.3
+          },
+          {
+            "epoch": 18,
+            "train_loss": 0.1622,
+            "val_macro_auc": 0.9637,
+            "seconds": 60.9
+          },
+          {
+            "epoch": 19,
+            "train_loss": 0.1602,
+            "val_macro_auc": 0.9664,
+            "seconds": 61.2
+          },
+          {
+            "epoch": 20,
+            "train_loss": 0.1566,
+            "val_macro_auc": 0.9655,
+            "seconds": 61.7
+          },
+          {
+            "epoch": 21,
+            "train_loss": 0.154,
+            "val_macro_auc": 0.9652,
+            "seconds": 60.0
+          },
+          {
+            "epoch": 22,
+            "train_loss": 0.1516,
+            "val_macro_auc": 0.9664,
+            "seconds": 60.6
+          },
+          {
+            "epoch": 23,
+            "train_loss": 0.1484,
+            "val_macro_auc": 0.9653,
+            "seconds": 59.4
+          },
+          {
+            "epoch": 24,
+            "train_loss": 0.1466,
+            "val_macro_auc": 0.9648,
+            "seconds": 60.4
+          }
+        ],
+        "best_epoch": 19,
+        "best_val_macro_auc": 0.9664,
+        "parameters": 1977612
+      },
+      "test": {
+        "atoms": 90594,
+        "types_present": 9,
+        "types_in_macro": 8,
+        "min_support_for_macro": 50,
+        "types_below_support": {
+          "MetalDonor": 16
+        },
+        "per_type": {
+          "Hydrophobic": {
+            "support": 4460,
+            "base_rate": 0.04923,
+            "auc": 0.9008,
+            "average_precision": 0.3022,
+            "precision": 0.2058,
+            "recall": 0.7832,
+            "f1": 0.3259,
+            "predicted_positive": 16975
+          },
+          "HBDonor": {
+            "support": 3751,
+            "base_rate": 0.0414,
+            "auc": 0.9709,
+            "average_precision": 0.6432,
+            "precision": 0.3217,
+            "recall": 0.9107,
+            "f1": 0.4754,
+            "predicted_positive": 10619
+          },
+          "HBAcceptor": {
+            "support": 7875,
+            "base_rate": 0.08693,
+            "auc": 0.9881,
+            "average_precision": 0.8786,
+            "precision": 0.5764,
+            "recall": 0.9765,
+            "f1": 0.7249,
+            "predicted_positive": 13342
+          },
+          "Cationic": {
+            "support": 592,
+            "base_rate": 0.00653,
+            "auc": 0.9891,
+            "average_precision": 0.5676,
+            "precision": 0.2277,
+            "recall": 0.8598,
+            "f1": 0.3601,
+            "predicted_positive": 2235
+          },
+          "Anionic": {
+            "support": 2596,
+            "base_rate": 0.02866,
+            "auc": 0.9728,
+            "average_precision": 0.4809,
+            "precision": 0.2428,
+            "recall": 0.9376,
+            "f1": 0.3857,
+            "predicted_positive": 10026
+          },
+          "PiStacking": {
+            "support": 11191,
+            "base_rate": 0.12353,
+            "auc": 0.9437,
+            "average_precision": 0.7041,
+            "precision": 0.4876,
+            "recall": 0.8673,
+            "f1": 0.6242,
+            "predicted_positive": 19907
+          },
+          "PiCation": {
+            "support": 510,
+            "base_rate": 0.00563,
+            "auc": 0.9762,
+            "average_precision": 0.3853,
+            "precision": 0.1566,
+            "recall": 0.7098,
+            "f1": 0.2566,
+            "predicted_positive": 2312
+          },
+          "CationPi": {
+            "support": 0,
+            "base_rate": 0.0,
+            "auc": null,
+            "average_precision": null,
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1": 0.0,
+            "predicted_positive": 0
+          },
+          "XBDonor": {
+            "support": 112,
+            "base_rate": 0.00124,
+            "auc": 0.9836,
+            "average_precision": 0.2843,
+            "precision": 0.1267,
+            "recall": 0.5,
+            "f1": 0.2022,
+            "predicted_positive": 442
+          },
+          "XBAcceptor": {
+            "support": 0,
+            "base_rate": 0.0,
+            "auc": null,
+            "average_precision": null,
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1": 0.0,
+            "predicted_positive": 0
+          },
+          "MetalDonor": {
+            "support": 16,
+            "base_rate": 0.00018,
+            "auc": 0.9995,
+            "average_precision": 0.9163,
+            "precision": 0.8235,
+            "recall": 0.875,
+            "f1": 0.8485,
+            "predicted_positive": 17
+          },
+          "MetalAcceptor": {
+            "support": 0,
+            "base_rate": 0.0,
+            "auc": null,
+            "average_precision": null,
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1": 0.0,
+            "predicted_positive": 0
+          }
+        },
+        "macro_auc": 0.9657,
+        "macro_average_precision": 0.5308,
+        "macro_f1": 0.4194,
+        "macro_auc_all_types": 0.9694,
+        "any_interaction": {
+          "base_rate": 0.2947,
+          "auc": 0.8784,
+          "average_precision": 0.7612
+        }
+      }
+    },
+    "shuffled_pocket": {
+      "test": {
+        "atoms": 90594,
+        "types_present": 9,
+        "types_in_macro": 8,
+        "min_support_for_macro": 50,
+        "types_below_support": {
+          "MetalDonor": 16
+        },
+        "per_type": {
+          "Hydrophobic": {
+            "support": 4460,
+            "base_rate": 0.04923,
+            "auc": 0.6342,
+            "average_precision": 0.0778,
+            "precision": 0.0865,
+            "recall": 0.3265,
+            "f1": 0.1368,
+            "predicted_positive": 16831
+          },
+          "HBDonor": {
+            "support": 3751,
+            "base_rate": 0.0414,
+            "auc": 0.5306,
+            "average_precision": 0.0469,
+            "precision": 0.0518,
+            "recall": 0.1664,
+            "f1": 0.079,
+            "predicted_positive": 12038
+          },
+          "HBAcceptor": {
+            "support": 7875,
+            "base_rate": 0.08693,
+            "auc": 0.5227,
+            "average_precision": 0.0922,
+            "precision": 0.0935,
+            "recall": 0.1559,
+            "f1": 0.1169,
+            "predicted_positive": 13128
+          },
+          "Cationic": {
+            "support": 592,
+            "base_rate": 0.00653,
+            "auc": 0.8031,
+            "average_precision": 0.0267,
+            "precision": 0.0394,
+            "recall": 0.1385,
+            "f1": 0.0613,
+            "predicted_positive": 2083
+          },
+          "Anionic": {
+            "support": 2596,
+            "base_rate": 0.02866,
+            "auc": 0.602,
+            "average_precision": 0.044,
+            "precision": 0.0539,
+            "recall": 0.1695,
+            "f1": 0.0818,
+            "predicted_positive": 8160
+          },
+          "PiStacking": {
+            "support": 11191,
+            "base_rate": 0.12353,
+            "auc": 0.6073,
+            "average_precision": 0.1681,
+            "precision": 0.1767,
+            "recall": 0.3549,
+            "f1": 0.236,
+            "predicted_positive": 22476
+          },
+          "PiCation": {
+            "support": 510,
+            "base_rate": 0.00563,
+            "auc": 0.7853,
+            "average_precision": 0.0185,
+            "precision": 0.0248,
+            "recall": 0.1255,
+            "f1": 0.0414,
+            "predicted_positive": 2584
+          },
+          "CationPi": {
+            "support": 0,
+            "base_rate": 0.0,
+            "auc": null,
+            "average_precision": null,
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1": 0.0,
+            "predicted_positive": 0
+          },
+          "XBDonor": {
+            "support": 112,
+            "base_rate": 0.00124,
+            "auc": 0.9202,
+            "average_precision": 0.0146,
+            "precision": 0.0223,
+            "recall": 0.0893,
+            "f1": 0.0357,
+            "predicted_positive": 448
+          },
+          "XBAcceptor": {
+            "support": 0,
+            "base_rate": 0.0,
+            "auc": null,
+            "average_precision": null,
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1": 0.0,
+            "predicted_positive": 0
+          },
+          "MetalDonor": {
+            "support": 16,
+            "base_rate": 0.00018,
+            "auc": 0.8058,
+            "average_precision": 0.0106,
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1": 0.0,
+            "predicted_positive": 14
+          },
+          "MetalAcceptor": {
+            "support": 0,
+            "base_rate": 0.0,
+            "auc": null,
+            "average_precision": null,
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1": 0.0,
+            "predicted_positive": 0
+          }
+        },
+        "macro_auc": 0.6757,
+        "macro_average_precision": 0.0611,
+        "macro_f1": 0.0986,
+        "macro_auc_all_types": 0.6901,
+        "any_interaction": {
+          "base_rate": 0.2947,
+          "auc": 0.5299,
+          "average_precision": 0.3116
+        }
+      }
+    },
+    "no_pocket": {
+      "training": {
+        "history": [
+          {
+            "epoch": 1,
+            "train_loss": 0.5625,
+            "val_macro_auc": 0.8111,
+            "seconds": 40.2
+          },
+          {
+            "epoch": 2,
+            "train_loss": 0.5274,
+            "val_macro_auc": 0.8202,
+            "seconds": 40.2
+          },
+          {
+            "epoch": 3,
+            "train_loss": 0.5203,
+            "val_macro_auc": 0.8242,
+            "seconds": 39.5
+          },
+          {
+            "epoch": 4,
+            "train_loss": 0.5165,
+            "val_macro_auc": 0.8266,
+            "seconds": 40.4
+          },
+          {
+            "epoch": 5,
+            "train_loss": 0.5133,
+            "val_macro_auc": 0.8292,
+            "seconds": 40.1
+          },
+          {
+            "epoch": 6,
+            "train_loss": 0.5109,
+            "val_macro_auc": 0.8308,
+            "seconds": 40.0
+          },
+          {
+            "epoch": 7,
+            "train_loss": 0.5085,
+            "val_macro_auc": 0.8338,
+            "seconds": 40.3
+          },
+          {
+            "epoch": 8,
+            "train_loss": 0.5061,
+            "val_macro_auc": 0.8346,
+            "seconds": 39.8
+          },
+          {
+            "epoch": 9,
+            "train_loss": 0.5031,
+            "val_macro_auc": 0.8377,
+            "seconds": 39.9
+          },
+          {
+            "epoch": 10,
+            "train_loss": 0.5012,
+            "val_macro_auc": 0.841,
+            "seconds": 40.4
+          },
+          {
+            "epoch": 11,
+            "train_loss": 0.4989,
+            "val_macro_auc": 0.8431,
+            "seconds": 40.6
+          },
+          {
+            "epoch": 12,
+            "train_loss": 0.4966,
+            "val_macro_auc": 0.8422,
+            "seconds": 40.1
+          },
+          {
+            "epoch": 13,
+            "train_loss": 0.4939,
+            "val_macro_auc": 0.8442,
+            "seconds": 40.4
+          },
+          {
+            "epoch": 14,
+            "train_loss": 0.4918,
+            "val_macro_auc": 0.8464,
+            "seconds": 40.0
+          },
+          {
+            "epoch": 15,
+            "train_loss": 0.4896,
+            "val_macro_auc": 0.8469,
+            "seconds": 40.3
+          },
+          {
+            "epoch": 16,
+            "train_loss": 0.487,
+            "val_macro_auc": 0.8459,
+            "seconds": 40.3
+          },
+          {
+            "epoch": 17,
+            "train_loss": 0.485,
+            "val_macro_auc": 0.8488,
+            "seconds": 39.9
+          },
+          {
+            "epoch": 18,
+            "train_loss": 0.482,
+            "val_macro_auc": 0.8519,
+            "seconds": 40.1
+          },
+          {
+            "epoch": 19,
+            "train_loss": 0.48,
+            "val_macro_auc": 0.8499,
+            "seconds": 39.9
+          },
+          {
+            "epoch": 20,
+            "train_loss": 0.4775,
+            "val_macro_auc": 0.8545,
+            "seconds": 40.4
+          },
+          {
+            "epoch": 21,
+            "train_loss": 0.4747,
+            "val_macro_auc": 0.8554,
+            "seconds": 39.8
+          },
+          {
+            "epoch": 22,
+            "train_loss": 0.4727,
+            "val_macro_auc": 0.8552,
+            "seconds": 40.5
+          },
+          {
+            "epoch": 23,
+            "train_loss": 0.4699,
+            "val_macro_auc": 0.8547,
+            "seconds": 40.2
+          },
+          {
+            "epoch": 24,
+            "train_loss": 0.4676,
+            "val_macro_auc": 0.8552,
+            "seconds": 39.9
+          },
+          {
+            "epoch": 25,
+            "train_loss": 0.4659,
+            "val_macro_auc": 0.8579,
+            "seconds": 41.4
+          },
+          {
+            "epoch": 26,
+            "train_loss": 0.4631,
+            "val_macro_auc": 0.8552,
+            "seconds": 44.2
+          },
+          {
+            "epoch": 27,
+            "train_loss": 0.4615,
+            "val_macro_auc": 0.8578,
+            "seconds": 42.7
+          },
+          {
+            "epoch": 28,
+            "train_loss": 0.4586,
+            "val_macro_auc": 0.8584,
+            "seconds": 39.1
+          },
+          {
+            "epoch": 29,
+            "train_loss": 0.4566,
+            "val_macro_auc": 0.858,
+            "seconds": 40.4
+          },
+          {
+            "epoch": 30,
+            "train_loss": 0.4551,
+            "val_macro_auc": 0.8584,
+            "seconds": 40.4
+          }
+        ],
+        "best_epoch": 28,
+        "best_val_macro_auc": 0.8584,
+        "parameters": 1977612
+      },
+      "test": {
+        "atoms": 90594,
+        "types_present": 9,
+        "types_in_macro": 8,
+        "min_support_for_macro": 50,
+        "types_below_support": {
+          "MetalDonor": 16
+        },
+        "per_type": {
+          "Hydrophobic": {
+            "support": 4460,
+            "base_rate": 0.04923,
+            "auc": 0.7919,
+            "average_precision": 0.1422,
+            "precision": 0.1181,
+            "recall": 0.6516,
+            "f1": 0.1999,
+            "predicted_positive": 24609
+          },
+          "HBDonor": {
+            "support": 3751,
+            "base_rate": 0.0414,
+            "auc": 0.7775,
+            "average_precision": 0.1725,
+            "precision": 0.0811,
+            "recall": 0.7817,
+            "f1": 0.147,
+            "predicted_positive": 36137
+          },
+          "HBAcceptor": {
+            "support": 7875,
+            "base_rate": 0.08693,
+            "auc": 0.7415,
+            "average_precision": 0.226,
+            "precision": 0.1312,
+            "recall": 0.8509,
+            "f1": 0.2274,
+            "predicted_positive": 51072
+          },
+          "Cationic": {
+            "support": 592,
+            "base_rate": 0.00653,
+            "auc": 0.9516,
+            "average_precision": 0.1989,
+            "precision": 0.0726,
+            "recall": 0.7534,
+            "f1": 0.1324,
+            "predicted_positive": 6143
+          },
+          "Anionic": {
+            "support": 2596,
+            "base_rate": 0.02866,
+            "auc": 0.8826,
+            "average_precision": 0.2181,
+            "precision": 0.0748,
+            "recall": 0.9129,
+            "f1": 0.1382,
+            "predicted_positive": 31697
+          },
+          "PiStacking": {
+            "support": 11191,
+            "base_rate": 0.12353,
+            "auc": 0.7797,
+            "average_precision": 0.318,
+            "precision": 0.24,
+            "recall": 0.7318,
+            "f1": 0.3615,
+            "predicted_positive": 34125
+          },
+          "PiCation": {
+            "support": 510,
+            "base_rate": 0.00563,
+            "auc": 0.9446,
+            "average_precision": 0.1798,
+            "precision": 0.0589,
+            "recall": 0.6961,
+            "f1": 0.1086,
+            "predicted_positive": 6026
+          },
+          "CationPi": {
+            "support": 0,
+            "base_rate": 0.0,
+            "auc": null,
+            "average_precision": null,
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1": 0.0,
+            "predicted_positive": 0
+          },
+          "XBDonor": {
+            "support": 112,
+            "base_rate": 0.00124,
+            "auc": 0.972,
+            "average_precision": 0.0285,
+            "precision": 0.0258,
+            "recall": 0.4643,
+            "f1": 0.0488,
+            "predicted_positive": 2017
+          },
+          "XBAcceptor": {
+            "support": 0,
+            "base_rate": 0.0,
+            "auc": null,
+            "average_precision": null,
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1": 0.0,
+            "predicted_positive": 0
+          },
+          "MetalDonor": {
+            "support": 16,
+            "base_rate": 0.00018,
+            "auc": 0.9977,
+            "average_precision": 0.248,
+            "precision": 0.0345,
+            "recall": 0.5625,
+            "f1": 0.065,
+            "predicted_positive": 261
+          },
+          "MetalAcceptor": {
+            "support": 0,
+            "base_rate": 0.0,
+            "auc": null,
+            "average_precision": null,
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1": 0.0,
+            "predicted_positive": 0
+          }
+        },
+        "macro_auc": 0.8552,
+        "macro_average_precision": 0.1855,
+        "macro_f1": 0.1705,
+        "macro_auc_all_types": 0.871,
+        "any_interaction": {
+          "base_rate": 0.2947,
+          "auc": 0.6099,
+          "average_precision": 0.388
+        }
+      }
+    },
+    "_ablation": {
+      "metric": "macro_auc",
+      "with_pocket": 0.9657,
+      "without_pocket": 0.8552,
+      "delta": 0.1105,
+      "verdict": "uses_the_pocket",
+      "reason": "removing the pocket costs 0.1105, at or above the 0.02 margin"
+    },
+    "_shuffle_check": {
+      "metric": "macro_auc",
+      "with_pocket": 0.9657,
+      "without_pocket": 0.6757,
+      "delta": 0.29,
+      "verdict": "uses_the_pocket",
+      "reason": "removing the pocket costs 0.2900, at or above the 0.02 margin"
+    },
+    "multi_protein_ligands": {
+      "atoms": 58904,
+      "complexes": 2552,
+      "share_of_test_atoms": 0.6502,
+      "with_pocket": {
+        "atoms": 58904,
+        "types_present": 9,
+        "types_in_macro": 7,
+        "min_support_for_macro": 50,
+        "types_below_support": {
+          "XBDonor": 48,
+          "MetalDonor": 6
+        },
+        "per_type": {
+          "Hydrophobic": {
+            "support": 2335,
+            "base_rate": 0.03964,
+            "auc": 0.9228,
+            "average_precision": 0.3304,
+            "precision": 0.2132,
+            "recall": 0.7897,
+            "f1": 0.3358,
+            "predicted_positive": 8648
+          },
+          "HBDonor": {
+            "support": 2740,
+            "base_rate": 0.04652,
+            "auc": 0.9696,
+            "average_precision": 0.6546,
+            "precision": 0.329,
+            "recall": 0.9193,
+            "f1": 0.4846,
+            "predicted_positive": 7656
+          },
+          "HBAcceptor": {
+            "support": 5909,
+            "base_rate": 0.10032,
+            "auc": 0.9869,
+            "average_precision": 0.8821,
+            "precision": 0.5851,
+            "recall": 0.979,
+            "f1": 0.7325,
+            "predicted_positive": 9887
+          },
+          "Cationic": {
+            "support": 383,
+            "base_rate": 0.0065,
+            "auc": 0.991,
+            "average_precision": 0.6003,
+            "precision": 0.2299,
+            "recall": 0.8721,
+            "f1": 0.3638,
+            "predicted_positive": 1453
+          },
+          "Anionic": {
+            "support": 2077,
+            "base_rate": 0.03526,
+            "auc": 0.9695,
+            "average_precision": 0.5031,
+            "precision": 0.2527,
+            "recall": 0.9408,
+            "f1": 0.3984,
+            "predicted_positive": 7733
+          },
+          "PiStacking": {
+            "support": 7237,
+            "base_rate": 0.12286,
+            "auc": 0.9527,
+            "average_precision": 0.7414,
+            "precision": 0.5202,
+            "recall": 0.882,
+            "f1": 0.6544,
+            "predicted_positive": 12270
+          },
+          "PiCation": {
+            "support": 332,
+            "base_rate": 0.00564,
+            "auc": 0.985,
+            "average_precision": 0.4526,
+            "precision": 0.1821,
+            "recall": 0.7711,
+            "f1": 0.2946,
+            "predicted_positive": 1406
+          },
+          "CationPi": {
+            "support": 0,
+            "base_rate": 0.0,
+            "auc": null,
+            "average_precision": null,
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1": 0.0,
+            "predicted_positive": 0
+          },
+          "XBDonor": {
+            "support": 48,
+            "base_rate": 0.00081,
+            "auc": 0.9926,
+            "average_precision": 0.4033,
+            "precision": 0.1566,
+            "recall": 0.5417,
+            "f1": 0.243,
+            "predicted_positive": 166
+          },
+          "XBAcceptor": {
+            "support": 0,
+            "base_rate": 0.0,
+            "auc": null,
+            "average_precision": null,
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1": 0.0,
+            "predicted_positive": 0
+          },
+          "MetalDonor": {
+            "support": 6,
+            "base_rate": 0.0001,
+            "auc": 1.0,
+            "average_precision": 0.9762,
+            "precision": 0.75,
+            "recall": 1.0,
+            "f1": 0.8571,
+            "predicted_positive": 8
+          },
+          "MetalAcceptor": {
+            "support": 0,
+            "base_rate": 0.0,
+            "auc": null,
+            "average_precision": null,
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1": 0.0,
+            "predicted_positive": 0
+          }
+        },
+        "macro_auc": 0.9682,
+        "macro_average_precision": 0.5949,
+        "macro_f1": 0.4663,
+        "macro_auc_all_types": 0.9745,
+        "any_interaction": {
+          "base_rate": 0.305,
+          "auc": 0.8938,
+          "average_precision": 0.7923
+        }
+      },
+      "no_pocket": {
+        "atoms": 58904,
+        "types_present": 9,
+        "types_in_macro": 7,
+        "min_support_for_macro": 50,
+        "types_below_support": {
+          "XBDonor": 48,
+          "MetalDonor": 6
+        },
+        "per_type": {
+          "Hydrophobic": {
+            "support": 2335,
+            "base_rate": 0.03964,
+            "auc": 0.8448,
+            "average_precision": 0.1579,
+            "precision": 0.1281,
+            "recall": 0.648,
+            "f1": 0.2139,
+            "predicted_positive": 11814
+          },
+          "HBDonor": {
+            "support": 2740,
+            "base_rate": 0.04652,
+            "auc": 0.8039,
+            "average_precision": 0.2101,
+            "precision": 0.0919,
+            "recall": 0.8478,
+            "f1": 0.1657,
+            "predicted_positive": 25291
+          },
+          "HBAcceptor": {
+            "support": 5909,
+            "base_rate": 0.10032,
+            "auc": 0.754,
+            "average_precision": 0.2592,
+            "precision": 0.1426,
+            "recall": 0.9088,
+            "f1": 0.2465,
+            "predicted_positive": 37669
+          },
+          "Cationic": {
+            "support": 383,
+            "base_rate": 0.0065,
+            "auc": 0.9707,
+            "average_precision": 0.2671,
+            "precision": 0.0913,
+            "recall": 0.8538,
+            "f1": 0.165,
+            "predicted_positive": 3581
+          },
+          "Anionic": {
+            "support": 2077,
+            "base_rate": 0.03526,
+            "auc": 0.8916,
+            "average_precision": 0.254,
+            "precision": 0.0874,
+            "recall": 0.9475,
+            "f1": 0.1601,
+            "predicted_positive": 22507
+          },
+          "PiStacking": {
+            "support": 7237,
+            "base_rate": 0.12286,
+            "auc": 0.8044,
+            "average_precision": 0.3481,
+            "precision": 0.2566,
+            "recall": 0.7691,
+            "f1": 0.3848,
+            "predicted_positive": 21691
+          },
+          "PiCation": {
+            "support": 332,
+            "base_rate": 0.00564,
+            "auc": 0.97,
+            "average_precision": 0.2597,
+            "precision": 0.0769,
+            "recall": 0.8253,
+            "f1": 0.1406,
+            "predicted_positive": 3565
+          },
+          "CationPi": {
+            "support": 0,
+            "base_rate": 0.0,
+            "auc": null,
+            "average_precision": null,
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1": 0.0,
+            "predicted_positive": 0
+          },
+          "XBDonor": {
+            "support": 48,
+            "base_rate": 0.00081,
+            "auc": 0.9853,
+            "average_precision": 0.0338,
+            "precision": 0.0288,
+            "recall": 0.5417,
+            "f1": 0.0546,
+            "predicted_positive": 904
+          },
+          "XBAcceptor": {
+            "support": 0,
+            "base_rate": 0.0,
+            "auc": null,
+            "average_precision": null,
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1": 0.0,
+            "predicted_positive": 0
+          },
+          "MetalDonor": {
+            "support": 6,
+            "base_rate": 0.0001,
+            "auc": 0.9971,
+            "average_precision": 0.2152,
+            "precision": 0.0158,
+            "recall": 0.5,
+            "f1": 0.0306,
+            "predicted_positive": 190
+          },
+          "MetalAcceptor": {
+            "support": 0,
+            "base_rate": 0.0,
+            "auc": null,
+            "average_precision": null,
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1": 0.0,
+            "predicted_positive": 0
+          }
+        },
+        "macro_auc": 0.8628,
+        "macro_average_precision": 0.2509,
+        "macro_f1": 0.2109,
+        "macro_auc_all_types": 0.8913,
+        "any_interaction": {
+          "base_rate": 0.305,
+          "auc": 0.6276,
+          "average_precision": 0.4159
+        }
+      },
+      "_ablation": {
+        "metric": "macro_auc",
+        "with_pocket": 0.9682,
+        "without_pocket": 0.8628,
+        "delta": 0.1054,
+        "verdict": "uses_the_pocket",
+        "reason": "removing the pocket costs 0.1054, at or above the 0.02 margin"
+      }
+    }
+  },
+  "both_unseen": {
+    "regime": "both_unseen",
+    "device": "mps",
+    "geometry_coverage": {
+      "train": {
+        "examples": 22773,
+        "with_geometry": 22773,
+        "fraction": 1.0
+      },
+      "validation": {
+        "examples": 170,
+        "with_geometry": 170,
+        "fraction": 1.0
+      },
+      "test": {
+        "examples": 170,
+        "with_geometry": 170,
+        "fraction": 1.0
+      }
+    },
+    "counts": {
+      "train": 22773,
+      "validation": 170,
+      "test": 170
+    },
+    "with_pocket": {
+      "training": {
+        "history": [
+          {
+            "epoch": 1,
+            "train_loss": 0.3463,
+            "val_macro_auc": 0.9189,
+            "seconds": 44.1
+          },
+          {
+            "epoch": 2,
+            "train_loss": 0.273,
+            "val_macro_auc": 0.9237,
+            "seconds": 43.4
+          },
+          {
+            "epoch": 3,
+            "train_loss": 0.2569,
+            "val_macro_auc": 0.9241,
+            "seconds": 44.3
+          },
+          {
+            "epoch": 4,
+            "train_loss": 0.2453,
+            "val_macro_auc": 0.9253,
+            "seconds": 44.2
+          },
+          {
+            "epoch": 5,
+            "train_loss": 0.2359,
+            "val_macro_auc": 0.9254,
+            "seconds": 45.1
+          },
+          {
+            "epoch": 6,
+            "train_loss": 0.2284,
+            "val_macro_auc": 0.9267,
+            "seconds": 46.1
+          },
+          {
+            "epoch": 7,
+            "train_loss": 0.2216,
+            "val_macro_auc": 0.9292,
+            "seconds": 44.4
+          },
+          {
+            "epoch": 8,
+            "train_loss": 0.2144,
+            "val_macro_auc": 0.9287,
+            "seconds": 47.6
+          },
+          {
+            "epoch": 9,
+            "train_loss": 0.209,
+            "val_macro_auc": 0.9277,
+            "seconds": 44.9
+          },
+          {
+            "epoch": 10,
+            "train_loss": 0.2023,
+            "val_macro_auc": 0.9261,
+            "seconds": 44.6
+          },
+          {
+            "epoch": 11,
+            "train_loss": 0.1975,
+            "val_macro_auc": 0.9298,
+            "seconds": 45.6
+          },
+          {
+            "epoch": 12,
+            "train_loss": 0.1912,
+            "val_macro_auc": 0.9286,
+            "seconds": 44.3
+          },
+          {
+            "epoch": 13,
+            "train_loss": 0.1864,
+            "val_macro_auc": 0.9265,
+            "seconds": 44.5
+          },
+          {
+            "epoch": 14,
+            "train_loss": 0.1827,
+            "val_macro_auc": 0.9324,
+            "seconds": 44.4
+          },
+          {
+            "epoch": 15,
+            "train_loss": 0.1784,
+            "val_macro_auc": 0.93,
+            "seconds": 43.3
+          },
+          {
+            "epoch": 16,
+            "train_loss": 0.1742,
+            "val_macro_auc": 0.9317,
+            "seconds": 44.5
+          },
+          {
+            "epoch": 17,
+            "train_loss": 0.171,
+            "val_macro_auc": 0.9328,
+            "seconds": 43.6
+          },
+          {
+            "epoch": 18,
+            "train_loss": 0.1672,
+            "val_macro_auc": 0.9309,
+            "seconds": 44.4
+          },
+          {
+            "epoch": 19,
+            "train_loss": 0.1634,
+            "val_macro_auc": 0.929,
+            "seconds": 44.5
+          },
+          {
+            "epoch": 20,
+            "train_loss": 0.1605,
+            "val_macro_auc": 0.9297,
+            "seconds": 44.4
+          },
+          {
+            "epoch": 21,
+            "train_loss": 0.1574,
+            "val_macro_auc": 0.9307,
+            "seconds": 46.3
+          },
+          {
+            "epoch": 22,
+            "train_loss": 0.154,
+            "val_macro_auc": 0.9291,
+            "seconds": 45.1
+          }
+        ],
+        "best_epoch": 17,
+        "best_val_macro_auc": 0.9328,
+        "parameters": 1977612
+      },
+      "test": {
+        "atoms": 5208,
+        "types_present": 9,
+        "types_in_macro": 5,
+        "min_support_for_macro": 50,
+        "types_below_support": {
+          "Cationic": 31,
+          "PiCation": 29,
+          "XBDonor": 12,
+          "MetalDonor": 1
+        },
+        "per_type": {
+          "Hydrophobic": {
+            "support": 360,
+            "base_rate": 0.06912,
+            "auc": 0.8383,
+            "average_precision": 0.277,
+            "precision": 0.192,
+            "recall": 0.7583,
+            "f1": 0.3064,
+            "predicted_positive": 1422
+          },
+          "HBDonor": {
+            "support": 151,
+            "base_rate": 0.02899,
+            "auc": 0.9749,
+            "average_precision": 0.6656,
+            "precision": 0.2646,
+            "recall": 0.9007,
+            "f1": 0.409,
+            "predicted_positive": 514
+          },
+          "HBAcceptor": {
+            "support": 303,
+            "base_rate": 0.05818,
+            "auc": 0.9921,
+            "average_precision": 0.881,
+            "precision": 0.577,
+            "recall": 0.9769,
+            "f1": 0.7255,
+            "predicted_positive": 513
+          },
+          "Cationic": {
+            "support": 31,
+            "base_rate": 0.00595,
+            "auc": 0.993,
+            "average_precision": 0.5764,
+            "precision": 0.2596,
+            "recall": 0.871,
+            "f1": 0.4,
+            "predicted_positive": 104
+          },
+          "Anionic": {
+            "support": 65,
+            "base_rate": 0.01248,
+            "auc": 0.988,
+            "average_precision": 0.4252,
+            "precision": 0.2165,
+            "recall": 0.9692,
+            "f1": 0.3539,
+            "predicted_positive": 291
+          },
+          "PiStacking": {
+            "support": 728,
+            "base_rate": 0.13978,
+            "auc": 0.917,
+            "average_precision": 0.629,
+            "precision": 0.4228,
+            "recall": 0.8764,
+            "f1": 0.5704,
+            "predicted_positive": 1509
+          },
+          "PiCation": {
+            "support": 29,
+            "base_rate": 0.00557,
+            "auc": 0.9665,
+            "average_precision": 0.3204,
+            "precision": 0.1272,
+            "recall": 0.7586,
+            "f1": 0.2178,
+            "predicted_positive": 173
+          },
+          "CationPi": {
+            "support": 0,
+            "base_rate": 0.0,
+            "auc": null,
+            "average_precision": null,
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1": 0.0,
+            "predicted_positive": 0
+          },
+          "XBDonor": {
+            "support": 12,
+            "base_rate": 0.0023,
+            "auc": 0.9679,
+            "average_precision": 0.2948,
+            "precision": 0.0645,
+            "recall": 0.6667,
+            "f1": 0.1176,
+            "predicted_positive": 124
+          },
+          "XBAcceptor": {
+            "support": 0,
+            "base_rate": 0.0,
+            "auc": null,
+            "average_precision": null,
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1": 0.0,
+            "predicted_positive": 0
+          },
+          "MetalDonor": {
+            "support": 1,
+            "base_rate": 0.00019,
+            "auc": 0.9998,
+            "average_precision": 0.5,
+            "precision": 0.5,
+            "recall": 1.0,
+            "f1": 0.6667,
+            "predicted_positive": 2
+          },
+          "MetalAcceptor": {
+            "support": 0,
+            "base_rate": 0.0,
+            "auc": null,
+            "average_precision": null,
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1": 0.0,
+            "predicted_positive": 0
+          }
+        },
+        "macro_auc": 0.9421,
+        "macro_average_precision": 0.5756,
+        "macro_f1": 0.473,
+        "macro_auc_all_types": 0.9597,
+        "any_interaction": {
+          "base_rate": 0.2836,
+          "auc": 0.8489,
+          "average_precision": 0.7025
+        }
+      }
+    },
+    "shuffled_pocket": {
+      "test": {
+        "atoms": 5208,
+        "types_present": 9,
+        "types_in_macro": 5,
+        "min_support_for_macro": 50,
+        "types_below_support": {
+          "Cationic": 31,
+          "PiCation": 29,
+          "XBDonor": 12,
+          "MetalDonor": 1
+        },
+        "per_type": {
+          "Hydrophobic": {
+            "support": 360,
+            "base_rate": 0.06912,
+            "auc": 0.6064,
+            "average_precision": 0.1071,
+            "precision": 0.0983,
+            "recall": 0.4222,
+            "f1": 0.1594,
+            "predicted_positive": 1547
+          },
+          "HBDonor": {
+            "support": 151,
+            "base_rate": 0.02899,
+            "auc": 0.5408,
+            "average_precision": 0.0436,
+            "precision": 0.0443,
+            "recall": 0.1523,
+            "f1": 0.0687,
+            "predicted_positive": 519
+          },
+          "HBAcceptor": {
+            "support": 303,
+            "base_rate": 0.05818,
+            "auc": 0.4937,
+            "average_precision": 0.0575,
+            "precision": 0.0524,
+            "recall": 0.0858,
+            "f1": 0.0651,
+            "predicted_positive": 496
+          },
+          "Cationic": {
+            "support": 31,
+            "base_rate": 0.00595,
+            "auc": 0.7157,
+            "average_precision": 0.0106,
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1": 0.0,
+            "predicted_positive": 77
+          },
+          "Anionic": {
+            "support": 65,
+            "base_rate": 0.01248,
+            "auc": 0.6279,
+            "average_precision": 0.0279,
+            "precision": 0.0265,
+            "recall": 0.0923,
+            "f1": 0.0412,
+            "predicted_positive": 226
+          },
+          "PiStacking": {
+            "support": 728,
+            "base_rate": 0.13978,
+            "auc": 0.5941,
+            "average_precision": 0.1768,
+            "precision": 0.183,
+            "recall": 0.3764,
+            "f1": 0.2463,
+            "predicted_positive": 1497
+          },
+          "PiCation": {
+            "support": 29,
+            "base_rate": 0.00557,
+            "auc": 0.7168,
+            "average_precision": 0.0144,
+            "precision": 0.0248,
+            "recall": 0.1379,
+            "f1": 0.0421,
+            "predicted_positive": 161
+          },
+          "CationPi": {
+            "support": 0,
+            "base_rate": 0.0,
+            "auc": null,
+            "average_precision": null,
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1": 0.0,
+            "predicted_positive": 0
+          },
+          "XBDonor": {
+            "support": 12,
+            "base_rate": 0.0023,
+            "auc": 0.9129,
+            "average_precision": 0.0146,
+            "precision": 0.0065,
+            "recall": 0.0833,
+            "f1": 0.0121,
+            "predicted_positive": 153
+          },
+          "XBAcceptor": {
+            "support": 0,
+            "base_rate": 0.0,
+            "auc": null,
+            "average_precision": null,
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1": 0.0,
+            "predicted_positive": 0
+          },
+          "MetalDonor": {
+            "support": 1,
+            "base_rate": 0.00019,
+            "auc": 0.4761,
+            "average_precision": 0.0004,
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1": 0.0,
+            "predicted_positive": 1
+          },
+          "MetalAcceptor": {
+            "support": 0,
+            "base_rate": 0.0,
+            "auc": null,
+            "average_precision": null,
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1": 0.0,
+            "predicted_positive": 0
+          }
+        },
+        "macro_auc": 0.5726,
+        "macro_average_precision": 0.0826,
+        "macro_f1": 0.1161,
+        "macro_auc_all_types": 0.6316,
+        "any_interaction": {
+          "base_rate": 0.2836,
+          "auc": 0.5257,
+          "average_precision": 0.2979
+        }
+      }
+    },
+    "no_pocket": {
+      "training": {
+        "history": [
+          {
+            "epoch": 1,
+            "train_loss": 0.5713,
+            "val_macro_auc": 0.7084,
+            "seconds": 29.1
+          },
+          {
+            "epoch": 2,
+            "train_loss": 0.5301,
+            "val_macro_auc": 0.7081,
+            "seconds": 29.9
+          },
+          {
+            "epoch": 3,
+            "train_loss": 0.522,
+            "val_macro_auc": 0.7063,
+            "seconds": 29.0
+          },
+          {
+            "epoch": 4,
+            "train_loss": 0.5166,
+            "val_macro_auc": 0.7096,
+            "seconds": 29.0
+          },
+          {
+            "epoch": 5,
+            "train_loss": 0.5127,
+            "val_macro_auc": 0.7093,
+            "seconds": 29.3
+          },
+          {
+            "epoch": 6,
+            "train_loss": 0.5096,
+            "val_macro_auc": 0.7069,
+            "seconds": 29.7
+          },
+          {
+            "epoch": 7,
+            "train_loss": 0.5075,
+            "val_macro_auc": 0.7149,
+            "seconds": 29.7
+          },
+          {
+            "epoch": 8,
+            "train_loss": 0.5038,
+            "val_macro_auc": 0.7135,
+            "seconds": 29.7
+          },
+          {
+            "epoch": 9,
+            "train_loss": 0.5017,
+            "val_macro_auc": 0.708,
+            "seconds": 29.5
+          },
+          {
+            "epoch": 10,
+            "train_loss": 0.4981,
+            "val_macro_auc": 0.7091,
+            "seconds": 29.4
+          },
+          {
+            "epoch": 11,
+            "train_loss": 0.4956,
+            "val_macro_auc": 0.7106,
+            "seconds": 29.5
+          },
+          {
+            "epoch": 12,
+            "train_loss": 0.4935,
+            "val_macro_auc": 0.7082,
+            "seconds": 29.6
+          }
+        ],
+        "best_epoch": 7,
+        "best_val_macro_auc": 0.7149,
+        "parameters": 1977612
+      },
+      "test": {
+        "atoms": 5208,
+        "types_present": 9,
+        "types_in_macro": 5,
+        "min_support_for_macro": 50,
+        "types_below_support": {
+          "Cationic": 31,
+          "PiCation": 29,
+          "XBDonor": 12,
+          "MetalDonor": 1
+        },
+        "per_type": {
+          "Hydrophobic": {
+            "support": 360,
+            "base_rate": 0.06912,
+            "auc": 0.7034,
+            "average_precision": 0.1328,
+            "precision": 0.1095,
+            "recall": 0.7639,
+            "f1": 0.1915,
+            "predicted_positive": 2512
+          },
+          "HBDonor": {
+            "support": 151,
+            "base_rate": 0.02899,
+            "auc": 0.666,
+            "average_precision": 0.0562,
+            "precision": 0.0471,
+            "recall": 0.4503,
+            "f1": 0.0853,
+            "predicted_positive": 1444
+          },
+          "HBAcceptor": {
+            "support": 303,
+            "base_rate": 0.05818,
+            "auc": 0.6486,
+            "average_precision": 0.0999,
+            "precision": 0.0909,
+            "recall": 0.4917,
+            "f1": 0.1534,
+            "predicted_positive": 1640
+          },
+          "Cationic": {
+            "support": 31,
+            "base_rate": 0.00595,
+            "auc": 0.8775,
+            "average_precision": 0.0264,
+            "precision": 0.0342,
+            "recall": 0.4194,
+            "f1": 0.0633,
+            "predicted_positive": 380
+          },
+          "Anionic": {
+            "support": 65,
+            "base_rate": 0.01248,
+            "auc": 0.8733,
+            "average_precision": 0.0926,
+            "precision": 0.0419,
+            "recall": 0.8769,
+            "f1": 0.0799,
+            "predicted_positive": 1361
+          },
+          "PiStacking": {
+            "support": 728,
+            "base_rate": 0.13978,
+            "auc": 0.6913,
+            "average_precision": 0.2755,
+            "precision": 0.2048,
+            "recall": 0.7445,
+            "f1": 0.3213,
+            "predicted_positive": 2646
+          },
+          "PiCation": {
+            "support": 29,
+            "base_rate": 0.00557,
+            "auc": 0.8768,
+            "average_precision": 0.0294,
+            "precision": 0.0355,
+            "recall": 0.3448,
+            "f1": 0.0643,
+            "predicted_positive": 282
+          },
+          "CationPi": {
+            "support": 0,
+            "base_rate": 0.0,
+            "auc": null,
+            "average_precision": null,
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1": 0.0,
+            "predicted_positive": 0
+          },
+          "XBDonor": {
+            "support": 12,
+            "base_rate": 0.0023,
+            "auc": 0.9257,
+            "average_precision": 0.0274,
+            "precision": 0.0248,
+            "recall": 0.3333,
+            "f1": 0.0462,
+            "predicted_positive": 161
+          },
+          "XBAcceptor": {
+            "support": 0,
+            "base_rate": 0.0,
+            "auc": null,
+            "average_precision": null,
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1": 0.0,
+            "predicted_positive": 0
+          },
+          "MetalDonor": {
+            "support": 1,
+            "base_rate": 0.00019,
+            "auc": 0.9932,
+            "average_precision": 0.0263,
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1": 0.0,
+            "predicted_positive": 34
+          },
+          "MetalAcceptor": {
+            "support": 0,
+            "base_rate": 0.0,
+            "auc": null,
+            "average_precision": null,
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1": 0.0,
+            "predicted_positive": 0
+          }
+        },
+        "macro_auc": 0.7165,
+        "macro_average_precision": 0.1314,
+        "macro_f1": 0.1663,
+        "macro_auc_all_types": 0.8062,
+        "any_interaction": {
+          "base_rate": 0.2836,
+          "auc": 0.5796,
+          "average_precision": 0.3264
+        }
+      }
+    },
+    "_ablation": {
+      "metric": "macro_auc",
+      "with_pocket": 0.9421,
+      "without_pocket": 0.7165,
+      "delta": 0.2256,
+      "verdict": "uses_the_pocket",
+      "reason": "removing the pocket costs 0.2256, at or above the 0.02 margin"
+    },
+    "_shuffle_check": {
+      "metric": "macro_auc",
+      "with_pocket": 0.9421,
+      "without_pocket": 0.5726,
+      "delta": 0.3695,
+      "verdict": "uses_the_pocket",
+      "reason": "removing the pocket costs 0.3695, at or above the 0.02 margin"
+    }
+  }
+}
