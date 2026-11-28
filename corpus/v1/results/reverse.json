@@ -1,0 +1,134 @@
+{
+  "unseen_ligand": {
+    "regime": "unseen_ligand",
+    "scheme": "brics",
+    "vocabulary_size": 403,
+    "train_complexes": 29461,
+    "test_complexes": 3683,
+    "test_coverage": 0.9104,
+    "most_common": [
+      "c1ccccc1",
+      "O[C@@H]1COC[C@@H]1O",
+      "O=CO",
+      "CC=O",
+      "O=P(O)(O)O",
+      "Nc1ncnc2[nH]cnc12",
+      "CCC",
+      "O=P(O)(O)OP(=O)(O)O",
+      "c1ccncc1",
+      "Clc1ccccc1"
+    ],
+    "frequency_prior": {
+      "recall@10": 0.3518,
+      "recall@50": 0.6789,
+      "recall@100": 0.8195,
+      "scored_complexes": 3353
+    },
+    "nearest_pocket": {
+      "recall@10": 0.5287,
+      "recall@50": 0.7238,
+      "recall@100": 0.7395,
+      "scored_complexes": 3353
+    },
+    "learned": {
+      "recall@10": 0.471,
+      "recall@50": 0.7885,
+      "recall@100": 0.8955,
+      "scored_complexes": 3353
+    },
+    "_verdict": {
+      "prior_recall@10": 0.3518,
+      "best_pocket_aware_recall@10": 0.5287,
+      "delta": 0.1769,
+      "uses_the_pocket": true
+    }
+  },
+  "unseen_protein": {
+    "regime": "unseen_protein",
+    "scheme": "brics",
+    "vocabulary_size": 410,
+    "train_complexes": 29461,
+    "test_complexes": 3683,
+    "test_coverage": 0.8775,
+    "most_common": [
+      "c1ccccc1",
+      "CC=O",
+      "O=CO",
+      "CCC",
+      "c1ccncc1",
+      "O[C@@H]1COC[C@@H]1O",
+      "Clc1ccccc1",
+      "Fc1ccccc1",
+      "O=P(O)(O)O",
+      "Nc1ncnc2[nH]cnc12"
+    ],
+    "frequency_prior": {
+      "recall@10": 0.3842,
+      "recall@50": 0.6588,
+      "recall@100": 0.8085,
+      "scored_complexes": 3232
+    },
+    "nearest_pocket": {
+      "recall@10": 0.4223,
+      "recall@50": 0.6655,
+      "recall@100": 0.7119,
+      "scored_complexes": 3232
+    },
+    "learned": {
+      "recall@10": 0.4284,
+      "recall@50": 0.7439,
+      "recall@100": 0.87,
+      "scored_complexes": 3232
+    },
+    "_verdict": {
+      "prior_recall@10": 0.3842,
+      "best_pocket_aware_recall@10": 0.4284,
+      "delta": 0.0442,
+      "uses_the_pocket": true
+    }
+  },
+  "both_unseen": {
+    "regime": "both_unseen",
+    "scheme": "brics",
+    "vocabulary_size": 333,
+    "train_complexes": 22773,
+    "test_complexes": 170,
+    "test_coverage": 0.7941,
+    "most_common": [
+      "c1ccccc1",
+      "O=CO",
+      "CC=O",
+      "O[C@@H]1COC[C@@H]1O",
+      "CCC",
+      "O=P(O)(O)O",
+      "Nc1ncnc2[nH]cnc12",
+      "c1ccncc1",
+      "Clc1ccccc1",
+      "Fc1ccccc1"
+    ],
+    "frequency_prior": {
+      "recall@10": 0.3901,
+      "recall@50": 0.7315,
+      "recall@100": 0.8314,
+      "scored_complexes": 135
+    },
+    "nearest_pocket": {
+      "recall@10": 0.3787,
+      "recall@50": 0.5994,
+      "recall@100": 0.6421,
+      "scored_complexes": 135
+    },
+    "learned": {
+      "recall@10": 0.3909,
+      "recall@50": 0.7336,
+      "recall@100": 0.8671,
+      "scored_complexes": 135
+    },
+    "_verdict": {
+      "prior_recall@10": 0.3901,
+      "best_pocket_aware_recall@10": 0.3909,
+      "delta": 0.0008,
+      "uses_the_pocket": false
+    }
+  }
+}
