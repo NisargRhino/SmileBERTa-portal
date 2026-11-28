@@ -122,6 +122,40 @@ def label_matrix(record, n_heavy):
     return matrix
 
 
+def canonicalise(record, atom_order):
+    """Re-index a record's labels and geometry into canonical SMILES order.
+
+    The corpus indexes `per_atom` and `ligand_xyz` against the molecule as
+    parsed from the structure, whose atom order comes from the PDB chemical
+    component. Examples are built with `Chem.MolFromSmiles`, which uses
+    canonical SMILES order. For benzamidine the two differ — C C C C C C C N N
+    against N C N C C C C C C — so without this every atom descriptor was
+    paired with a different atom's label.
+
+    `atom_order[i]` is the structure-order index of the atom that appears i-th
+    in the canonical SMILES, as recorded by `MolToSmiles`.
+    """
+    if not atom_order:
+        return record
+    per_atom = record.get('per_atom') or {}
+    remapped = {}
+    for canonical_index, structure_index in enumerate(atom_order):
+        types = per_atom.get(str(structure_index))
+        if types:
+            remapped[str(canonical_index)] = types
+    out = dict(record, per_atom=remapped)
+    xyz = record.get('ligand_xyz')
+    if xyz and len(xyz) == len(atom_order):
+        out['ligand_xyz'] = [xyz[i] for i in atom_order]
+    elif xyz:
+        # Lengths disagreeing means the mapping belongs to a different parse
+        # of this ligand. Dropping the geometry is recoverable; applying a
+        # wrong permutation is not detectable later.
+        out['ligand_xyz'] = None
+        out['pocket_atoms'] = None
+    return out
+
+
 def record_to_example(record):
     """One corpus record -> per-atom features, pocket features and labels."""
     mol = Chem.MolFromSmiles(record['smiles'])
@@ -162,13 +196,18 @@ def load_examples(release, split_map=None, subset=None, geometry=True):
     the build appends to the record shards continuously and rewriting a file
     another process is appending to is how corpora get silently corrupted.
     """
-    sidecar = {}
+    sidecar, orders = {}, {}
     if geometry:
         try:
             from pharmacophore.backfill_geometry import load_sidecar, key_of
             sidecar = load_sidecar(release)
         except Exception:
             sidecar = {}
+    try:
+        from pharmacophore.fix_atom_order import load_sidecar as load_orders
+        orders = load_orders(release)
+    except Exception:
+        orders = {}
     out = []
     for record in iter_records(release):
         if record.get('rejected'):
@@ -183,6 +222,12 @@ def load_examples(release, split_map=None, subset=None, geometry=True):
             if extra:
                 record = dict(record, ligand_xyz=extra['ligand_xyz'],
                               pocket_atoms=extra['pocket_atoms'])
+        # Must come after the geometry merge: both the labels and the
+        # coordinates are re-indexed together.
+        if orders:
+            mapping = orders.get(key_of(record))
+            if mapping:
+                record = canonicalise(record, mapping['atom_order'])
         example = record_to_example(record)
         if example is not None:
             out.append(example)

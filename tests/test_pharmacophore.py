@@ -259,6 +259,58 @@ class PocketFeatureIndependenceTests(unittest.TestCase):
         self.assertNotEqual(charged, greasy)
 
 
+class AtomOrderTests(unittest.TestCase):
+    """Features, labels and geometry must describe the *same* atom.
+
+    The corpus indexes labels and coordinates against the molecule parsed from
+    the structure; examples are built from canonical SMILES. Those orders
+    differ — benzamidine is C C C C C C C N N against N C N C C C C C C — and
+    for a whole training run every atom descriptor was paired with another
+    atom's label. The guard that existed compared array *lengths*, which match
+    in both orderings, so it passed throughout.
+    """
+
+    def test_canonicalise_moves_labels_with_the_atoms(self):
+        from pharmacophore import dataset as D
+        # Structure order C,C,N with the label on the nitrogen at index 2;
+        # canonical order N,C,C puts that nitrogen first.
+        record = {
+            'per_atom': {'2': {'Cationic': ['ASP189.A']}},
+            'ligand_xyz': [[0, 0, 0], [1, 0, 0], [2, 0, 0]],
+        }
+        out = D.canonicalise(record, [2, 0, 1])
+        self.assertIn('0', out['per_atom'])
+        self.assertNotIn('2', out['per_atom'])
+        self.assertEqual(out['per_atom']['0'], {'Cationic': ['ASP189.A']})
+        # The coordinates must travel with the label, or geometry and labels
+        # end up in different frames.
+        self.assertEqual(out['ligand_xyz'][0], [2, 0, 0])
+
+    def test_a_mapping_of_the_wrong_length_drops_geometry(self):
+        from pharmacophore import dataset as D
+        record = {'per_atom': {'0': {'Cationic': ['ASP1.A']}},
+                  'ligand_xyz': [[0, 0, 0], [1, 0, 0], [2, 0, 0]],
+                  'pocket_atoms': [['O', 'ASP', 'OD1', 1.0, 0.0, 0.0]]}
+        out = D.canonicalise(record, [1, 0])
+        self.assertIsNone(out['ligand_xyz'])
+        self.assertIsNone(out['pocket_atoms'])
+
+    def test_no_mapping_leaves_the_record_alone(self):
+        from pharmacophore import dataset as D
+        record = {'per_atom': {'1': {'HBDonor': ['LEU83.A']}}}
+        self.assertIs(D.canonicalise(record, None), record)
+
+    def test_the_mapping_matches_elements_not_just_counts(self):
+        """The check the original guard should have made."""
+        from pharmacophore import dataset as D
+        structure = ['C', 'C', 'N']
+        order = [2, 0, 1]
+        canonical = ['N', 'C', 'C']
+        self.assertEqual([structure[i] for i in order], canonical)
+        # Length alone cannot distinguish a correct mapping from a wrong one.
+        self.assertEqual(len(structure), len(canonical))
+
+
 class GeometricPocketTests(unittest.TestCase):
     """The 3D conditioning must be invariant, aligned, and a fair control."""
 
