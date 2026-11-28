@@ -204,7 +204,11 @@ def load_examples(release, split_map=None, subset=None, geometry=True):
         except Exception:
             sidecar = {}
     try:
+        # key_of is also imported here, not only in the geometry branch above:
+        # the two modules build the identical key, but with geometry off that
+        # branch never runs and the name would be undefined below.
         from pharmacophore.fix_atom_order import load_sidecar as load_orders
+        from pharmacophore.fix_atom_order import key_of
         orders = load_orders(release)
     except Exception:
         orders = {}
