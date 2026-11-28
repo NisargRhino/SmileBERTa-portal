@@ -991,7 +991,16 @@ def pharmacophore_route():
 
     if data.get('svg', True):
         try:
-            out['svg'] = depict_svg(Chem.MolFromSmiles(out['smiles']))
+            # The predicted atoms are highlighted on the drawing, not just
+            # listed by index. A list of indices is not a pharmacophore anyone
+            # can read; the point of the tool is to see which part of the
+            # molecule binds. Highlighting uses the model's own threshold, so
+            # the picture and the table cannot disagree.
+            drawn = Chem.MolFromSmiles(out['smiles'])
+            highlight = [i for i in out['pharmacophore_atoms']
+                         if i < drawn.GetNumAtoms()]
+            out['svg'] = depict_svg(drawn, highlight=highlight,
+                                    dark=bool(data.get('dark')))
         except Exception:
             out['svg'] = None
     return jsonify(out)

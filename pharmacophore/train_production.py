@@ -30,6 +30,15 @@ def run(release, regime='unseen_protein', epochs=30, out=None, force=False,
             evaluation = (json.load(handle) or {}).get(regime) or {}
     ablation = (evaluation.get('_ablation') or {})
     verdict = ablation.get('verdict')
+
+    # Read here rather than looked up by the API at request time: the deployed
+    # host carries the checkpoint but not the corpus results.
+    rule_baseline = None
+    rules_path = os.path.join(release, 'results', 'rule_baseline.json')
+    if os.path.exists(rules_path):
+        with open(rules_path) as handle:
+            rules = (json.load(handle) or {}).get(regime) or {}
+        rule_baseline = ((rules.get('test') or {}).get('macro_auc'))
     log('evaluation verdict for %s: %s (delta %s)'
         % (regime, verdict, ablation.get('delta')))
 
@@ -75,6 +84,15 @@ def run(release, regime='unseen_protein', epochs=30, out=None, force=False,
             'test_macro_auc': test.get('macro_auc'),
             'ablation_delta': ablation.get('delta'),
             'ablation_verdict': verdict,
+            # Carried in the checkpoint so the served page can state what the
+            # zero-parameter rule baseline reached without the deployed API
+            # needing the corpus, and so that figure cannot go stale against a
+            # redeploy. It is the number this model should be judged against:
+            # given a pose, the labels are largely determined by geometry.
+            'rule_baseline_macro_auc': rule_baseline,
+            'ligand_only_macro_auc': (
+                (evaluation.get('no_pocket') or {}).get('test') or {}
+            ).get('macro_auc'),
             'best_val_macro_auc_during_production_fit': history.get('best_val_macro_auc'),
             'note': 'test metrics come from the evaluation run; this model was '
                     'fitted on train+validation and measured nothing itself',

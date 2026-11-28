@@ -161,6 +161,12 @@ def predict(smiles, pocket_record=None, path=None, threshold=0.5):
             'trained_on': (blob.get('metadata') or {}).get('complexes'),
             'test_macro_auc': (blob.get('metadata') or {}).get('test_macro_auc'),
             'ablation_delta': (blob.get('metadata') or {}).get('ablation_delta'),
+            # The bar this model has to clear, carried with it so the page
+            # cannot quote a figure the checkpoint does not support.
+            'rule_baseline_macro_auc': (
+                blob.get('metadata') or {}).get('rule_baseline_macro_auc'),
+            'ligand_only_macro_auc': (
+                blob.get('metadata') or {}).get('ligand_only_macro_auc'),
         },
     }
 

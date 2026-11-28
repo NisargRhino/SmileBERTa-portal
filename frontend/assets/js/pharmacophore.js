@@ -101,8 +101,15 @@
     if (m.ablation_delta != null) {
       bits.push(`Removing the pocket costs <code>${esc(String(m.ablation_delta))}</code> macro AUC against an identical control, which is how we check the protein is being used at all.`);
     }
+    if (m.ligand_only_macro_auc != null) {
+      bits.push(`Without the pocket the same architecture reaches <code>${esc(String(m.ligand_only_macro_auc))}</code> — identical parameter count and schedule, so the difference is the conditioning and not capacity.`);
+    }
     bits.push(`Interactions are typed from crystal geometry, so a high score means "atoms like this one, in sites like this one, were observed making this contact".`);
-    bits.push(`Given a pose, much of this task is determined by geometry: hand-written rules using the same distances reach about 0.77–0.82 macro AUC with nothing fitted. The model is measured against that, not against zero.`);
+    // Read from the checkpoint, never written here: a number typed into this
+    // file would quietly outlive the model it described.
+    if (m.rule_baseline_macro_auc != null) {
+      bits.push(`Given a pose, much of this task is determined by geometry: hand-written rules reproducing the label definitions, <b>with nothing fitted</b>, reach <code>${esc(String(m.rule_baseline_macro_auc))}</code> macro AUC. Judge the model against that figure, not against zero.`);
+    }
     $('#provenance').innerHTML = bits.map((b) => `<div style="margin-bottom:7px">${b}</div>`).join('');
 
     const atoms = r.per_atom.slice().sort((a, b) => b.score - a.score);
