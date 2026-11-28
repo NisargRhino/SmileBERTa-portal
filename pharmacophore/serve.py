@@ -23,20 +23,54 @@ import numpy as np
 CHECKPOINT = os.environ.get('SB_PHARMACOPHORE_MODEL',
                             os.path.join('corpus', 'v1', 'models', 'geometric.pt'))
 
+# Set to a Hub repo id to fetch the checkpoint instead of reading it from disk.
+# The deployed API does not carry the corpus, so this is how it gets a model
+# without the 8 MB file being baked into the image.
+HF_REPO = os.environ.get('SB_PHARMACOPHORE_HF', '')
+HF_FILE = os.environ.get('SB_PHARMACOPHORE_HF_FILE', 'geometric.pt')
+
 _cache = {}
 
 
+def _resolve(path=None):
+    """Where the checkpoint is, downloading from the Hub if that is configured.
+
+    A local path always wins, so a developer with a freshly trained model does
+    not silently get served the published one instead.
+    """
+    if path:
+        return path
+    if os.path.exists(CHECKPOINT):
+        return CHECKPOINT
+    if HF_REPO:
+        from huggingface_hub import hf_hub_download
+        return hf_hub_download(HF_REPO, HF_FILE)
+    return CHECKPOINT
+
+
 def available(path=None):
-    return os.path.exists(path or CHECKPOINT)
+    if path:
+        return os.path.exists(path)
+    if os.path.exists(CHECKPOINT):
+        return True
+    if not HF_REPO:
+        return False
+    try:
+        # Resolving downloads on first call and is cached afterwards; doing it
+        # here means the status endpoint reports honestly rather than claiming
+        # availability that the first real request would disprove.
+        return os.path.exists(_resolve())
+    except Exception:
+        return False
 
 
 def _model(path=None):
     """Load once per process. The model is ~8 MB, the API is memory-bound."""
-    path = path or CHECKPOINT
-    if path not in _cache:
+    resolved = _resolve(path)
+    if resolved not in _cache:
         from pharmacophore import model as Model
-        _cache[path] = Model.load_checkpoint(path)
-    return _cache[path]
+        _cache[resolved] = Model.load_checkpoint(resolved)
+    return _cache[resolved]
 
 
 def predict(smiles, pocket_record=None, path=None, threshold=0.5):
