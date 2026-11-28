@@ -310,6 +310,77 @@ class AtomOrderTests(unittest.TestCase):
         # Length alone cannot distinguish a correct mapping from a wrong one.
         self.assertEqual(len(structure), len(canonical))
 
+    def test_the_served_pose_is_aligned_to_canonical_order(self):
+        """The API had the same defect as training; fixing one is not enough.
+
+        `pocket_from_pdb` read coordinates in structure order while `predict`
+        built descriptors from canonical SMILES. Both arrays had one row per
+        heavy atom, so nothing raised — the served answer just described the
+        wrong atoms. Checked here with no network by driving the two halves
+        directly.
+        """
+        from rdkit import Chem
+        from rdkit.Chem import AllChem
+        from pharmacophore import serve
+
+        mol = Chem.AddHs(Chem.MolFromSmiles('N=C(N)c1ccccc1'))  # benzamidine
+        AllChem.EmbedMolecule(mol, randomSeed=0xf00d)
+        mol = Chem.RemoveHs(mol)
+        self.assertGreater(mol.GetNumConformers(), 0)
+        # A molecule built from SMILES is already in canonical order, so it
+        # would exercise nothing. Renumbering to ring-first, nitrogens-last
+        # stands in for the PDB chemical-component order the real ligands
+        # arrive in — which for 3PTB benzamidine is C C C C C C C N N.
+        mol = Chem.RenumberAtoms(mol, [3, 4, 5, 6, 7, 8, 1, 0, 2])
+
+        # One fake residue shadowing each ligand atom 4 A away, which is inside
+        # the 6.5 A pocket cut so a pocket is actually found. Offsetting far
+        # enough to be out of contact range makes pocket_residues reject the
+        # ligand instead, which tests nothing about atom order.
+        conformer = mol.GetConformer()
+        pdb_lines = []
+        for i, atom in enumerate(mol.GetAtoms()):
+            p = conformer.GetAtomPosition(i)
+            pdb_lines.append(
+                'ATOM  %5d  CA  ALA A%4d    %8.3f%8.3f%8.3f  1.00  0.00           C'
+                % (i + 1, i + 1, p.x + 4.0, p.y, p.z))
+        record = serve.pocket_from_pdb('\n'.join(pdb_lines) + '\nEND\n', mol)
+
+        # The record states which SMILES its coordinates belong to, and that
+        # must be the canonical one `predict` will parse.
+        self.assertEqual(record['smiles'], Chem.MolToSmiles(mol))
+
+        # Element-by-element: row i of the pose must be the element of atom i
+        # of the canonical molecule, not of the input ordering.
+        canonical = Chem.MolFromSmiles(record['smiles'])
+        expected = [a.GetSymbol() for a in canonical.GetAtoms()]
+        order = [int(x) for x in mol.GetProp('_smilesAtomOutputOrder')
+                 .strip().strip('[]').split(',') if x.strip()]
+        structure = [a.GetSymbol() for a in mol.GetAtoms()]
+        self.assertEqual([structure[i] for i in order], expected)
+        self.assertNotEqual(structure, expected,
+                            'benzamidine must reorder, or this proves nothing')
+
+        # And the coordinates actually moved with the permutation.
+        # Compared with a tolerance, not for equality: pocket_geometry stores
+        # coordinates rounded to 0.01 A to keep the corpus small, so an exact
+        # comparison fails on the rounding rather than on the ordering.
+        original = [tuple(conformer.GetAtomPosition(i))
+                    for i in range(mol.GetNumAtoms())]
+        for row, source in zip(record['ligand_xyz'], order):
+            for got, want in zip(row, original[source]):
+                self.assertAlmostEqual(got, want, places=1)
+
+    def test_predict_refuses_a_pose_for_a_different_molecule(self):
+        """A pocket record from another ligand must not be silently accepted."""
+        from pharmacophore import serve
+        record = {'ligand_xyz': [[0.0, 0.0, 0.0]], 'pocket_atoms': [],
+                  'smiles': 'c1ccccc1'}
+        with self.assertRaises(ValueError) as caught:
+            serve.predict('CCO', pocket_record=record,
+                          path='/nonexistent/checkpoint.pt')
+        self.assertIn('wrong atoms', str(caught.exception))
+
 
 class GeometricPocketTests(unittest.TestCase):
     """The 3D conditioning must be invariant, aligned, and a fair control."""

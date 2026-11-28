@@ -94,6 +94,21 @@ def predict(smiles, pocket_record=None, path=None, threshold=0.5):
     if n_heavy == 0:
         raise ValueError('molecule has no heavy atoms')
 
+    # Validated before the checkpoint is loaded: this is an argument error, and
+    # it should not cost an 8 MB model load to report one.
+    canonical = Chem.MolToSmiles(mol)
+    if pocket_record:
+        # Matching atom *counts* is not enough to know the pose belongs to this
+        # molecule -- two different ligands with nine heavy atoms each pass that
+        # test, and so does the right ligand in the wrong atom order. Comparing
+        # canonical SMILES checks identity and ordering in one step, since the
+        # pocket record carries the SMILES its coordinates were aligned to.
+        pose_smiles = pocket_record.get('smiles')
+        if pose_smiles and pose_smiles != canonical:
+            raise ValueError('the pose is for %s, not %s; a site-specific '
+                             'prediction would describe the wrong atoms'
+                             % (pose_smiles, canonical))
+
     net, blob = _model(path)
     atoms = np.array([D.atom_features(mol, i) for i in range(n_heavy)],
                      dtype=np.float32)
@@ -128,7 +143,7 @@ def predict(smiles, pocket_record=None, path=None, threshold=0.5):
 
     order = np.argsort(-probabilities.max(axis=1))
     return {
-        'smiles': Chem.MolToSmiles(mol),
+        'smiles': canonical,
         'n_heavy_atoms': n_heavy,
         'used_pocket': used_pocket,
         # Stated in the payload, not just the docs: a caller that forgets to
@@ -151,10 +166,39 @@ def predict(smiles, pocket_record=None, path=None, threshold=0.5):
 
 
 def pocket_from_pdb(pdb_text, ligand_mol):
-    """Build the pocket record the model needs from a structure and a bound pose."""
+    """Build the pocket record the model needs from a structure and a bound pose.
+
+    The coordinates are returned in **canonical SMILES order**, not the order
+    the structure lists its atoms in, because `predict` builds its atom
+    descriptors with `Chem.MolFromSmiles` and that uses canonical order. The two
+    disagree for almost every ligand -- benzamidine is `C C C C C C C N N` in
+    3PTB and `N C N C C C C C C` canonically -- and the arrays are the same
+    length either way, so a mismatch does not raise. It just pairs every atom's
+    descriptor with another atom's neighbourhood.
+
+    This is the same defect that made every pocket gain in the first evaluation
+    run too large. Fixing it there and not here would have put a model trained
+    on aligned features behind an API that scrambles them.
+    """
+    from rdkit import Chem
     from pharmacophore import complexes as C
+
     pocket = C.pocket_residues(pdb_text, [
         {'xyz': tuple(ligand_mol.GetConformer().GetAtomPosition(i))}
         for i in range(ligand_mol.GetNumAtoms())])
     ligand_xyz, pocket_atoms = C.pocket_geometry(pocket, ligand_mol)
-    return {'ligand_xyz': ligand_xyz, 'pocket_atoms': pocket_atoms}
+
+    smiles = Chem.MolToSmiles(ligand_mol)
+    # RDKit writes this as "[0,1,2,]" -- a trailing comma, so not valid JSON.
+    raw = ligand_mol.GetProp('_smilesAtomOutputOrder')
+    order = [int(x) for x in raw.strip().strip('[]').split(',') if x.strip()]
+    if ligand_xyz and len(order) == len(ligand_xyz):
+        ligand_xyz = [ligand_xyz[i] for i in order]
+    elif ligand_xyz:
+        # Refuse rather than serve a silently mispaired pose: a site-specific
+        # answer built on the wrong atoms is worse than no pose at all.
+        raise ValueError('atom-order mapping has %d entries for %d ligand '
+                         'atoms; cannot align the pose'
+                         % (len(order), len(ligand_xyz)))
+    return {'ligand_xyz': ligand_xyz, 'pocket_atoms': pocket_atoms,
+            'smiles': smiles}
