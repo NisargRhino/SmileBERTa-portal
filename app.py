@@ -71,6 +71,12 @@ def _warm_models():
 
 if os.environ.get('SKIP_MODEL_WARMUP') != '1':
     threading.Thread(target=_warm_models, daemon=True).start()
+else:
+    # Say so, rather than leaving the initial 'loading' in place forever.
+    # /health reporting a permanent "loading" is worse than reporting nothing:
+    # it looks like a hung startup when it is a deliberate setting.
+    _models_state['classification'] = 'lazy (SKIP_MODEL_WARMUP=1; loads on '
+    _models_state['classification'] += 'first request)'
 
 
 # ── Helpers ──────────────────────────────────────────────────────────────────
@@ -984,7 +990,10 @@ def pharmacophore_route():
             return err('pdb_id must be a 4-character PDB code')
         try:
             from pharmacophore import complexes as C
-            found = [r for r in C.select(pdb_id) if not r.get('rejected')]
+            # uniprot=False: the accession is not used here, and fetching it
+            # loads a 394 MB mapping table that killed this service.
+            found = [r for r in C.select(pdb_id, uniprot=False)
+                     if not r.get('rejected')]
             if not found:
                 return err(f'No usable ligand found in {pdb_id}', 404)
             # Match the requested molecule to a ligand in the entry; without a
@@ -1095,7 +1104,10 @@ def pharmacophore_fragments_route():
             return err('pdb_id must be a 4-character PDB code')
         try:
             from pharmacophore import complexes as C
-            found = [r for r in C.select(pdb_id) if not r.get('rejected')]
+            # uniprot=False: the accession is not used here, and fetching it
+            # loads a 394 MB mapping table that killed this service.
+            found = [r for r in C.select(pdb_id, uniprot=False)
+                     if not r.get('rejected')]
             if not found:
                 return err(f'No usable ligand found in {pdb_id}', 404)
             chosen = found[0]

@@ -249,13 +249,25 @@ def uniprot_for_chain(pdb_id, chain, pocket=None):
     raise Rejected('no_uniprot_mapping', f'chain {chain}')
 
 
-def select(pdb_id):
+def select(pdb_id, uniprot=True):
     """Every qualifying complex in one PDB entry.
 
     One entry can contribute several complexes — the same ligand in several
     chains, or different ligands in different pockets. They are emitted
     separately and deduplicated later by (uniprot, ligand InChIKey), because two
     copies of the same complex in one crystal are one observation, not two.
+
+    `uniprot=False` skips the accession lookup, which is the single most
+    expensive thing this function does: `sources.sifts_mapping()` loads the
+    whole PDB-to-UniProt table into a dict, measured at **394 MB** resident.
+    That is the right trade when building a corpus, where it is paid once for
+    48,000 entries and the accession is what makes protein-disjoint splits
+    possible. It is ruinous inside a web request: it is what took the API
+    down with an out-of-memory kill on the first call to /pharmacophore, on a
+    512 MB instance, for a structure whose own file is 179 KB.
+
+    Serving needs the ligand and the pocket, not the accession, so the API
+    passes False and the field comes back None.
     """
     try:
         pdb_text = sources.structure_pdb(pdb_id)
@@ -300,7 +312,8 @@ def select(pdb_id):
             if artefact:
                 raise Rejected(artefact, cand['comp_id'])
             pocket = pocket_residues(pdb_text, cand['atoms'])
-            uniprot = uniprot_for_chain(pdb_id, cand['chain'], pocket)
+            accession = (uniprot_for_chain(pdb_id, cand['chain'], pocket)
+                         if uniprot else None)
         except Rejected as e:
             out.append({'pdb_id': pdb_id, 'comp_id': cand['comp_id'],
                         'rejected': e.reason, 'detail': e.detail})
@@ -312,7 +325,7 @@ def select(pdb_id):
             'comp_id': cand['comp_id'],
             'chain': cand['chain'],
             'resi': cand['resi'],
-            'uniprot': uniprot,
+            'uniprot': accession,
             'smiles': smiles,
             'inchikey': Chem.MolToInchiKey(mol),
             'heavy_atoms': cand['heavy_atoms'],
