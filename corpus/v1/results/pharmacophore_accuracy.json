@@ -1,0 +1,15 @@
+{
+  "unseen_protein": {
+    "molecules": 3683,
+    "molecules_with_interactions": 3683,
+    "exact_match_rate": 0.0877,
+    "mean_jaccard": 0.6245,
+    "median_jaccard": 0.6364,
+    "mean_topk_rate": 0.8231,
+    "at_least_half_right": 0.95,
+    "mean_per_atom_accuracy": 0.8201,
+    "predict_nothing_accuracy": 0.6805,
+    "regime": "unseen_protein",
+    "threshold": 0.5
+  }
+}
