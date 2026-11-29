@@ -1,4 +1,4 @@
-# Per-atom pharmacophore prediction and pose-free fragment retrieval from crystallographic protein–ligand interactions
+# Per-atom pharmacophore prediction and pose-free fragment retrieval from crystallographic protein-ligand interactions
 
 [Author names and ORCIDs]
 
@@ -289,7 +289,7 @@ The corpus is derived entirely from the Protein Data Bank, which is in the publi
 5. Zhung W, Kim H, Kim WY. 3D molecular generative framework for interaction-guided drug design. Nat Commun. 2024;15:2688. doi: 10.1038/s41467-024-47011-2
 6. Chithrananda S, Grand G, Ramsundar B. ChemBERTa: large-scale self-supervised pretraining for molecular property prediction. arXiv preprint arXiv:2010.09885. 2020. doi: 10.48550/arXiv.2010.09885
 7. Berman HM, Westbrook J, Feng Z, Gilliland G, Bhat TN, Weissig H, Shindyalov IN, Bourne PE. The Protein Data Bank. Nucleic Acids Res. 2000;28:235–242. doi: 10.1093/nar/28.1.235
-8. Landrum G. RDKit: open-source cheminformatics. https://www.rdkit.org
+8. Landrum G. RDKit: open-source cheminformatics, version 2023.09.6. 2023. https://www.rdkit.org
 9. O'Boyle NM, Banck M, James CA, Morley C, Vandermeersch T, Hutchison GR. Open Babel: an open chemical toolbox. J Cheminform. 2011;3:33. doi: 10.1186/1758-2946-3-33
 10. Michaud-Agrawal N, Denning EJ, Woolf TB, Beckstein O. MDAnalysis: a toolkit for the analysis of molecular dynamics simulations. J Comput Chem. 2011;32:2319–2327. doi: 10.1002/jcc.21787
 11. Velankar S, Dana JM, Jacobsen J, van Ginkel G, Gane PJ, Luo J, et al.. SIFTS: Structure Integration with Function, Taxonomy and Sequences resource. Nucleic Acids Res. 2013;41:D483–D489. doi: 10.1093/nar/gks1258

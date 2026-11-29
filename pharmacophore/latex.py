@@ -21,7 +21,16 @@ from pharmacophore import figures as F
 from pharmacophore import paper as P
 from pharmacophore.references import Bibliography
 
-TEMPLATE_FILES = ['sn-jnl.cls', 'sn-article.pdf', 'user-manual.pdf']
+# sn-article.pdf is deliberately NOT copied. It is Springer's own sample
+# document, and shipping it next to our sn-article.tex puts a file in the
+# package whose name says it is this paper when it is a demo -- the obvious
+# thing for a reader, or a co-author, to open first. The class file is
+# required; the manual is kept because it documents the class's own commands.
+REPOSITORY_URL = 'https://github.com/NisargRhino/SmileBERTa-portal'
+FORWARD_MODEL_REPO = 'NisargRhino/pharmacophore-geometric'
+REVERSE_MODEL_REPO = 'NisargRhino/pharmacophore-pocket2fragments'
+
+TEMPLATE_FILES = ['sn-jnl.cls', 'user-manual.pdf']
 BST_FILES = ['sn-vancouver-num.bst', 'sn-basic.bst']
 
 
@@ -103,9 +112,11 @@ def build(release, out_dir, template_dir, log=print):
     w('')
     w('\\begin{document}')
     w('')
-    w('\\title[Pocket conditioning in per-atom pharmacophore prediction]{'
-      'Per-atom pharmacophore prediction from crystallographic protein--ligand '
-      'interactions: how the pocket is delivered decides whether it is used}')
+    # Imported, not restated: this file kept its own copy of the title and
+    # went on emitting the old one after paper.py was changed.
+    w('\\title[%s]{%s}' % (esc(P.TITLE_SHORT),
+                           esc(P.TITLE).replace('protein-ligand',
+                                                'protein--ligand')))
     w('')
     w('\\author*[1]{\\fnm{[First]} \\sur{[Last]}}\\email{[email]}')
     w('')
@@ -153,17 +164,36 @@ def build(release, out_dir, template_dir, log=print):
       'interactions given a pose is therefore largely determined by geometry, '
       'and the open problem is prediction without one.' % p(rule_auc))
     w('')
+    rev_up = ((reverse or {}).get('unseen_protein') or {})
+    rev_both = ((reverse or {}).get('both_unseen') or {})
+    if rev_up and not rev_up.get('error'):
+        w('\\textbf{Results (second direction).} The per-atom model requires a '
+          'pose, so it cannot screen a fragment that has not been placed in '
+          'the site. We therefore also evaluate the pose-free direction: from '
+          'pocket residue composition alone, retrieving the BRICS fragments '
+          'observed bound. On held-out proteins this reaches %s recall@10 '
+          'against %s for a frequency prior that ignores the pocket entirely. '
+          'On pockets whose protein and chemistry are both unseen the two are '
+          'indistinguishable (%s against %s), which bounds the claim: '
+          'retrieval transfers to new members of represented families, not to '
+          'novel ones.'
+          % (p((rev_up.get('learned') or {}).get('recall@10')),
+             p((rev_up.get('frequency_prior') or {}).get('recall@10')),
+             p((rev_both.get('learned') or {}).get('recall@10')),
+             p((rev_both.get('frequency_prior') or {}).get('recall@10'))))
+        w('')
     w('\\textbf{Contribution.} A reproducible per-atom interaction corpus with '
       '3D pocket geometry; an evaluation protocol in which ablations act as '
       'build gates rather than reported afterthoughts; a controlled '
       'demonstration that the widely used pooled-descriptor conditioning is '
       'close to inert while the same information delivered per atom is not; '
-      'and a zero-parameter baseline bounding how much of this task is solved '
-      'by geometry alone.}')
+      'a zero-parameter baseline bounding how much of this task is solved by '
+      'geometry alone; and a pose-free pocket-to-fragment retrieval model '
+      'evaluated against the frequency prior that pocket-aware methods are '
+      'rarely tested against, reported with the regime in which it fails.}')
     w('')
-    w('\\keywords{Fragment-based drug discovery, Protein--ligand interactions, '
-      'Pharmacophore, Interaction fingerprints, Pocket conditioning, Machine '
-      'learning, Benchmark}')
+    w('\\keywords{%s}' % esc(P.KEYWORDS).replace('Protein-ligand',
+                                                  'Protein--ligand'))
     w('')
     w('\\maketitle')
     w('')
@@ -584,11 +614,19 @@ def build(release, out_dir, template_dir, log=print):
     w('')
     w('\\bmhead{Data availability}')
     w('')
+    # Repository and model URLs are known and stated. The archived DOI is
+    # not: Zenodo or similar has to be minted at acceptance, so it stays a
+    # placeholder rather than becoming an invented identifier.
     w('The corpus is derived entirely from the Protein Data Bank, the '
       'worldwide PDB derived-data index and SIFTS, all of which are publicly '
       'available without registration. Data splits are released with SHA-256 '
       'digests and each figure is accompanied by a file of the exact values '
-      'plotted. [REPOSITORY URL AND ARCHIVED DOI REQUIRED]')
+      'plotted. Code and released artefacts are at '
+      '\\url{%s}. The trained models are on the Hugging Face Hub at '
+      '\\url{https://huggingface.co/%s} (per-atom interaction prediction) and '
+      '\\url{https://huggingface.co/%s} (pose-free fragment retrieval), both '
+      'under the MIT licence. [ARCHIVED DOI TO BE MINTED AT ACCEPTANCE]'
+      % (REPOSITORY_URL, FORWARD_MODEL_REPO, REVERSE_MODEL_REPO))
     w('')
     w('\\bmhead{Materials availability}')
     w('')
@@ -597,8 +635,8 @@ def build(release, out_dir, template_dir, log=print):
     w('\\bmhead{Code availability}')
     w('')
     w('Source code for corpus construction, models, evaluation and figures is '
-      'provided in full. The journal requires an OSI-approved open-source '
-      'licence. [LICENCE AND REPOSITORY URL REQUIRED]')
+      'provided in full at \\url{%s} under the MIT licence, which is '
+      'OSI-approved as the journal requires.' % REPOSITORY_URL)
     w('')
     w('\\bmhead{Author contribution}')
     w('')
@@ -639,13 +677,21 @@ def build(release, out_dir, template_dir, log=print):
             shutil.copy2(src, os.path.join(fig_out, name + '.pdf'))
             figures_copied += 1
 
-    placeholders = sum(line.count('[') for line in L if 'REQUIRED' in line
-                       or '[First]' in line or '[Department]' in line)
+    # Scanned out of the generated text, not listed by hand. The hard-coded
+    # version kept naming the repository URL and licence after both had been
+    # filled in, which is the same failure as a stale results file: a report
+    # that cannot go wrong because it never looks.
+    import re as _re
+    found = sorted(set(_re.findall(r'\[[A-Za-z][A-Za-z ]*[A-Za-z]\]', '\n'.join(L))))
+    found = [f for f in found if f != '[LIKE THIS]']
     log('wrote %s' % tex_path)
     log('  %d template files, %d figures, %d references'
         % (len(copied), figures_copied, len(bib.order)))
-    log('  placeholders needing a human: author block, funding, competing '
-        'interests, author contribution, repository URL, licence')
+    if found:
+        log('  %d placeholders still needing a human: %s'
+            % (len(found), ', '.join(found)))
+    else:
+        log('  no placeholders left')
     unverified = bib.unverified()
     if unverified:
         log('  %d references need their bibliographic detail checked: %s'

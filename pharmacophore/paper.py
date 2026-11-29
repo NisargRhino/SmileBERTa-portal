@@ -23,6 +23,20 @@ from pharmacophore import figures as F
 from pharmacophore.references import Bibliography
 
 REGIMES = ('unseen_ligand', 'unseen_protein', 'both_unseen')
+
+# One definition, imported by latex.py, so the Markdown manuscript and the
+# LaTeX submission cannot disagree about what the paper is called. They did:
+# the title and abstract were changed here to name both directions and the
+# LaTeX generator kept its own copy of the old text, so the submission package
+# went out to be compiled still claiming the paper was only about pocket
+# conditioning.
+TITLE = ('Per-atom pharmacophore prediction and pose-free fragment retrieval '
+         'from crystallographic protein-ligand interactions')
+TITLE_SHORT = 'Per-atom pharmacophore prediction and fragment retrieval'
+KEYWORDS = ('Fragment-based drug discovery, Protein-ligand interactions, '
+            'Pharmacophore, Interaction fingerprints, Pocket conditioning, '
+            'Fragment retrieval, Structure-based virtual screening, '
+            'Machine learning, Benchmark')
 REGIME_NAMES = {'unseen_ligand': 'unseen ligand',
                 'unseen_protein': 'unseen protein',
                 'both_unseen': 'both unseen'}
@@ -139,14 +153,7 @@ def build(release, out_path, log=print):
     w = L.append
 
     # ------------------------------------------------------------- title page
-    # Both directions in the title. The previous one named only pocket
-    # conditioning, so a reader of the title and abstract would not have known
-    # the pose-free retrieval direction existed -- it appeared for the first
-    # time in the Results. That was the wrong emphasis on its own terms, and
-    # more so once the corrected numbers shrank the conditioning effect while
-    # retrieval held up.
-    w('# Per-atom pharmacophore prediction and pose-free fragment retrieval '
-      'from crystallographic protein–ligand interactions')
+    w('# ' + TITLE)
     w('')
     w('[Author names and ORCIDs]')
     w('')

@@ -21,7 +21,7 @@
 
 \begin{document}
 
-\title[Pocket conditioning in per-atom pharmacophore prediction]{Per-atom pharmacophore prediction from crystallographic protein--ligand interactions: how the pocket is delivered decides whether it is used}
+\title[Per-atom pharmacophore prediction and fragment retrieval]{Per-atom pharmacophore prediction and pose-free fragment retrieval from crystallographic protein--ligand interactions}
 
 \author*[1]{\fnm{[First]} \sur{[Last]}}\email{[email]}
 
@@ -33,9 +33,11 @@
 
 \textbf{Conclusions.} The pocket carries information that a pooled descriptor cannot deliver. Absolute performance on this task must be read against a geometric baseline rather than against chance: hand-coded rules reproducing the label definitions, with no parameters fitted, reach 0.7615 macro AUC on held-out proteins. Predicting interactions given a pose is therefore largely determined by geometry, and the open problem is prediction without one.
 
-\textbf{Contribution.} A reproducible per-atom interaction corpus with 3D pocket geometry; an evaluation protocol in which ablations act as build gates rather than reported afterthoughts; a controlled demonstration that the widely used pooled-descriptor conditioning is close to inert while the same information delivered per atom is not; and a zero-parameter baseline bounding how much of this task is solved by geometry alone.}
+\textbf{Results (second direction).} The per-atom model requires a pose, so it cannot screen a fragment that has not been placed in the site. We therefore also evaluate the pose-free direction: from pocket residue composition alone, retrieving the BRICS fragments observed bound. On held-out proteins this reaches 0.4284 recall@10 against 0.3842 for a frequency prior that ignores the pocket entirely. On pockets whose protein and chemistry are both unseen the two are indistinguishable (0.3909 against 0.3901), which bounds the claim: retrieval transfers to new members of represented families, not to novel ones.
 
-\keywords{Fragment-based drug discovery, Protein--ligand interactions, Pharmacophore, Interaction fingerprints, Pocket conditioning, Machine learning, Benchmark}
+\textbf{Contribution.} A reproducible per-atom interaction corpus with 3D pocket geometry; an evaluation protocol in which ablations act as build gates rather than reported afterthoughts; a controlled demonstration that the widely used pooled-descriptor conditioning is close to inert while the same information delivered per atom is not; a zero-parameter baseline bounding how much of this task is solved by geometry alone; and a pose-free pocket-to-fragment retrieval model evaluated against the frequency prior that pocket-aware methods are rarely tested against, reported with the regime in which it fails.}
+
+\keywords{Fragment-based drug discovery, Protein--ligand interactions, Pharmacophore, Interaction fingerprints, Pocket conditioning, Fragment retrieval, Structure-based virtual screening, Machine learning, Benchmark}
 
 \maketitle
 
@@ -317,7 +319,7 @@ Not applicable.
 
 \bmhead{Data availability}
 
-The corpus is derived entirely from the Protein Data Bank, the worldwide PDB derived-data index and SIFTS, all of which are publicly available without registration. Data splits are released with SHA-256 digests and each figure is accompanied by a file of the exact values plotted. [REPOSITORY URL AND ARCHIVED DOI REQUIRED]
+The corpus is derived entirely from the Protein Data Bank, the worldwide PDB derived-data index and SIFTS, all of which are publicly available without registration. Data splits are released with SHA-256 digests and each figure is accompanied by a file of the exact values plotted. Code and released artefacts are at \url{https://github.com/NisargRhino/SmileBERTa-portal}. The trained models are on the Hugging Face Hub at \url{https://huggingface.co/NisargRhino/pharmacophore-geometric} (per-atom interaction prediction) and \url{https://huggingface.co/NisargRhino/pharmacophore-pocket2fragments} (pose-free fragment retrieval), both under the MIT licence. [ARCHIVED DOI TO BE MINTED AT ACCEPTANCE]
 
 \bmhead{Materials availability}
 
@@ -325,7 +327,7 @@ Not applicable.
 
 \bmhead{Code availability}
 
-Source code for corpus construction, models, evaluation and figures is provided in full. The journal requires an OSI-approved open-source licence. [LICENCE AND REPOSITORY URL REQUIRED]
+Source code for corpus construction, models, evaluation and figures is provided in full at \url{https://github.com/NisargRhino/SmileBERTa-portal} under the MIT licence, which is OSI-approved as the journal requires.
 
 \bmhead{Author contribution}
 

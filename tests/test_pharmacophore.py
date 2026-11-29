@@ -382,6 +382,38 @@ class AtomOrderTests(unittest.TestCase):
         self.assertIn('wrong atoms', str(caught.exception))
 
 
+class ManuscriptConsistencyTests(unittest.TestCase):
+    """The Markdown manuscript and the LaTeX submission must agree.
+
+    They did not. The title and abstract were rewritten in paper.py to name
+    both directions of the work, and latex.py kept its own copy of the old
+    text -- so the package that would actually have been submitted still
+    claimed the paper was only about pocket conditioning, and its abstract
+    never mentioned the retrieval direction at all. Nothing caught it because
+    each generator was correct in isolation.
+    """
+
+    def test_latex_uses_the_shared_title(self):
+        from pharmacophore import paper as P
+        import inspect
+        from pharmacophore import latex as L
+        source = inspect.getsource(L)
+        # The title must be referenced, never spelled out again.
+        self.assertIn('P.TITLE', source)
+        self.assertNotIn('how the pocket is delivered decides', source)
+
+    def test_the_title_names_both_directions(self):
+        from pharmacophore import paper as P
+        lowered = P.TITLE.lower()
+        self.assertIn('pharmacophore', lowered)
+        self.assertTrue('retrieval' in lowered or 'fragment' in lowered,
+                        'the title should name the pose-free direction too')
+
+    def test_keywords_cover_the_retrieval_direction(self):
+        from pharmacophore import paper as P
+        self.assertIn('Fragment retrieval', P.KEYWORDS)
+
+
 class GeometricPocketTests(unittest.TestCase):
     """The 3D conditioning must be invariant, aligned, and a fair control."""
 

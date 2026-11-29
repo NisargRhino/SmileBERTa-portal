@@ -83,9 +83,14 @@ REFERENCES = {
         doi='10.1093/nar/28.1.235', verified=True),
     'rdkit': dict(
         key='RDKit',
+        # Software, so the "year" is the release actually used rather than a
+        # publication date -- 2023.09.6 is the version pinned in
+        # requirements-render.txt. A BibTeX @misc with no year renders as a
+        # dangling citation in the Vancouver style, which is how this was
+        # noticed.
         authors=['Landrum G'],
-        title='RDKit: open-source cheminformatics',
-        journal='', year=None, volume='', pages='',
+        title='RDKit: open-source cheminformatics, version 2023.09.6',
+        journal='', year=2023, volume='', pages='',
         url='https://www.rdkit.org', verified=True),
     'openbabel': dict(
         key='OBoyle2011',
