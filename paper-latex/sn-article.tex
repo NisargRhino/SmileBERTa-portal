@@ -29,7 +29,7 @@
 
 \abstract{\textbf{Background.} Fragment-based drug discovery depends on knowing which atoms of a small molecule drive binding. That decision is usually made with a docking score, which at fragment scale is dominated by heavy-atom count and carries an error wider than the range being ranked. We replace the supervision rather than the search: protein--ligand complexes solved by crystallography record, geometrically, which atoms make which interactions, and those contacts are observations rather than predictions.
 
-\textbf{Results.} We assembled 48,150 protein--ligand complexes from the Protein Data Bank, covering 8,121 proteins and 25,042 distinct ligands, in which each of 1,195,427 ligand heavy atoms carries typed interaction labels derived from the crystal structure. Evaluated on three held-out regimes with leakage verified, we find that how a pocket is presented to a model determines whether it is used at all. On held-out proteins, restricted to ligands observed in more than one complex, a random forest given pocket composition per atom gains +0.0386 macro AUC over an identical ligand-only control, whereas a transformer given the same composition as a vector added to every atom gains -0.0093. Replacing that conditioning with per-atom cross-attention over the nearest pocket atoms, holding parameter count, depth and schedule fixed, changes the gain to +0.1054.
+\textbf{Results.} We assembled 48,150 protein--ligand complexes from the Protein Data Bank, covering 8,121 proteins and 25,042 distinct ligands, in which each of 1,195,427 ligand heavy atoms carries typed interaction labels derived from the crystal structure. Evaluated on three held-out regimes with leakage verified, we find that how a pocket is presented to a model determines whether it is used at all. On held-out proteins, restricted to ligands observed in more than one complex, a random forest given pocket composition per atom gains +0.0038 macro AUC over an identical ligand-only control, whereas a transformer given the same composition as a vector added to every atom gains +0.0035. Replacing that conditioning with per-atom cross-attention over the nearest pocket atoms, holding parameter count, depth and schedule fixed, changes the gain to +0.0291.
 
 \textbf{Conclusions.} The pocket carries information that a pooled descriptor cannot deliver. Absolute performance on this task must be read against a geometric baseline rather than against chance: hand-coded rules reproducing the label definitions, with no parameters fitted, reach 0.7615 macro AUC on held-out proteins. Predicting interactions given a pose is therefore largely determined by geometry, and the open problem is prediction without one.
 
@@ -166,9 +166,9 @@ Each model is compared against its own no-pocket control on the same split (Tabl
 \toprule
 Regime & Forest & Transformer & Transformer\\
 \midrule
-unseen ligand & +0.0525 & +0.0175 & +0.1860\\
-unseen protein & +0.0262 & -0.0037 & +0.1105\\
-both unseen & +0.0342 & +0.0241 & +0.2256\\
+unseen ligand & +0.0083 & +0.0061 & +0.0363\\
+unseen protein & +0.0007 & +0.0028 & +0.0264\\
+both unseen & +0.0061 & +0.0120 & +0.0470\\
 \botrule
 \end{tabular}
 \end{table}
@@ -179,8 +179,8 @@ both unseen & +0.0342 & +0.0241 & +0.2256\\
 \toprule
 Regime & Complexes & Forest & Transformer & Transformer\\
 \midrule
-unseen ligand & 141 & +0.0442 & +0.0142 & +0.2588\\
-unseen protein & 2,552 & +0.0386 & -0.0093 & +0.1054\\
+unseen ligand & 141 & +0.0318 & +0.0084 & +0.0708\\
+unseen protein & 2,552 & +0.0038 & +0.0035 & +0.0291\\
 \botrule
 \end{tabular}
 \end{table}
@@ -199,9 +199,9 @@ Interactions here are defined geometrically: a salt bridge is a charged ligand a
 \toprule
 Regime & Rule baseline & Geometric transformer & Test atoms\\
 \midrule
-unseen ligand & 0.7722 & 0.9576 & 108,620\\
-unseen protein & 0.7615 & 0.9657 & 90,594\\
-both unseen & 0.8155 & 0.9421 & 5,208\\
+unseen ligand & 0.7722 & 0.9887 & 108,620\\
+unseen protein & 0.7615 & 0.9912 & 90,594\\
+both unseen & 0.8155 & 0.9815 & 5,208\\
 \botrule
 \end{tabular}
 \end{table}

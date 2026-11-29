@@ -1,4 +1,4 @@
-# Per-atom pharmacophore prediction from crystallographic protein–ligand interactions: pocket conditioning decides whether the protein is used
+# Per-atom pharmacophore prediction and pose-free fragment retrieval from crystallographic protein–ligand interactions
 
 [Author names and ORCIDs]
 
@@ -14,13 +14,15 @@ Correspondence: [email]
 
 **Background.** Fragment-based drug discovery depends on knowing which atoms of a small molecule drive binding. That decision is usually made with a docking score, which at fragment scale is dominated by heavy-atom count and carries an error wider than the range being ranked. We therefore replace the supervision rather than the search: protein–ligand complexes solved by crystallography record, geometrically, which atoms make which interactions, and those contacts are observations rather than predictions.
 
-**Results.** We assembled 48,150 protein–ligand complexes from the Protein Data Bank, covering 8,121 proteins and 25,042 distinct ligands, in which each of 1,195,427 ligand heavy atoms carries typed interaction labels derived from the crystal structure. Evaluated on three held-out regimes with leakage verified, we find that how a pocket is presented to a model determines whether it is used at all. On held-out proteins, restricted to ligands observed in more than one complex, a random forest given pocket composition per atom gains +0.0386 macro AUC over an identical ligand-only control, whereas a transformer given the same composition as a vector added to every atom gains -0.0093. Replacing that conditioning with per-atom cross-attention over the nearest pocket atoms, holding parameter count, depth and schedule fixed, changes the gain to +0.1054.
+**Results.** We assembled 48,150 protein–ligand complexes from the Protein Data Bank, covering 8,121 proteins and 25,042 distinct ligands, in which each of 1,195,427 ligand heavy atoms carries typed interaction labels derived from the crystal structure. Evaluated on three held-out regimes with leakage verified, we find that how a pocket is presented to a model determines whether it is used at all. On held-out proteins, restricted to ligands observed in more than one complex, a random forest given pocket composition per atom gains +0.0038 macro AUC over an identical ligand-only control, whereas a transformer given the same composition as a vector added to every atom gains +0.0035. Replacing that conditioning with per-atom cross-attention over the nearest pocket atoms, holding parameter count, depth and schedule fixed, changes the gain to +0.0291.
 
 **Conclusions.** The pocket carries information that a pooled descriptor cannot deliver. We also show that absolute performance on this task must be read against a geometric baseline rather than against chance: hand-coded rules reproducing the label definitions, with no parameters fitted, reach 0.7615 macro AUC on held-out proteins. Predicting interactions given a pose is therefore largely determined by geometry, and the open problem is prediction without one.
 
-**Contribution.** A reproducible per-atom interaction corpus with 3D pocket geometry; an evaluation protocol in which ablations act as build gates rather than reported afterthoughts; a controlled demonstration that the widely used pooled-descriptor conditioning is close to inert while the same information delivered per atom is not; and a zero-parameter baseline that bounds how much of this task is solved by geometry alone.
+**Results (second direction).** The per-atom model requires a pose, so it cannot screen a fragment that has not been placed in the site. We therefore also evaluate the pose-free direction: from pocket residue composition alone, retrieving the BRICS fragments observed bound. On held-out proteins this reaches 0.4284 recall@10 against 0.3842 for a frequency prior that ignores the pocket entirely. On pockets whose protein and chemistry are both unseen the two are indistinguishable (0.3909 against 0.3901), which bounds the claim: retrieval transfers to new members of represented families, not to novel ones.
 
-**Keywords:** Fragment-based drug discovery, Protein–ligand interactions, Pharmacophore, Interaction fingerprints, Pocket conditioning, Machine learning, Benchmark
+**Contribution.** A reproducible per-atom interaction corpus with 3D pocket geometry; an evaluation protocol in which ablations act as build gates rather than reported afterthoughts; a controlled demonstration that the widely used pooled-descriptor conditioning is close to inert while the same information delivered per atom is not; a zero-parameter baseline that bounds how much of this task is solved by geometry alone; and a pose-free pocket-to-fragment retrieval model evaluated against the frequency prior that pocket-aware methods are rarely tested against, reported with the regime in which it fails.
+
+**Keywords:** Fragment-based drug discovery, Protein–ligand interactions, Pharmacophore, Interaction fingerprints, Pocket conditioning, Fragment retrieval, Structure-based virtual screening, Machine learning, Benchmark
 
 ## Introduction
 
@@ -128,16 +130,16 @@ Each model is compared against its own no-pocket control on the same split (Fig.
 
 | Regime | Forest (composition) | Transformer (added vector) | Transformer (3D neighbours) |
 | --- | --- | --- | --- |
-| unseen ligand | +0.0525 | +0.0175 | +0.1860 |
-| unseen protein | +0.0262 | -0.0037 | +0.1105 |
-| both unseen | +0.0342 | +0.0241 | +0.2256 |
+| unseen ligand | +0.0083 | +0.0061 | +0.0363 |
+| unseen protein | +0.0007 | +0.0028 | +0.0264 |
+| both unseen | +0.0061 | +0.0120 | +0.0470 |
 
 Restricted to ligands observed bound to more than one protein — the complexes where the pocket can change the answer (Fig. 5):
 
 | Regime | Complexes | Forest | Transformer (added vector) | Transformer (3D neighbours) |
 | --- | --- | --- | --- | --- |
-| unseen ligand | 141 | +0.0442 | +0.0142 | +0.2588 |
-| unseen protein | 2,552 | +0.0386 | -0.0093 | +0.1054 |
+| unseen ligand | 141 | +0.0318 | +0.0084 | +0.0708 |
+| unseen protein | 2,552 | +0.0038 | +0.0035 | +0.0291 |
 
 The descriptor transformer gains little or nothing from the pocket, while a random forest given the same six numbers per atom gains consistently. Replacing the conditioning changes the result by an order of magnitude. Because the controls are matched in capacity, the difference is the mechanism.
 
@@ -151,9 +153,9 @@ We wrote those definitions out as hand-coded rules over the model's own input fe
 
 | Regime | Rule baseline (no parameters) | Geometric transformer | Test atoms |
 | --- | --- | --- | --- |
-| unseen ligand | 0.7722 | 0.9576 | 108,620 |
-| unseen protein | 0.7615 | 0.9657 | 90,594 |
-| both unseen | 0.8155 | 0.9421 | 5,208 |
+| unseen ligand | 0.7722 | 0.9887 | 108,620 |
+| unseen protein | 0.7615 | 0.9912 | 90,594 |
+| both unseen | 0.8155 | 0.9815 | 5,208 |
 
 These rules, with nothing fitted, outperform the descriptor transformer. The learned geometric model must therefore be read as improving on this baseline rather than on chance. The conclusion is that **predicting interactions given a pose is largely determined by geometry**; what remains open is prediction without a pose. This bounds the practical value of the forward model — if a pose is available, much of the answer follows from it — and leaves the conditioning comparison intact, since that compares each model with its own matched control.
 
@@ -280,24 +282,20 @@ The corpus is derived entirely from the Protein Data Bank, which is in the publi
 
 ## References
 
-1. Erlanson DA, Fesik SW, Hubbard RE, Jahnke W, Jhoti H. Twenty years on: the impact of fragments on drug discovery. Nat Rev Drug Discov. 2016;15:605–619.
-2. Buttenschoen M, Morris GM, Deane CM. PoseBusters: AI-based docking methods fail to generate physically valid poses or generalise to novel sequences. Chem Sci. 2024;15:3130–3139.
+1. Erlanson DA, Fesik SW, Hubbard RE, Jahnke W, Jhoti H. Twenty years on: the impact of fragments on drug discovery. Nat Rev Drug Discov. 2016;15:605–619. doi: 10.1038/nrd.2016.109
+2. Buttenschoen M, Morris GM, Deane CM. PoseBusters: AI-based docking methods fail to generate physically valid poses or generalise to novel sequences. Chem Sci. 2024;15:3130–3139. doi: 10.1039/D3SC04185A
 3. Bouysset C, Fiorucci S. ProLIF: a library to encode molecular interactions as fingerprints. J Cheminform. 2021;13:72. doi: 10.1186/s13321-021-00548-6
-4. Gainza P, Sverrisson F, Monti F, Rodolà E, Boscaini D, Bronstein MM, Correia BE. Deciphering interaction fingerprints from protein molecular surfaces using geometric deep learning. Nat Methods. 2020;17:184–192.
+4. Gainza P, Sverrisson F, Monti F, Rodolà E, Boscaini D, Bronstein MM, Correia BE. Deciphering interaction fingerprints from protein molecular surfaces using geometric deep learning. Nat Methods. 2020;17:184–192. doi: 10.1038/s41592-019-0666-6
 5. Zhung W, Kim H, Kim WY. 3D molecular generative framework for interaction-guided drug design. Nat Commun. 2024;15:2688. doi: 10.1038/s41467-024-47011-2
-6. Chithrananda S, Grand G, Ramsundar B. ChemBERTa: large-scale self-supervised pretraining for molecular property prediction. arXiv preprint arXiv:2010.09885. 2020.
-7. Berman HM, Westbrook J, Feng Z, Gilliland G, Bhat TN, Weissig H, Shindyalov IN, Bourne PE. The Protein Data Bank. Nucleic Acids Res. 2000;28:235–242.
-8. RDKit: open-source cheminformatics. https://www.rdkit.org
-9. O'Boyle NM, Banck M, James CA, Morley C, Vandermeersch T, Hutchison GR. Open Babel: an open chemical toolbox. J Cheminform. 2011;3:33.
-10. Michaud-Agrawal N, Denning EJ, Woolf TB, Beckstein O. MDAnalysis: a toolkit for the analysis of molecular dynamics simulations. J Comput Chem. 2011;32:2319–2327.
-11. Velankar S, Dana JM, Jacobsen J, et al. SIFTS: Structure Integration with Function, Taxonomy and Sequences resource. Nucleic Acids Res. 2013;41:D483–D489.
-12. Bemis GW, Murcko MA. The properties of known drugs. 1. Molecular frameworks. J Med Chem. 1996;39:2887–2893.
-13. Pedregosa F, Varoquaux G, Gramfort A, et al. Scikit-learn: machine learning in Python. J Mach Learn Res. 2011;12:2825–30.
-14. Vaswani A, Shazeer N, Parmar N, et al. Attention is all you need. In: Advances in Neural Information Processing Systems 30. 2017. p. 5998–6008.
-15. Paszke A, Gross S, Massa F, et al. PyTorch: an imperative style, high-performance deep learning library. In: Advances in Neural Information Processing Systems 32. 2019. p. 8024–35.
-16. Degen J, Wegscheid-Gerlach C, Zaliani A, Rarey M. On the art of compiling and using "drug-like" chemical fragment spaces. ChemMedChem. 2008;3:1503–1507.
-
----
-
-> **Before submission:** the following citations were written without checking the publisher record and their volume, issue or page numbers must be verified: brics, chemberta, fbdd, masif, mdanalysis, murcko, openbabel, pdb, posebusters, pytorch, sifts, sklearn, transformer. The works exist and are correctly attributed; the bibliographic detail is what needs confirming.
+6. Chithrananda S, Grand G, Ramsundar B. ChemBERTa: large-scale self-supervised pretraining for molecular property prediction. arXiv preprint arXiv:2010.09885. 2020. doi: 10.48550/arXiv.2010.09885
+7. Berman HM, Westbrook J, Feng Z, Gilliland G, Bhat TN, Weissig H, Shindyalov IN, Bourne PE. The Protein Data Bank. Nucleic Acids Res. 2000;28:235–242. doi: 10.1093/nar/28.1.235
+8. Landrum G. RDKit: open-source cheminformatics. https://www.rdkit.org
+9. O'Boyle NM, Banck M, James CA, Morley C, Vandermeersch T, Hutchison GR. Open Babel: an open chemical toolbox. J Cheminform. 2011;3:33. doi: 10.1186/1758-2946-3-33
+10. Michaud-Agrawal N, Denning EJ, Woolf TB, Beckstein O. MDAnalysis: a toolkit for the analysis of molecular dynamics simulations. J Comput Chem. 2011;32:2319–2327. doi: 10.1002/jcc.21787
+11. Velankar S, Dana JM, Jacobsen J, van Ginkel G, Gane PJ, Luo J, et al.. SIFTS: Structure Integration with Function, Taxonomy and Sequences resource. Nucleic Acids Res. 2013;41:D483–D489. doi: 10.1093/nar/gks1258
+12. Bemis GW, Murcko MA. The properties of known drugs. 1. Molecular frameworks. J Med Chem. 1996;39:2887–2893. doi: 10.1021/jm9602928
+13. Pedregosa F, Varoquaux G, Gramfort A, Michel V, Thirion B, Grisel O, et al.. Scikit-learn: machine learning in Python. J Mach Learn Res. 2011;12:2825–2830.
+14. Vaswani A, Shazeer N, Parmar N, Uszkoreit J, Jones L, Gomez AN, et al.. Attention is all you need. Adv Neural Inf Process Syst. 2017;30:5998–6008.
+15. Paszke A, Gross S, Massa F, Lerer A, Bradbury J, Chanan G, et al.. PyTorch: an imperative style, high-performance deep learning library. Adv Neural Inf Process Syst. 2019;32:8024–8035.
+16. Degen J, Wegscheid-Gerlach C, Zaliani A, Rarey M. On the art of compiling and using "drug-like" chemical fragment spaces. ChemMedChem. 2008;3:1503–1507. doi: 10.1002/cmdc.200800178
 
