@@ -9,6 +9,13 @@ MarkupSafe==2.1.5
 blinker==1.8.2
 rdkit==2023.9.6
 transformers==4.43.3
+# Explicit, though transformers pulls it in anyway: serve.py and
+# reverse_serve.py download the pharmacophore checkpoints from the Hub
+# at runtime because the API image does not carry the corpus. Leaving it
+# as a transitive dependency means a future transformers pin could
+# silently remove the pharmacophore feature. Upper bound matches what
+# transformers 4.43.3 accepts (<1.0,>=0.23.2).
+huggingface_hub==0.26.2
 numpy==1.26.4
 pandas==2.2.2
 rapidfuzz==3.10.1

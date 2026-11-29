@@ -48,7 +48,17 @@ def _resolve(path=None):
     return CHECKPOINT
 
 
+# Why the last availability check failed, for the status endpoint to report.
+# A swallowed download error used to surface as "no trained checkpoint on this
+# host", which is what a host with no Hub configured looks like -- so a network
+# or permissions failure was indistinguishable from an unconfigured deployment,
+# and sent debugging in the wrong direction.
+last_error = None
+
+
 def available(path=None):
+    global last_error
+    last_error = None
     if path:
         return os.path.exists(path)
     if os.path.exists(CHECKPOINT):
@@ -60,7 +70,9 @@ def available(path=None):
         # here means the status endpoint reports honestly rather than claiming
         # availability that the first real request would disprove.
         return os.path.exists(_resolve())
-    except Exception:
+    except Exception as exc:
+        last_error = 'could not fetch %s from %s: %s: %s' % (
+            HF_FILE, HF_REPO, type(exc).__name__, str(exc)[:160])
         return False
 
 

@@ -911,8 +911,12 @@ def pharmacophore_status():
     except Exception as e:
         return jsonify({'available': False, 'reason': f'not installed: {e}'})
     if not ph_serve.available():
+        # Distinguish "nothing configured" from "configured but the fetch
+        # failed". The two need completely different fixes and used to produce
+        # identical messages.
         return jsonify({'available': False,
-                        'reason': 'no trained checkpoint on this host'})
+                        'reason': (getattr(ph_serve, 'last_error', None)
+                                   or 'no trained checkpoint on this host')})
     try:
         _net, blob = ph_serve._model()
         meta = blob.get('metadata') or {}
