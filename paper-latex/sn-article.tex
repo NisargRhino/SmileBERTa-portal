@@ -12,7 +12,7 @@
 \usepackage{textcomp}%
 \usepackage{manyfoot}%
 \usepackage{booktabs}%
-\usepackage{url}%
+\usepackage[hyphens]{url}%
 
 \theoremstyle{thmstyleone}%
 \newtheorem{theorem}{Theorem}%
@@ -61,7 +61,7 @@ Candidate entries were X-ray structures at 2.5\,\AA{} or better containing a non
 
 Two interaction classes required supplementary geometric detectors. A PDB coordinate file carries no bond orders, so aromaticity is not perceived for Phe, Tyr, Trp or His, and a library run on the parsed structure reports zero $\pi$-stacking and zero salt bridges across the entire corpus. With residue-typed geometric detectors added, the fraction of ligand atoms carrying any interaction rose from 18.3\% to 30.6\%.
 
-\begin{table}[h]
+\begin{table}[ht]
 \caption{Outcome of candidate entries at each filtering stage.}\label{tab:rejections}%
 \begin{tabular}{@{}lr@{}}
 \toprule
@@ -88,7 +88,7 @@ Aggregate statistics cannot establish that labels are chemically correct, so the
 
 Ligands were grouped by Bemis--Murcko scaffold \cite{Bemis1996} (13,321 groups) and proteins by UniProt accession (8,121 groups). Three regimes were constructed and leakage checked rather than assumed; all three report zero shared scaffolds and zero shared proteins between train and test (Table~\ref{tab:splits}).
 
-\begin{table}[h]
+\begin{table}[ht]
 \caption{Held-out regimes. All three report zero shared scaffolds and zero shared proteins between training and test.}\label{tab:splits}%
 \begin{tabular}{@{}lrrrr@{}}
 \toprule
@@ -121,7 +121,7 @@ Accuracy is not reported. Approximately 69\% of ligand atoms carry no interactio
 
 \subsection{Corpus}\label{sec:res-corpus}
 
-\begin{table}[h]
+\begin{table}[ht]
 \caption{Composition of the corpus.}\label{tab:corpus}%
 \begin{tabular}{@{}lr@{}}
 \toprule
@@ -143,7 +143,7 @@ The distribution of interaction types, ligand sizes and resolutions, and the fat
 
 If a molecule carried the same labels wherever it bound, a model could ignore the protein and still be correct. Taking every ligand bound to more than one protein and comparing its per-atom labels between those proteins (Fig.~\ref{fig:promiscuity}, Table~\ref{tab:promiscuity}), the median overlap is 0.250.
 
-\begin{table}[h]
+\begin{table}[ht]
 \caption{Per-atom label agreement for one ligand bound to two different proteins. A ligand-only model must return one answer for every such pair.}\label{tab:promiscuity}%
 \begin{tabular}{@{}lr@{}}
 \toprule
@@ -162,7 +162,7 @@ Pairs sharing no label & 20.4\%\\
 
 Each model is compared against its own no-pocket control on the same split (Table~\ref{tab:ablation}, Fig.~\ref{fig:conditioning}). Values are macro AUC lost when the pocket is removed; the margin fixed in advance for ``uses the pocket'' was 0.02.
 
-\begin{table}[h]
+\begin{table}[ht]
 \caption{Macro AUC lost when the pocket is removed, by conditioning mechanism. Each value is measured against that model's own no-pocket control.}\label{tab:ablation}%
 \begin{tabular}{@{}lrrr@{}}
 \toprule
@@ -175,7 +175,7 @@ both unseen & +0.0061 & +0.0120 & +0.0470\\
 \end{tabular}
 \end{table}
 
-\begin{table}[h]
+\begin{table}[ht]
 \caption{The same comparison restricted to ligands observed bound to more than one protein, the complexes in which the pocket can change the answer.}\label{tab:ablation-subset}%
 \begin{tabular}{@{}lrrrr@{}}
 \toprule
@@ -195,7 +195,7 @@ The shuffled-pocket controls refine the interpretation. Giving a trained descrip
 
 Interactions here are defined geometrically: a salt bridge is a charged ligand atom within 5.0\,\AA{} of an oppositely charged protein atom, a hydrophobic contact two apolar atoms within about 4.5\,\AA{}. The geometric model receives, per atom, distances to nearby pocket atoms with their element and residue class---much of what those definitions consume. A high absolute score could therefore reflect recovery of the label-generating rule rather than learned chemistry.
 
-\begin{table}[h]
+\begin{table}[ht]
 \caption{Hand-coded rules reproducing the label definitions, with no parameters fitted, against the trained geometric model on the same test atoms.}\label{tab:rules}%
 \begin{tabular}{@{}lrrr@{}}
 \toprule
@@ -214,7 +214,7 @@ These rules, with nothing fitted, outperform the descriptor transformer. The lea
 
 The per-atom model cannot screen candidate fragments against a pocket: it scores atoms from their distances to pocket atoms and so requires a pose, which for an untested fragment would have to come from docking---the step being replaced. We therefore trained a separate pose-free model mapping pocket residue composition to the fragments observed bound, decomposed with BRICS \cite{Degen2008}, and evaluated it as retrieval (Table~\ref{tab:reverse}).
 
-\begin{table}[h]
+\begin{table}[ht]
 \caption{Retrieval of bound fragments from pocket composition, recall@10. The frequency prior ignores the pocket.}\label{tab:reverse}%
 \begin{tabular}{@{}lrrrr@{}}
 \toprule
@@ -304,6 +304,8 @@ Not applicable.
 \bmhead{Acknowledgements}
 
 This work uses data from the worldwide Protein Data Bank and software from the open-source cheminformatics community, in particular RDKit, Open Babel, MDAnalysis and ProLIF.
+
+\sloppy
 
 \section*{Declarations}
 

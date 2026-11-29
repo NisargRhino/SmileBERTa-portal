@@ -56,7 +56,7 @@ def esc(text):
 
 def table(caption, label, headers, rows, align=None):
     align = align or ('l' * len(headers))
-    out = ['\\begin{table}[h]',
+    out = ['\\begin{table}[ht]',
            '\\caption{%s}\\label{%s}%%' % (caption, label),
            '\\begin{tabular}{@{}%s@{}}' % align,
            '\\toprule',
@@ -109,7 +109,11 @@ def build(release, out_dir, template_dir, log=print):
     w('\\usepackage{textcomp}%')
     w('\\usepackage{manyfoot}%')
     w('\\usepackage{booktabs}%')
-    w('\\usepackage{url}%')
+    # [hyphens] lets long URLs break, and \sloppy is applied to the back
+    # matter below. Without both, the availability statements -- which now
+    # carry a repository URL and two Hub URLs -- set as underfull lines with
+    # visibly stretched word spacing.
+    w('\\usepackage[hyphens]{url}%')
     w('')
     w('\\theoremstyle{thmstyleone}%')
     w('\\newtheorem{theorem}{Theorem}%')
@@ -599,6 +603,11 @@ def build(release, out_dir, template_dir, log=print):
     w('This work uses data from the worldwide Protein Data Bank and software '
       'from the open-source cheminformatics community, in particular RDKit, '
       'Open Babel, MDAnalysis and ProLIF.')
+    w('')
+    # Confined to the back matter: the URLs live here, and relaxing
+    # justification across the whole paper to fix three lines would be the
+    # wrong trade.
+    w('\\sloppy')
     w('')
     w('\\section*{Declarations}')
     w('')
