@@ -49,9 +49,15 @@ def merge(release, main=MAIN, rest=REST, expected=REGIMES, log=print):
         if key in merged:
             failures.pop(key)
 
-    out = dict(merged,
-               _incomplete=missing or None,
-               _failures=failures or None)
+    # Absent rather than null when there is nothing to report. A `null` value
+    # still has to be skipped by every reader that walks the file's keys, and
+    # one of them did not -- figures.py called .get() on it and crashed. An
+    # omitted key is the same information with no trap in it.
+    out = dict(merged)
+    if missing:
+        out['_incomplete'] = missing
+    if failures:
+        out['_failures'] = failures
     path = os.path.join(directory, main)
     with open(path, 'w') as handle:
         json.dump(out, handle, indent=2)

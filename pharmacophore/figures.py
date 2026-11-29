@@ -108,6 +108,12 @@ def _drop_stale_regimes(model, baselines, log=print):
         return model
     kept = {}
     for regime, entry in model.items():
+        # Underscore keys are file metadata, not regimes: the results files
+        # carry `_incomplete` and `_failures` so a partial run cannot be read
+        # as a complete one. Carried through untouched rather than inspected.
+        if regime.startswith('_') or not isinstance(entry, dict):
+            kept[regime] = entry
+            continue
         theirs = ((baselines.get(regime) or {}).get('_split') or {}).get('test_complexes')
         ours = (entry.get('counts') or {}).get('test')
         if theirs and ours and theirs != ours:
