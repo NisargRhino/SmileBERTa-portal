@@ -91,6 +91,7 @@ REFERENCES = {
         authors=['Landrum G'],
         title='RDKit: open-source cheminformatics, version 2023.09.6',
         journal='', year=2023, volume='', pages='',
+        publisher='RDKit project',
         url='https://www.rdkit.org', verified=True),
     'openbabel': dict(
         key='OBoyle2011',
@@ -203,6 +204,12 @@ def bibtex(entry):
     if entry.get('pages'):
         # BibTeX wants an ASCII double hyphen for page ranges, not an en dash.
         fields.append(('pages', entry['pages'].replace('–', '--')))
+    if entry.get('publisher'):
+        # @misc entries without a publisher draw a BibTeX warning from the
+        # Vancouver style. Software has no publisher in the journal sense, so
+        # the maintaining project is named -- which is what a reader needs to
+        # find it anyway.
+        fields.append(('publisher', entry['publisher']))
     if entry.get('doi'):
         fields.append(('doi', entry['doi']))
     if entry.get('url'):

@@ -109,11 +109,12 @@ def build(release, out_dir, template_dir, log=print):
     w('\\usepackage{textcomp}%')
     w('\\usepackage{manyfoot}%')
     w('\\usepackage{booktabs}%')
-    # [hyphens] lets long URLs break, and \sloppy is applied to the back
-    # matter below. Without both, the availability statements -- which now
-    # carry a repository URL and two Hub URLs -- set as underfull lines with
-    # visibly stretched word spacing.
-    w('\\usepackage[hyphens]{url}%')
+    # url is deliberately NOT loaded here. sn-jnl.cls already requires
+    # breakurl with [hyphenbreaks], which loads url and breaks long URLs on
+    # its own. Adding \usepackage[hyphens]{url} on top is an option clash and
+    # a hard error -- the class had it covered and the fix was the bug.
+    # \sloppy in the back matter stays; it is what actually helps the
+    # availability statements.
     w('')
     w('\\theoremstyle{thmstyleone}%')
     w('\\newtheorem{theorem}{Theorem}%')
@@ -532,7 +533,7 @@ def build(release, out_dir, template_dir, log=print):
                  'conditioning_comparison': 'fig:conditioning',
                  'subset_ablation': 'fig:subset',
                  'training_curves': 'fig:curves'}.get(name, 'fig:' + name)
-        w('\\begin{figure}[h]')
+        w('\\begin{figure}[ht]')
         w('\\centering')
         w('\\includegraphics[width=\\textwidth]{figures/%s.pdf}' % name)
         w('\\caption{%s %s}\\label{%s}' % (esc(title), esc(caption), label))
