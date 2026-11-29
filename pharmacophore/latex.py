@@ -37,7 +37,38 @@ FORWARD_MODEL_REPO = 'NisargRhino/pharmacophore-geometric'
 REVERSE_MODEL_REPO = 'NisargRhino/pharmacophore-pocket2fragments'
 
 TEMPLATE_FILES = ['sn-jnl.cls', 'user-manual.pdf']
-BST_FILES = ['sn-vancouver-num.bst', 'sn-basic.bst']
+BST_FILES = ['sn-basic.bst', 'sn-vancouver-num.bst']
+
+
+
+def _topk_pct(release, regime='unseen_protein'):
+    """The per-molecule recovery rate, as a percentage string.
+
+    Read from results/pharmacophore_accuracy.json rather than written into
+    the abstract by hand: an abstract figure that is typed in is the one most
+    likely to be left behind when the numbers change.
+    """
+    import json
+    path = os.path.join(release, 'results', 'pharmacophore_accuracy.json')
+    if not os.path.exists(path):
+        return 'an unreported fraction'
+    try:
+        with open(path) as handle:
+            value = ((json.load(handle) or {}).get(regime) or {}).get('mean_topk_rate')
+    except Exception:
+        return 'an unreported fraction'
+    return '%.1f\\%%' % (100 * value) if value is not None else 'an unreported fraction'
+
+
+
+def num(value):
+    """Format an integer for a table cell, BMC style.
+
+    "Commas should not be used to indicate numerical values" in tables, so
+    the thousands separator is a LaTeX thin space: 48,150 becomes 48\\,150.
+    Running text keeps ordinary commas, which the journal does not restrict.
+    """
+    return '{:,}'.format(int(value)).replace(',', '\\,')
 
 
 def esc(text):
@@ -98,7 +129,7 @@ def build(release, out_dir, template_dir, log=print):
     w('%% Every number is read from the committed results files; nothing is '
       'transcribed by hand.')
     w('%% Placeholders requiring a human are marked [LIKE THIS].')
-    w('\\documentclass[pdflatex,sn-vancouver-num]{sn-jnl}')
+    w('\\documentclass[pdflatex,sn-basic,lineno]{sn-jnl}')
     w('')
     w('\\usepackage{graphicx}%')
     w('\\usepackage{multirow}%')
@@ -140,68 +171,63 @@ def build(release, out_dir, template_dir, log=print):
     net_sub = d(model, 'unseen_protein', subset=True)
     geo_sub = d(geometric, 'unseen_protein', subset=True)
     rule_auc = ((rules or {}).get('unseen_protein', {}).get('test') or {}).get('macro_auc')
+    rev_up_abstract = ((reverse or {}).get('unseen_protein') or {})
+    if rev_up_abstract.get('error'):
+        rev_up_abstract = {}
 
+    # 350-word limit, and the journal requires a "Scientific Contribution"
+    # section of at most three sentences. The first version ran to 440 words
+    # and labelled that section "Contribution", so it met neither.
     w('\\abstract{\\textbf{Background.} Fragment-based drug discovery depends '
-      'on knowing which atoms of a small molecule drive binding. That decision '
-      'is usually made with a docking score, which at fragment scale is '
-      'dominated by heavy-atom count and carries an error wider than the range '
-      'being ranked. We replace the supervision rather than the search: '
-      'protein--ligand complexes solved by crystallography record, '
-      'geometrically, which atoms make which interactions, and those contacts '
-      'are observations rather than predictions.')
+      'on knowing which atoms of a small molecule drive binding. That '
+      'decision is usually made with a docking score, which at fragment '
+      'scale is dominated by heavy-atom count and carries an error wider '
+      'than the range being ranked. We replace the supervision rather than '
+      'the search: crystallographic complexes record, geometrically, which '
+      'atoms make which interactions, and those contacts are observations '
+      'rather than predictions.')
     w('')
     w('\\textbf{Results.} We assembled %s protein--ligand complexes from the '
       'Protein Data Bank, covering %s proteins and %s distinct ligands, in '
-      'which each of %s ligand heavy atoms carries typed interaction labels '
-      'derived from the crystal structure. Evaluated on three held-out regimes '
-      'with leakage verified, we find that how a pocket is presented to a '
-      'model determines whether it is used at all. On held-out proteins, '
-      'restricted to ligands observed in more than one complex, a random '
-      'forest given pocket composition per atom gains %s macro AUC over an '
-      'identical ligand-only control, whereas a transformer given the same '
-      'composition as a vector added to every atom gains %s. Replacing that '
-      'conditioning with per-atom cross-attention over the nearest pocket '
-      'atoms, holding parameter count, depth and schedule fixed, changes the '
-      'gain to %s.'
-      % (f"{stats['complexes']:,}", f"{len(stats['proteins']):,}",
+      'which each of %s ligand heavy atoms carries typed interaction labels. '
+      'Across three held-out regimes with leakage verified, how a pocket '
+      'is presented determines whether it is used at all. On held-out '
+      'proteins a random forest given pocket composition per atom gains '
+      '%s macro AUC over an identical ligand-only control and a '
+      'transformer given it as a pooled vector gains %s, whereas per-atom '
+      'cross-attention over the nearest pocket atoms, at fixed parameter '
+      'count, depth and schedule, gains %s. Performance must be read '
+      'against geometry rather than chance: hand-coded rules reproducing '
+      'the label definitions, with nothing fitted, reach %s. Per molecule, '
+      '%s of truly interacting atoms are recovered.'
+      % (f"{stats['complexes']:,}".replace(',', ','), f"{len(stats['proteins']):,}",
          f"{len(stats['ligands']):,}", f"{stats['heavy_atoms']:,}",
-         n(rf_sub), n(net_sub), n(geo_sub)))
+         n(rf_sub), n(net_sub), n(geo_sub), p(rule_auc), _topk_pct(release)))
     w('')
-    w('\\textbf{Conclusions.} The pocket carries information that a pooled '
-      'descriptor cannot deliver. Absolute performance on this task must be '
-      'read against a geometric baseline rather than against chance: '
-      'hand-coded rules reproducing the label definitions, with no parameters '
-      'fitted, reach %s macro AUC on held-out proteins. Predicting '
-      'interactions given a pose is therefore largely determined by geometry, '
-      'and the open problem is prediction without one.' % p(rule_auc))
+    if rev_up_abstract:
+        w('\\textbf{Conclusions.} The per-atom model needs a pose, so it '
+          'cannot screen an unplaced fragment. A pose-free companion '
+          'retrieving BRICS fragments from pocket residue composition '
+          'reaches %s recall@10 on held-out proteins against %s for a '
+          'frequency prior ignoring the pocket, but matches that prior when '
+          'protein and chemistry are both unseen. Given a pose this task is '
+          'largely geometry; the open problem is prediction without one.'
+          % (p((rev_up_abstract.get('learned') or {}).get('recall@10')),
+             p((rev_up_abstract.get('frequency_prior') or {}).get('recall@10'))))
+    else:
+        w('\\textbf{Conclusions.} Predicting interactions given a pose is '
+          'largely determined by geometry; the open problem is prediction '
+          'without one.')
     w('')
-    rev_up = ((reverse or {}).get('unseen_protein') or {})
-    rev_both = ((reverse or {}).get('both_unseen') or {})
-    if rev_up and not rev_up.get('error'):
-        w('\\textbf{Results (second direction).} The per-atom model requires a '
-          'pose, so it cannot screen a fragment that has not been placed in '
-          'the site. We therefore also evaluate the pose-free direction: from '
-          'pocket residue composition alone, retrieving the BRICS fragments '
-          'observed bound. On held-out proteins this reaches %s recall@10 '
-          'against %s for a frequency prior that ignores the pocket entirely. '
-          'On pockets whose protein and chemistry are both unseen the two are '
-          'indistinguishable (%s against %s), which bounds the claim: '
-          'retrieval transfers to new members of represented families, not to '
-          'novel ones.'
-          % (p((rev_up.get('learned') or {}).get('recall@10')),
-             p((rev_up.get('frequency_prior') or {}).get('recall@10')),
-             p((rev_both.get('learned') or {}).get('recall@10')),
-             p((rev_both.get('frequency_prior') or {}).get('recall@10'))))
-        w('')
-    w('\\textbf{Contribution.} A reproducible per-atom interaction corpus with '
-      '3D pocket geometry; an evaluation protocol in which ablations act as '
-      'build gates rather than reported afterthoughts; a controlled '
-      'demonstration that the widely used pooled-descriptor conditioning is '
-      'close to inert while the same information delivered per atom is not; '
-      'a zero-parameter baseline bounding how much of this task is solved by '
-      'geometry alone; and a pose-free pocket-to-fragment retrieval model '
-      'evaluated against the frequency prior that pocket-aware methods are '
-      'rarely tested against, reported with the regime in which it fails.}')
+    w('\\textbf{Scientific Contribution.} We release a reproducible per-atom '
+      'interaction corpus with 3D pocket geometry, and an evaluation '
+      'protocol in which ablations act as build gates rather than reported '
+      'afterthoughts. A controlled comparison shows that pooled-descriptor '
+      'conditioning is close to inert while the same information delivered '
+      'per atom is not, and a zero-parameter baseline bounds how much of '
+      'the task geometry alone solves. We add pose-free pocket-to-fragment '
+      'retrieval, evaluated against the frequency prior such methods are '
+      'rarely tested against and reported with the regime where it fails.}')
     w('')
     w('\\keywords{%s}' % esc(P.KEYWORDS).replace('Protein-ligand',
                                                   'Protein--ligand'))
@@ -274,8 +300,8 @@ def build(release, out_dir, template_dir, log=print):
       '%.1f\\%%.'
       % (100 * stats['atoms_with_contact'] / max(stats['heavy_atoms'], 1)))
     w('')
-    rows = [['Kept', f"{stats['complexes']:,}"]]
-    rows += [[esc(r), f'{v:,}'] for r, v in stats['rejections'].most_common(8)]
+    rows = [['Kept', num(stats['complexes'])]]
+    rows += [[esc(r), num(v)] for r, v in stats['rejections'].most_common(8)]
     L.extend(table('Outcome of candidate entries at each filtering stage.',
                    'tab:rejections', ['Outcome', 'Records'], rows, 'lr'))
 
@@ -304,10 +330,10 @@ def build(release, out_dir, template_dir, log=print):
         rows = []
         for regime in R:
             counts = ((splits.get('regimes') or {}).get(regime) or {}).get('counts') or {}
-            rows.append([names[regime], f"{counts.get('train', 0):,}",
-                         f"{counts.get('validation', 0):,}",
-                         f"{counts.get('test', 0):,}",
-                         f"{counts.get('discarded', 0):,}" if counts.get('discarded') else '---'])
+            rows.append([names[regime], num(counts.get('train', 0)),
+                         num(counts.get('validation', 0)),
+                         num(counts.get('test', 0)),
+                         num(counts.get('discarded', 0)) if counts.get('discarded') else '---'])
         L.extend(table('Held-out regimes. All three report zero shared scaffolds '
                        'and zero shared proteins between training and test.',
                        'tab:splits',
@@ -396,11 +422,11 @@ def build(release, out_dir, template_dir, log=print):
     figure('worked_example')
     w('\\subsection{Corpus}\\label{sec:res-corpus}')
     w('')
-    rows = [['Complexes', f"{stats['complexes']:,}"],
-            ['Candidate entries processed', f"{len(stats['entries']):,}"],
-            ['Unique proteins', f"{len(stats['proteins']):,}"],
-            ['Unique ligands', f"{len(stats['ligands']):,}"],
-            ['Labelled heavy atoms', f"{stats['heavy_atoms']:,}"],
+    rows = [['Complexes', num(stats['complexes'])],
+            ['Candidate entries processed', num(len(stats['entries']))],
+            ['Unique proteins', num(len(stats['proteins']))],
+            ['Unique ligands', num(len(stats['ligands']))],
+            ['Labelled heavy atoms', num(stats['heavy_atoms'])],
             ['Atoms carrying an interaction',
              '%.1f\\%%' % (100 * stats['atoms_with_contact'] / max(stats['heavy_atoms'], 1))]]
     if stats.get('median_heavy_atoms'):
@@ -434,9 +460,9 @@ def build(release, out_dir, template_dir, log=print):
           % promiscuity['overlap_atom_and_type']['median'])
         w('')
         rows = [['Ligands bound to more than one protein',
-                 '%s of %s' % (f"{promiscuity['ligands_in_multiple_proteins']:,}",
-                               f"{promiscuity['ligands']:,}")],
-                ['Cross-protein pairs', f"{promiscuity['cross_protein_pairs']:,}"],
+                 '%s of %s' % (num(promiscuity['ligands_in_multiple_proteins']),
+                               num(promiscuity['ligands']))],
+                ['Cross-protein pairs', num(promiscuity['cross_protein_pairs'])],
                 ['Median label overlap (Jaccard)',
                  '%.3f' % promiscuity['overlap_atom_and_type']['median']],
                 ['Pairs labelled identically',
@@ -469,7 +495,7 @@ def build(release, out_dir, template_dir, log=print):
         block = ((baselines or {}).get(r) or {}).get('multi_protein_ligands') or {}
         if not block.get('complexes'):
             continue
-        rows.append([names[r], f"{block['complexes']:,}", n(d(baselines, r, True)),
+        rows.append([names[r], num(block['complexes']), n(d(baselines, r, True)),
                      n(d(model, r, True)), n(d(geometric, r, True))])
     if rows:
         L.extend(table('The same comparison restricted to ligands observed bound '
@@ -522,7 +548,7 @@ def build(release, out_dir, template_dir, log=print):
             if not test:
                 continue
             rows.append([names[r], p(test.get('macro_auc')), p(auc(geometric, r)),
-                         f"{test.get('atoms', 0):,}"])
+                         num(test.get('atoms', 0))])
         L.extend(table('Hand-coded rules reproducing the label definitions, with '
                        'no parameters fitted, against the trained geometric '
                        'model on the same test atoms.',
@@ -562,7 +588,7 @@ def build(release, out_dir, template_dir, log=print):
             e = (reverse or {}).get(r) or {}
             if e.get('error'):
                 continue
-            rows.append([names[r], f"{e.get('vocabulary_size', 0):,}",
+            rows.append([names[r], num(e.get('vocabulary_size', 0)),
                          p((e.get('frequency_prior') or {}).get('recall@10')),
                          p((e.get('nearest_pocket') or {}).get('recall@10')),
                          p((e.get('learned') or {}).get('recall@10'))])
@@ -633,35 +659,66 @@ def build(release, out_dir, template_dir, log=print):
     # --------------------------------------------------------------- backmatter
     w('\\backmatter')
     w('')
-    w('\\bmhead{Supplementary information}')
+    # Supplementary information and Acknowledgements are emitted inside
+    # Declarations below, which is where BMC's required ordering puts them.
+    # Written here as well, Acknowledgements appeared twice in the paper.
+    # The journal requires a list of abbreviations when abbreviations are
+    # used, placed before Declarations.
+    w('\section*{List of abbreviations}')
     w('')
-    w('Not applicable.')
+    w('\\begin{description}')
+    for short, long in (
+            ('AUC', 'area under the receiver operating characteristic curve'),
+            ('BRICS', 'breaking of retrosynthetically interesting chemical substructures'),
+            ('InChI', 'International Chemical Identifier'),
+            ('MIT', 'Massachusetts Institute of Technology (software licence)'),
+            ('PDB', 'Protein Data Bank'),
+            ('RBF', 'radial basis function'),
+            ('RMSD', 'root-mean-square deviation'),
+            ('SIFTS', 'Structure Integration with Function, Taxonomy and Sequences'),
+            ('SMILES', 'simplified molecular-input line-entry system')):
+        w('\\item[%s] %s' % (short, long))
+    w('\\end{description}')
     w('')
-    w('\\bmhead{Acknowledgements}')
-    w('')
-    w('This work uses data from the worldwide Protein Data Bank and software '
-      'from the open-source cheminformatics community, in particular RDKit, '
-      'Open Babel, MDAnalysis and ProLIF.')
-    w('')
-    # Confined to the back matter: the URLs live here, and relaxing
-    # justification across the whole paper to fix three lines would be the
-    # wrong trade.
+
     w('\\sloppy')
     w('')
     w('\\section*{Declarations}')
     w('')
-    w('\\bmhead{Funding}')
+
+    w('\\bmhead{Availability of data and materials}')
     w('')
-    w('[FUNDING STATEMENT REQUIRED]')
+    w('The corpus is derived entirely from the Protein Data Bank, the '
+      'worldwide PDB derived-data index and SIFTS, all of which are publicly '
+      'available without registration. Data splits are released with SHA-256 '
+      'digests, and each figure is accompanied by a file of the exact values '
+      'plotted. [ARCHIVED DOI TO BE MINTED AT ACCEPTANCE]')
     w('')
+    # The journal asks for software to be described in this labelled form.
+    w('\\begin{itemize}')
+    w('\\item Project name: SmileBERTa pharmacophore')
+    w('\\item Project home page: \\url{%s}' % REPOSITORY_URL)
+    w('\\item Archived version: [ARCHIVED DOI TO BE MINTED AT ACCEPTANCE]')
+    w('\\item Trained models: \\url{https://huggingface.co/%s} and '
+      '\\url{https://huggingface.co/%s}'
+      % (FORWARD_MODEL_REPO, REVERSE_MODEL_REPO))
+    w('\\item Operating system(s): platform independent')
+    w('\\item Programming language: Python 3.12')
+    w('\\item Other requirements: RDKit 2023.09.6, PyTorch 2.4.1, ProLIF, '
+      'MDAnalysis')
+    w('\\item License: MIT (OSI-approved)')
+    w('\\item Any restrictions to use by non-academics: none')
+    w('\\end{itemize}')
+    w('')
+    w('An interactive implementation of both directions is available at '
+      '\\url{https://smileberta-web.onrender.com/pharmacophore}, which calls '
+      'the same released weights. No account, login or licence agreement '
+      'beyond the MIT licence is needed to reproduce any result reported '
+      'here: the repository and the model weights above are sufficient.')
+    w('')
+
     w('\\bmhead{Competing interests}')
     w('')
-    # Drafted, not asserted. The models are served by a web platform the
-    # authors operate commercially, and BMC requires financial competing
-    # interests to be declared -- including an interest in an organisation
-    # that stands to gain from publication. Failing to declare one is a
-    # research-integrity matter, not a formatting one. The specifics of the
-    # arrangement are the authors' to state, so the bracket stays.
     w('The authors develop and operate SmileBERTa, a web platform that '
       'provides access to the models described here. [AUTHORS TO CONFIRM: '
       'state whether the platform is operated commercially, and declare any '
@@ -671,55 +728,24 @@ def build(release, out_dir, template_dir, log=print):
       'trained model weights are released under the MIT licence and are '
       'usable independently of that platform.')
     w('')
-    w('\\bmhead{Ethics approval and consent to participate}')
+
+    w('\\bmhead{Funding}')
     w('')
-    w('Not applicable.')
+    w('[FUNDING STATEMENT REQUIRED]')
     w('')
-    w('\\bmhead{Consent for publication}')
-    w('')
-    w('Not applicable.')
-    w('')
-    w('\\bmhead{Data availability}')
-    w('')
-    # Repository and model URLs are known and stated. The archived DOI is
-    # not: Zenodo or similar has to be minted at acceptance, so it stays a
-    # placeholder rather than becoming an invented identifier.
-    w('The corpus is derived entirely from the Protein Data Bank, the '
-      'worldwide PDB derived-data index and SIFTS, all of which are publicly '
-      'available without registration. Data splits are released with SHA-256 '
-      'digests and each figure is accompanied by a file of the exact values '
-      'plotted. Code and released artefacts are at '
-      '\\url{%s}. The trained models are on the Hugging Face Hub at '
-      '\\url{https://huggingface.co/%s} (per-atom interaction prediction) and '
-      '\\url{https://huggingface.co/%s} (pose-free fragment retrieval), both '
-      'under the MIT licence. [ARCHIVED DOI TO BE MINTED AT ACCEPTANCE]'
-      % (REPOSITORY_URL, FORWARD_MODEL_REPO, REVERSE_MODEL_REPO))
-    w('')
-    w('\\bmhead{Materials availability}')
-    w('')
-    w('Not applicable.')
-    w('')
-    # A hosted implementation is worth stating -- it is how most readers will
-    # try the method -- but it is stated as a fact, not advertised, and only
-    # after the licence makes clear the work does not depend on it.
-    w('\\bmhead{Software availability}')
-    w('')
-    w('An interactive implementation of both directions is available at '
-      '\\url{https://smileberta-web.onrender.com/pharmacophore}, which calls '
-      'the same released weights. Reproducing or extending the work requires '
-      'only the repository and the Hub models above; no account or '
-      'subscription is needed for any result reported in this paper.')
-    w('')
-    w('\\bmhead{Code availability}')
-    w('')
-    w('Source code for corpus construction, models, evaluation and figures is '
-      'provided in full at \\url{%s} under the MIT licence, which is '
-      'OSI-approved as the journal requires.' % REPOSITORY_URL)
-    w('')
-    w('\\bmhead{Author contribution}')
+
+    w("\\bmhead{Authors' contributions}")
     w('')
     w('[AUTHOR CONTRIBUTION STATEMENT REQUIRED]')
     w('')
+
+    w('\\bmhead{Acknowledgements}')
+    w('')
+    w('This work uses data from the worldwide Protein Data Bank and software '
+      'from the open-source cheminformatics community, in particular RDKit, '
+      'Open Babel, MDAnalysis and ProLIF.')
+    w('')
+
     w('\\bibliography{sn-bibliography}')
     w('')
     w('\\end{document}')

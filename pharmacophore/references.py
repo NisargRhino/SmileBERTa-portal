@@ -91,7 +91,7 @@ REFERENCES = {
         authors=['Landrum G'],
         title='RDKit: open-source cheminformatics, version 2023.09.6',
         journal='', year=2023, volume='', pages='',
-        publisher='RDKit project',
+        publisher='RDKit project', accessed='29 November 2026',
         url='https://www.rdkit.org', verified=True),
     'openbabel': dict(
         key='OBoyle2011',
@@ -220,7 +220,10 @@ def bibtex(entry):
     if entry.get('doi'):
         fields.append(('doi', entry['doi']))
     if entry.get('url'):
+        # The journal requires web references to carry the access date.
         fields.append(('howpublished', '\\url{%s}' % entry['url']))
+        if entry.get('accessed'):
+            fields.append(('note', 'Accessed %s' % entry['accessed']))
     body = ',\n'.join('  %s = {%s}' % (k, v) for k, v in fields)
     return '@%s{%s,\n%s\n}' % (kind, entry['key'], body)
 
