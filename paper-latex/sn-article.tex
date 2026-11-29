@@ -110,6 +110,14 @@ All models predict, for each ligand heavy atom, an independent probability per i
 
 For both transformers the no-pocket control is the same architecture with the pocket masked: identical parameter counts, depth, optimiser, schedule and seed. A difference between arms is therefore attributable to the conditioning and not to capacity. Shuffled-pocket controls, in which each ligand is paired with another complex's pocket, test whether a trained model's output depends on the pocket it is given.
 
+Figure~\ref{fig:architecture} shows both models side by side; the difference between the conditioning arms is the whole of the comparison reported below.
+
+\begin{figure}[ht]
+\centering
+\includegraphics[width=\textwidth]{figures/architecture.pdf}
+\caption{How the two models are wired. a, the forward model: ligand atom descriptors and, for each atom, distances to its sixteen nearest pocket atoms expanded on a radial basis, combined by per-atom cross-attention. The matched control replaces that with a single pooled pocket vector added to every atom alike, at identical parameter count, depth and schedule; the difference between the two is the conditioning and nothing else. b, the reverse model: a pose-free pocket descriptor of residue composition and size, mapped to a ranking over a fixed BRICS fragment vocabulary. It needs no ligand and no pose, which is what makes it usable before a candidate molecule exists.}\label{fig:architecture}
+\end{figure}
+
 \subsection{Metrics}\label{sec:metrics}
 
 Accuracy is not reported. Approximately 69\% of ligand atoms carry no interaction and the rarest types occur in well under 1\% of atoms, so a model predicting nothing anywhere would score in the high nineties on the rare types. We report AUC and average precision per interaction type with support attached, and macro averages over types with at least 50 positive atoms in the test set. That floor is not cosmetic: without it, a type appearing with two positive atoms and an AUC of 0.99 moved the macro ablation delta from $+0.05$ to $-0.03$ between consecutive runs of the same measurement.
@@ -260,6 +268,14 @@ Figure~\ref{fig:per_type_auc_unseen_protein} breaks the same comparison down by 
 \includegraphics[width=\textwidth]{figures/per_type_auc_unseen_protein.pdf}
 \caption{Per-interaction-type performance on held-out proteins. AUC per interaction type with and without the pocket, over the support available for each type. Support is plotted on the same axes because an AUC computed on tens of atoms and one computed on tens of thousands are different claims.}\label{fig:per_type_auc_unseen_protein}
 \end{figure}
+
+\subsection{Comparison with published methods}\label{sec:comparison}
+
+No published method performs this task on this data, so a numeric comparison table would be misleading rather than informative, and we do not present one. The incompatibilities are specific. Interaction fingerprint tools such as ProLIF \cite{Bouysset2021} \emph{compute} contacts from a solved complex rather than predicting them, so they define the labels used here and cannot be scored against them. Surface-based geometric learning \cite{Gainza2020} predicts interaction propensity over protein surface patches, not over the atoms of a supplied ligand, and reports its accuracy per surface point. Interaction-conditioned generative models \cite{Zhung2024} consume an interaction profile as input in order to grow a molecule, which inverts the direction of this work. Reported accuracies across these methods are therefore computed over different objects -- surface patches, generated molecules, contact lists -- with different positive-class definitions and different splitting protocols, and a number carried across from one to another would not mean what it appears to mean.
+
+Two differences in protocol matter more than the choice of architecture, and both make the figures here harder to beat than they look. First, the held-out regimes are grouped: ligands by Bemis--Murcko scaffold and proteins by UniProt accession, with leakage verified, so a near-duplicate of a test complex cannot sit in training. Random splits of protein--ligand data are common and inflate apparent accuracy substantially. Second, and more importantly, the reference point used here is not chance. Because the labels are geometric, hand-coded rules reproducing their definitions with no parameters fitted already reach 0.7615 macro AUC on held-out proteins (Table~\ref{tab:rules}). Any method evaluated on geometrically defined contacts given a solved pose should be read against that figure, and a reported AUC near 0.9 on such a task may represent less learned signal than it appears to. We would encourage the same baseline to be reported alongside future results of this kind.
+
+Where a comparison can be made cleanly, it is made: every conditioning result in this paper is measured against an identically sized control trained on the same split with the same schedule, which isolates the variable of interest in a way that cross-paper comparison cannot.
 
 \subsection{Reverse direction: pocket to fragments}\label{sec:reverse}
 

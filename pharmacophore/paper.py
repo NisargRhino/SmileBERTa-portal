@@ -42,6 +42,18 @@ REGIME_NAMES = {'unseen_ligand': 'unseen ligand',
                 'both_unseen': 'both unseen'}
 
 FIGURES = [
+    ('architecture',
+     'How the two models are wired.',
+     'a, the forward model: ligand atom descriptors and, for each atom, '
+     'distances to its sixteen nearest pocket atoms expanded on a radial '
+     'basis, combined by per-atom cross-attention. The matched control '
+     'replaces that with a single pooled pocket vector added to every atom '
+     'alike, at identical parameter count, depth and schedule; the '
+     'difference between the two is the conditioning and nothing else. '
+     'b, the reverse model: a pose-free pocket descriptor of residue '
+     'composition and size, mapped to a ranking over a fixed BRICS fragment '
+     'vocabulary. It needs no ligand and no pose, which is what makes it '
+     'usable before a candidate molecule exists.'),
     ('worked_example',
      'Both directions on known complexes.',
      'Top: per-atom predictions for benzamidine in trypsin (3PTB) and '

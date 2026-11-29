@@ -236,6 +236,34 @@ def build(release, out_dir, template_dir, log=print):
     w('')
 
     # ------------------------------------------------------------ introduction
+    figure_dir = os.path.join(release, 'figures')
+    FIG_LABELS = {'corpus_overview': 'fig:corpus',
+                  'protein_coverage': 'fig:coverage',
+                  'ligand_promiscuity': 'fig:promiscuity',
+                  'conditioning_comparison': 'fig:conditioning',
+                  'subset_ablation': 'fig:subset',
+                  'training_curves': 'fig:curves'}
+    _figure_text = {name: (title, caption) for name, title, caption in P.FIGURES}
+
+    def figure(name):
+        """Emit one figure here, beside the text that discusses it.
+
+        Every figure used to be written in a single block after the whole
+        body, so LaTeX floated all eight to the end and they came out stacked
+        across five pages with no text around them. A float placed next to its
+        discussion lands on that page or the next.
+        """
+        if not os.path.exists(os.path.join(figure_dir, name + '.pdf')):
+            return
+        title, caption = _figure_text.get(name, ('', ''))
+        w('\\begin{figure}[ht]')
+        w('\\centering')
+        w('\\includegraphics[width=\\textwidth]{figures/%s.pdf}' % name)
+        w('\\caption{%s %s}\\label{%s}'
+          % (esc(title), esc(caption), FIG_LABELS.get(name, 'fig:' + name)))
+        w('\\end{figure}')
+        w('')
+
     w('\\section{Introduction}\\label{sec:intro}')
     w('')
     w('Fragment-based drug discovery starts from small, weakly binding '
@@ -369,6 +397,11 @@ def build(release, out_dir, template_dir, log=print):
       'which each ligand is paired with another complex\'s pocket, test '
       'whether a trained model\'s output depends on the pocket it is given.')
     w('')
+    w('Figure~\\ref{fig:architecture} shows both models side by side; the '
+      'difference between the conditioning arms is the whole of the '
+      'comparison reported below.')
+    w('')
+    figure('architecture')
     w('\\subsection{Metrics}\\label{sec:metrics}')
     w('')
     w('Accuracy is not reported. Approximately 69\\% of ligand atoms carry no '
@@ -383,34 +416,6 @@ def build(release, out_dir, template_dir, log=print):
     w('')
 
     # ----------------------------------------------------- results & discussion
-
-    figure_dir = os.path.join(release, 'figures')
-    FIG_LABELS = {'corpus_overview': 'fig:corpus',
-                  'protein_coverage': 'fig:coverage',
-                  'ligand_promiscuity': 'fig:promiscuity',
-                  'conditioning_comparison': 'fig:conditioning',
-                  'subset_ablation': 'fig:subset',
-                  'training_curves': 'fig:curves'}
-    _figure_text = {name: (title, caption) for name, title, caption in P.FIGURES}
-
-    def figure(name):
-        """Emit one figure here, beside the text that discusses it.
-
-        Every figure used to be written in a single block after the whole
-        body, so LaTeX floated all eight to the end and they came out stacked
-        across five pages with no text around them. A float placed next to its
-        discussion lands on that page or the next.
-        """
-        if not os.path.exists(os.path.join(figure_dir, name + '.pdf')):
-            return
-        title, caption = _figure_text.get(name, ('', ''))
-        w('\\begin{figure}[ht]')
-        w('\\centering')
-        w('\\includegraphics[width=\\textwidth]{figures/%s.pdf}' % name)
-        w('\\caption{%s %s}\\label{%s}'
-          % (esc(title), esc(caption), FIG_LABELS.get(name, 'fig:' + name)))
-        w('\\end{figure}')
-        w('')
 
     w('\\section{Results and discussion}\\label{sec:results}')
     w('')
@@ -572,6 +577,55 @@ def build(release, out_dir, template_dir, log=print):
       'them the pocket actually helps with.')
     w('')
     figure('per_type_auc_unseen_protein')
+    # A reviewer will ask how this compares to published methods, and
+    # "we cannot compare" is only acceptable if the reasons are specific.
+    # No accuracy figure from another paper is quoted here: the numbers were
+    # not recomputed on this split, and quoting a headline from memory is how
+    # fabricated comparisons enter the literature.
+    w('\\subsection{Comparison with published methods}'
+      '\\label{sec:comparison}')
+    w('')
+    w('No published method performs this task on this data, so a numeric '
+      'comparison table would be misleading rather than informative, and we '
+      'do not present one. The incompatibilities are specific. Interaction '
+      'fingerprint tools such as ProLIF %s \\emph{compute} contacts from a '
+      'solved complex rather than predicting them, so they define the labels '
+      'used here and cannot be scored against them. Surface-based geometric '
+      'learning %s predicts interaction propensity over protein surface '
+      'patches, not over the atoms of a supplied ligand, and reports its '
+      'accuracy per surface point. Interaction-conditioned generative models '
+      '%s consume an interaction profile as input in order to grow a '
+      'molecule, which inverts the direction of this work. Reported '
+      'accuracies across these methods are therefore computed over different '
+      'objects -- surface patches, generated molecules, contact lists -- with '
+      'different positive-class definitions and different splitting '
+      'protocols, and a number carried across from one to another would not '
+      'mean what it appears to mean.'
+      % (c('prolif'), c('masif'), c('deepicl')))
+    w('')
+    w('Two differences in protocol matter more than the choice of '
+      'architecture, and both make the figures here harder to beat than they '
+      'look. First, the held-out regimes are grouped: ligands by '
+      'Bemis--Murcko scaffold and proteins by UniProt accession, with leakage '
+      'verified, so a near-duplicate of a test complex cannot sit in '
+      'training. Random splits of protein--ligand data are common and inflate '
+      'apparent accuracy substantially. Second, and more importantly, the '
+      'reference point used here is not chance. Because the labels are '
+      'geometric, hand-coded rules reproducing their definitions with no '
+      'parameters fitted already reach %s macro AUC on held-out proteins '
+      '(Table~\\ref{tab:rules}). Any method evaluated on geometrically '
+      'defined contacts given a solved pose should be read against that '
+      'figure, and a reported AUC near 0.9 on such a task may represent less '
+      'learned signal than it appears to. We would encourage the same '
+      'baseline to be reported alongside future results of this kind.'
+      % p(rule_auc))
+    w('')
+    w('Where a comparison can be made cleanly, it is made: every conditioning '
+      'result in this paper is measured against an identically sized control '
+      'trained on the same split with the same schedule, which isolates the '
+      'variable of interest in a way that cross-paper comparison cannot.')
+    w('')
+
     w('\\subsection{Reverse direction: pocket to fragments}\\label{sec:reverse}')
     w('')
     if reverse:
@@ -664,7 +718,7 @@ def build(release, out_dir, template_dir, log=print):
     # Written here as well, Acknowledgements appeared twice in the paper.
     # The journal requires a list of abbreviations when abbreviations are
     # used, placed before Declarations.
-    w('\section*{List of abbreviations}')
+    w('\\section*{List of abbreviations}')
     w('')
     w('\\begin{description}')
     for short, long in (

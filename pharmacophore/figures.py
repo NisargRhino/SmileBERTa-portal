@@ -849,6 +849,13 @@ def run(release, out_dir=None, log=print):
     # Last, and allowed to fail: it needs the trained checkpoints and the
     # network, which a figures-only rerun on another machine will not have.
     # One unavailable figure must not cost the other eight.
+    # Schematic first: it needs no data, so it is generated before the
+    # figures that can fail.
+    try:
+        figures.append(figure_architecture(out_dir, log=log))
+    except Exception as exc:
+        log('  architecture figure failed: %s: %s' % (type(exc).__name__, exc))
+
     try:
         worked = figure_worked_example(release, out_dir, log=log)
         if worked:
@@ -864,21 +871,6 @@ def run(release, out_dir=None, log=print):
         log('  wrote %s' % path)
     log('  wrote %s' % report)
     return figures + [report]
-
-
-if __name__ == '__main__':
-    ap = argparse.ArgumentParser(description=__doc__)
-    ap.add_argument('--release', default='corpus/v1')
-    ap.add_argument('--out', default=None)
-    ap.add_argument('--paper', action='store_true',
-                    help='journal settings: vector PDF beside each PNG, '
-                         'embedded TrueType fonts, real point sizes')
-    args = ap.parse_args()
-    if args.paper:
-        PAPER_MODE = True
-        globals()['PAPER_MODE'] = True
-        use_paper_style()
-    run(args.release, args.out)
 
 
 # --------------------------------------------------------------------------
@@ -1043,3 +1035,197 @@ def figure_worked_example(release, out_dir, log=print):
                     if reverse else None),
     }
     return _save(fig, out_dir, 'worked_example', payload)
+
+
+# --------------------------------------------------------------------------
+# Method schematic
+# --------------------------------------------------------------------------
+
+def figure_architecture(out_dir, log=print):
+    """How the two models are wired, which no plot in this paper shows.
+
+    The conditioning comparison is the paper's central result, and until now
+    a reader had to reconstruct from prose what "pooled descriptor" and
+    "per-atom cross-attention" actually mean. The difference is the whole
+    finding, so it is drawn.
+    """
+    from matplotlib.patches import FancyArrowPatch, FancyBboxPatch
+
+    fig, (top, bottom) = plt.subplots(2, 1, figsize=(10.0, 5.0),
+                                      gridspec_kw={'height_ratios': [1.3, 1]})
+    for ax in (top, bottom):
+        ax.set_xlim(0, 100)
+        ax.set_ylim(0, 100)
+        ax.axis('off')
+
+    ink, accent, muted = '#1b1f27', '#2f6f4f', '#8a93a6'
+    weak = '#b23b3b'
+
+    def box(ax, x, y, w, h, label, sub='', colour=ink, fill='#f4f6f9'):
+        ax.add_patch(FancyBboxPatch((x, y), w, h,
+                                    boxstyle='round,pad=1.2,rounding_size=2',
+                                    linewidth=1.1, edgecolor=colour,
+                                    facecolor=fill))
+        ax.text(x + w / 2, y + h / 2 + (2.6 if sub else 0), label,
+                ha='center', va='center', fontsize=8.6, color=ink)
+        if sub:
+            ax.text(x + w / 2, y + h / 2 - 4.6, sub, ha='center', va='center',
+                    fontsize=7.0, color=muted)
+
+    def arrow(ax, x1, y1, x2, y2, colour=ink, style='-|>'):
+        ax.add_patch(FancyArrowPatch((x1, y1), (x2, y2), arrowstyle=style,
+                                     mutation_scale=11, linewidth=1.1,
+                                     color=colour, shrinkA=1, shrinkB=1))
+
+    # ---- forward -----------------------------------------------------------
+    top.text(0, 95, 'a   Forward: ligand atoms + pocket geometry '
+                    '$\\rightarrow$ per-atom interactions',
+             fontsize=9.5, fontweight='bold', color=ink)
+
+    box(top, 2, 56, 20, 16, 'Ligand', 'heavy atoms, bonds')
+    box(top, 2, 24, 20, 16, 'Pocket', 'residues within 6.5 $\\AA$')
+    box(top, 28, 56, 20, 16, 'Atom features', '%d per atom' % 24)
+    box(top, 28, 24, 20, 16, 'Distances', '16 nearest, RBF')
+
+    box(top, 55, 40, 20, 32, 'Transformer\nencoder', '', accent, '#eef5f1')
+    box(top, 81, 48, 17, 16, 'Per-atom\nprobabilities', '12 types')
+
+    for y in (64, 32):
+        arrow(top, 22, y, 28, y)
+    arrow(top, 48, 64, 55, 60)
+    arrow(top, 48, 32, 55, 52, accent)
+    arrow(top, 75, 56, 81, 56)
+
+    top.text(65, 30, 'cross-attention, per atom', ha='center', fontsize=7.4,
+             color=accent)
+    top.text(65, 14,
+             'the control pools the pocket into one vector\n'
+             'added to every atom alike -- same parameters, '
+             'nearly no gain',
+             ha='center', fontsize=7.4, color=weak)
+
+    # ---- reverse -----------------------------------------------------------
+    bottom.text(0, 88, 'b   Reverse: pocket composition $\\rightarrow$ ranked '
+                       'fragments (no ligand, no pose)',
+                fontsize=9.5, fontweight='bold', color=ink)
+
+    box(bottom, 2, 38, 22, 28, 'Pocket', 'residue counts, size')
+    box(bottom, 31, 38, 20, 28, '21-dim descriptor', 'pose-free')
+    box(bottom, 58, 38, 18, 28, 'MLP', '')
+    box(bottom, 82, 38, 16, 28, 'Ranked fragments', '453 BRICS')
+
+    arrow(bottom, 24, 52, 31, 52)
+    arrow(bottom, 51, 52, 58, 52)
+    arrow(bottom, 76, 52, 82, 52)
+    bottom.text(50, 22,
+                'usable before a candidate molecule exists, which is where '
+                'the forward model cannot help:\nscoring an unplaced fragment '
+                'would require docking it first',
+                ha='center', fontsize=7.4, color=muted)
+
+    fig.subplots_adjust(hspace=0.05, left=0.01, right=0.99, top=0.97, bottom=0.02)
+    return _save(fig, out_dir, 'architecture',
+                 {'panels': ['forward: per-atom cross-attention over pocket '
+                             'neighbourhoods', 'reverse: pose-free pocket '
+                             'descriptor to BRICS fragment ranking']})
+
+
+def figure_graphical_abstract(release, out_dir, log=print):
+    """The journal's graphical abstract: exactly 920x300 px, white, under 150 KB.
+
+    Not a shrunken copy of a results figure. It has to say what the paper is
+    about to someone scrolling a table of contents, so it shows the two
+    directions as chemistry: a drug with its predicted binding atoms marked,
+    and a pocket with the fragments retrieved for it.
+    """
+    import io
+    import matplotlib.image as mpimg
+    from rdkit import Chem as _Chem
+
+    data = _predict_worked(release, log=log)
+    if not data or not data.get('forward'):
+        log('  graphical abstract skipped: no predictions available')
+        return None
+
+    # 920x300 at 100 dpi.
+    # 920x300 exactly. figsize*dpi can land a pixel short through floating
+    # point, so the canvas is set in pixels and checked after writing.
+    fig = plt.figure(figsize=(920 / 100.0, 300 / 100.0), dpi=100,
+                     facecolor='white')
+    grid = fig.add_gridspec(1, 3, width_ratios=[1.05, 0.12, 1.5],
+                            wspace=0.02, left=0.01, right=0.99,
+                            top=0.86, bottom=0.04)
+
+    entry = data['forward'][0]
+    pred = entry['prediction']
+    mol = _Chem.MolFromSmiles(pred['smiles'])
+    hi = [i for i in pred['pharmacophore_atoms'] if i < mol.GetNumAtoms()]
+    ax = fig.add_subplot(grid[0, 0])
+    ax.imshow(mpimg.imread(io.BytesIO(_mol_png(mol, hi, 640, 420)), format='png'))
+    ax.axis('off')
+    ax.set_title('drug + pocket $\\rightarrow$ binding atoms',
+                 fontsize=10, color='#1b1f27', pad=2)
+
+    mid = fig.add_subplot(grid[0, 1])
+    mid.axis('off')
+    mid.text(0.5, 0.5, '$\\rightleftharpoons$', ha='center', va='center',
+             fontsize=26, color='#2f6f4f', transform=mid.transAxes)
+
+    reverse = data.get('reverse')
+    right = grid[0, 2].subgridspec(1, 4, wspace=0.03)
+    frags = (reverse['result']['fragments'][:4] if reverse else [])
+    for i, frag in enumerate(frags):
+        fm = _Chem.MolFromSmiles(frag['smiles'])
+        if fm is None:
+            continue
+        a = fig.add_subplot(right[0, i])
+        a.imshow(mpimg.imread(io.BytesIO(_mol_png(fm, width=300, height=250)),
+                              format='png'))
+        a.axis('off')
+    if frags:
+        fig.text(0.70, 0.90, 'pocket alone $\\rightarrow$ ranked fragments',
+                 ha='center', fontsize=10, color='#1b1f27')
+
+    os.makedirs(out_dir, exist_ok=True)
+    path = os.path.join(out_dir, 'graphical_abstract.png')
+    # rc_context, because this module sets savefig.bbox='tight' globally and
+    # tight cropping silently resizes the canvas -- the first attempt came out
+    # 901x271 when the journal asks for exactly 920x300.
+    with plt.rc_context({'savefig.bbox': None, 'savefig.pad_inches': 0}):
+        fig.savefig(path, dpi=100, facecolor='white')
+    plt.close(fig)
+    # Verified, not assumed: the journal gives an exact pixel size, and a
+    # one-pixel miss is the kind of thing a submission system rejects.
+    from struct import unpack
+    with open(path, 'rb') as handle:
+        header = handle.read(24)
+    width, height = unpack('>II', header[16:24])
+    if (width, height) != (920, 300):
+        from PIL import Image
+        Image.open(path).resize((920, 300), Image.LANCZOS).save(path)
+        log('  graphical abstract resampled from %dx%d to 920x300'
+            % (width, height))
+    size_kb = os.path.getsize(path) / 1024
+    log('  graphical abstract: %s (%.0f KB, 920x300)' % (path, size_kb))
+    return path
+
+# The __main__ block must stay last. Appended figure functions ended up
+# below it once, so running this as a module executed run() before they
+# were defined and both new figures were skipped with a NameError that
+# the per-figure try/except swallowed as a warning.
+
+if __name__ == '__main__':
+    ap = argparse.ArgumentParser(description=__doc__)
+    ap.add_argument('--release', default='corpus/v1')
+    ap.add_argument('--out', default=None)
+    ap.add_argument('--paper', action='store_true',
+                    help='journal settings: vector PDF beside each PNG, '
+                         'embedded TrueType fonts, real point sizes')
+    args = ap.parse_args()
+    if args.paper:
+        PAPER_MODE = True
+        globals()['PAPER_MODE'] = True
+        use_paper_style()
+    run(args.release, args.out)
+
+
