@@ -414,6 +414,29 @@ class ManuscriptConsistencyTests(unittest.TestCase):
         self.assertIn('Fragment retrieval', P.KEYWORDS)
 
 
+    def test_the_bibliography_style_sits_where_bibtex_looks(self):
+        """sn-jnl.cls asks for the style by bare name, so it must be at the root.
+
+        Shipping sn-vancouver-num.bst only under bst/ -- the layout the
+        template itself uses -- meant BibTeX could not open it, wrote no .bbl,
+        and every citation in the compiled PDF rendered as [?] with nothing in
+        the document to say why.
+        """
+        import os
+        from pharmacophore import latex as L
+        package = 'paper-latex'
+        if not os.path.isdir(package):
+            self.skipTest('no generated package to check')
+        root = os.path.join(package, 'sn-vancouver-num.bst')
+        self.assertTrue(os.path.exists(root),
+                        'sn-vancouver-num.bst must be at the package root, '
+                        'not only in bst/')
+        with open(os.path.join(package, 'sn-article.tex')) as handle:
+            tex = handle.read()
+        self.assertIn('\\bibliography{sn-bibliography}', tex)
+        self.assertTrue(os.path.exists(os.path.join(package, 'sn-bibliography.bib')))
+
+
 class GeometricPocketTests(unittest.TestCase):
     """The 3D conditioning must be invariant, aligned, and a fair control."""
 

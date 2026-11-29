@@ -660,6 +660,16 @@ def build(release, out_dir, template_dir, log=print):
         if os.path.exists(src):
             shutil.copy2(src, os.path.join(out_dir, name))
             copied.append(name)
+    # The .bst files go at the TOP LEVEL as well as in bst/.
+    #
+    # sn-jnl.cls issues \bibliographystyle{sn-vancouver-num} unqualified, so
+    # BibTeX looks for sn-vancouver-num.bst in the compile directory. Shipping
+    # it only under bst/, the way the template's own folder is arranged, means
+    # BibTeX cannot open the style file, writes no .bbl, and every citation
+    # renders as [?] with no error visible in the PDF. That is exactly what
+    # happened on the first Overleaf upload.
+    #
+    # bst/ is kept as well so the package still mirrors the template's layout.
     bst_dir = os.path.join(out_dir, 'bst')
     os.makedirs(bst_dir, exist_ok=True)
     for name in BST_FILES:
@@ -667,6 +677,8 @@ def build(release, out_dir, template_dir, log=print):
         if os.path.exists(src):
             shutil.copy2(src, os.path.join(bst_dir, name))
             copied.append('bst/' + name)
+            shutil.copy2(src, os.path.join(out_dir, name))
+            copied.append(name)
 
     fig_out = os.path.join(out_dir, 'figures')
     os.makedirs(fig_out, exist_ok=True)
