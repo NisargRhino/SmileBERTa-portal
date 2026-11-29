@@ -84,10 +84,13 @@ def train_and_save(release, regime='unseen_protein', out=None, epochs=60,
         log('no training data')
         return None
 
-    # Returns three values, not two: the raw counts come back as well.
+    # Both helpers return more than one value, and _matrix already builds the
+    # feature matrix from pocket_profile itself -- computing x separately here
+    # was redundant as well as wrong. Using the evaluation module's own helpers
+    # unchanged is the point: the served model must be fitted on exactly the
+    # features that were measured.
     vocabulary, per_record, _counts = R.build_vocabulary(train_records, log=log)
-    x = np.array([R.pocket_profile(r) for r in train_records], dtype=np.float32)
-    y = R._matrix(train_records, per_record, vocabulary)
+    x, y = R._matrix(train_records, per_record, vocabulary)
     log('%d pocket features, %d fragments in vocabulary'
         % (x.shape[1], len(vocabulary)))
 

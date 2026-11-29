@@ -17,7 +17,36 @@ SCRATCH=/private/tmp/claude-501/-Users-nisargshah-Documents-cs-SmileBERTa-portal
 RELEASE="${RELEASE:-corpus/v1}"
 STALL_MINUTES="${STALL_MINUTES:-18}"
 POLL="${POLL:-60}"
-LOGS="$SCRATCH/finish.log $SCRATCH/followon.log"
+LOGS="${LOGS:-$SCRATCH/finish2.log}"
+
+# Byte offset of each log at startup, so only output written from now on is
+# examined. Without this the watchdog greps the whole file, matches a failure
+# from an earlier attempt that has since been fixed, and exits immediately --
+# which it did, reporting a 21:33 failure at 21:35 while the run was healthy.
+# A watchdog that re-reports history is worse than none: it trains you to
+# ignore it.
+# Indexed arrays, not associative: macOS ships bash 3.2, where `declare -A` is
+# a runtime error. `bash -n` does not catch it, so the first version of this
+# would have died the moment it ran.
+LOG_FILES=()
+LOG_START=()
+for f in $LOGS; do
+  LOG_FILES+=("$f")
+  if [ -f "$f" ]; then
+    LOG_START+=("$(wc -c < "$f" | tr -d ' ')")
+  else
+    LOG_START+=(0)
+  fi
+done
+
+new_output() {
+  local i=0
+  while [ "$i" -lt "${#LOG_FILES[@]}" ]; do
+    local f="${LOG_FILES[$i]}"
+    [ -f "$f" ] && tail -c "+$(( ${LOG_START[$i]} + 1 ))" "$f" 2>/dev/null
+    i=$(( i + 1 ))
+  done
+}
 
 newest_log_age_minutes() {
   local newest=0 now; now=$(date +%s)
@@ -39,16 +68,16 @@ busy_cpu() {
   [ "${total:-0}" -gt 5 ]
 }
 
-runner_alive() { pgrep -f 'priority_run\.sh|follow_on\.sh|finish_run\.sh' > /dev/null; }
+runner_alive() { pgrep -f 'priority_run\.sh|follow_on\.sh|finish_run\.sh|finish2\.sh' > /dev/null; }
 
 say() { echo "[$(date '+%H:%M:%S')] $*"; }
 
 stalled_for=0
 while :; do
   # ---- a stage said it failed -------------------------------------------------
-  if grep -hqE 'FAILED \(exit|STOPPING:' $LOGS 2>/dev/null; then
+  if new_output | grep -qE 'FAILED \(exit|STOPPING:' 2>/dev/null; then
     say "FAILED"
-    grep -hE 'FAILED \(exit|STOPPING:' $LOGS 2>/dev/null | tail -3
+    new_output | grep -E 'FAILED \(exit|STOPPING:' | tail -3
     exit 2
   fi
 
