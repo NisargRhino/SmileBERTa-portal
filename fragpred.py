@@ -8,7 +8,6 @@ corrector service, falling back to the closest valid reference fragment.
 from rapidfuzz.distance import Levenshtein
 import pandas as pd
 import requests
-import torch
 from rdkit import Chem
 from rdkit.Chem import AllChem, DataStructs, Descriptors
 from requests.exceptions import RequestException
@@ -91,6 +90,10 @@ def correct_smiles_remote(predicted_smiles):
 
 def predict_fragment_detailed(smiles, protein=None, max_length=128):
     """Return the fragment plus provenance (raw model output, whether it was corrected)."""
+    # Imported here, not at module scope: torch costs ~155 MB resident and
+    # this process may never run a model. See models.get_model, which is the
+    # only path that actually needs it.
+    import torch
     with model_lock():
         model, tokenizer = load_fragment_model()
         inputs = tokenizer(smiles, max_length=max_length, padding='max_length', truncation=True, return_tensors='pt')

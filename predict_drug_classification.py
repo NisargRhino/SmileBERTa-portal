@@ -5,7 +5,6 @@ decoder is free-form, its output is snapped onto the closest of the known class
 labels (drugclassoptions_final1.csv) by Levenshtein edit distance.
 """
 import pandas as pd
-import torch
 from rapidfuzz.distance.Levenshtein import distance as levenshtein_distance
 from models import get_model, model_lock
 
@@ -37,6 +36,10 @@ def find_most_similar_option(predicted, options):
 
 
 def classify_detailed(smiles, model=None, tokenizer=None, max_length=128):
+    # Imported here, not at module scope: torch costs ~155 MB resident and
+    # this process may never run a model. See models.get_model, which is the
+    # only path that actually needs it.
+    import torch
     with model_lock():
         if model is None or tokenizer is None:
             model, tokenizer = load_classification_model()

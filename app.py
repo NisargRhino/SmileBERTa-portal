@@ -26,11 +26,10 @@ from combine_frag import combine_fragments
 from fragpred import calculate_properties, cleanup_molecule_rdkit, load_fragment_model, predict_fragment_detailed
 from predict_drug_classification import classify_detailed, drug_class_options, load_classification_model
 
-try:
-    import torch
-    torch.set_num_threads(max(1, min(os.cpu_count() or 1, 2)))
-except Exception:
-    pass
+# torch is deliberately NOT imported here. It costs ~155 MB resident, and this
+# process may serve many requests -- /analyze, /depict, ADMET, docking -- that
+# never run a model. The thread limit it used to set is now set in
+# models.get_model, on the first load that actually needs torch.
 
 app = Flask(__name__)
 app.config['MAX_CONTENT_LENGTH'] = 25 * 1024 * 1024
