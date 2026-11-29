@@ -1006,6 +1006,112 @@ def pharmacophore_route():
     return jsonify(out)
 
 
+@app.route('/pharmacophore/accuracy')
+def pharmacophore_accuracy_route():
+    """Per-molecule accuracy, scored one ligand at a time.
+
+    Separate from `/status` because it answers a different question. The macro
+    AUC there pools every atom of every test molecule into one array, which
+    rewards getting the easy atoms of easy molecules right. This reports, for
+    each held-out ligand, whether the right atoms came back — which is what
+    somebody typing in a drug actually wants to know.
+    """
+    path = os.path.join('corpus', 'v1', 'results', 'pharmacophore_accuracy.json')
+    if not os.path.exists(path):
+        return jsonify({'available': False,
+                        'reason': 'not measured on this host'})
+    try:
+        with open(path) as handle:
+            measured = json.load(handle) or {}
+    except Exception as e:
+        return jsonify({'available': False, 'reason': str(e)[:160]})
+    return jsonify({
+        'available': True,
+        'regimes': measured,
+        # Sent with the numbers, not left to the page, because an accuracy
+        # figure for this task is meaningless without it: about 30% of ligand
+        # atoms interact, so predicting "none" everywhere scores ~70%.
+        'caveat': ('predict_nothing_accuracy is the score a model gets by '
+                   'predicting no interaction for every atom; read '
+                   'mean_per_atom_accuracy against it, not against zero. '
+                   'mean_topk_rate floors at the base rate (~0.3), not at 0.'),
+    })
+
+
+@app.route('/pharmacophore/fragments', methods=['POST'])
+def pharmacophore_fragments_route():
+    """The reverse direction: a binding pocket in, ranked fragments out.
+
+    Takes `pdb_id`, derives the pocket from that entry's co-crystallised
+    ligand, and ranks a fixed BRICS fragment vocabulary for it. This retrieves
+    known chemistry for a site; it does not generate molecules, and the payload
+    says so rather than leaving a caller to assume otherwise.
+    """
+    try:
+        from pharmacophore import reverse_serve as RS
+    except Exception as e:
+        return err(f'reverse model not installed: {e}', 503)
+    if not RS.available():
+        return err('No trained reverse model on this host', 503)
+
+    data = body()
+    residues = data.get('pocket_residues')
+    pdb_id = (data.get('pdb_id') or '').strip().upper()
+    context = {}
+
+    if not residues:
+        if not pdb_id:
+            return err('pdb_id or pocket_residues is required')
+        if not (len(pdb_id) == 4 and pdb_id.isalnum()):
+            return err('pdb_id must be a 4-character PDB code')
+        try:
+            from pharmacophore import complexes as C
+            found = [r for r in C.select(pdb_id) if not r.get('rejected')]
+            if not found:
+                return err(f'No usable ligand found in {pdb_id}', 404)
+            chosen = found[0]
+            comp = (data.get('comp_id') or '').strip().upper()
+            if comp:
+                chosen = next((r for r in found if r['comp_id'] == comp), None)
+                if chosen is None:
+                    names = ', '.join(sorted({r['comp_id'] for r in found})[:8])
+                    return err(f'{pdb_id} has no ligand {comp}. '
+                               f'Present: {names}', 404)
+            residues = list(chosen.get('pocket_residues') or [])
+            # Named explicitly: the pocket came from a bound ligand, so this is
+            # not an apo-structure result even though the model needs no pose.
+            context = {'pdb_id': pdb_id, 'comp_id': chosen['comp_id'],
+                       'pocket_defined_by': chosen['comp_id']}
+        except Exception as e:
+            return err(f'Could not read a pocket from {pdb_id}: {e}', 502)
+    else:
+        if not isinstance(residues, list) or len(residues) > 400:
+            return err('pocket_residues must be a list of at most 400 entries')
+        residues = [str(r)[:32] for r in residues]
+        context = {'pocket_defined_by': 'supplied by caller'}
+
+    if not residues:
+        return err('that entry has no pocket residues to describe', 422)
+
+    try:
+        out = RS.predict(residues, top=int(data.get('top', 15)))
+    except ValueError as e:
+        return err(str(e))
+    except Exception as e:
+        return err(f'Retrieval failed: {e}', 500)
+    out.update(context)
+
+    if data.get('svg', True):
+        for entry in out['fragments'][:int(data.get('depict', 6))]:
+            try:
+                entry['svg'] = depict_svg(Chem.MolFromSmiles(entry['smiles']),
+                                          width=150, height=120,
+                                          dark=bool(data.get('dark')))
+            except Exception:
+                entry['svg'] = None
+    return jsonify(out)
+
+
 @app.route('/admet', methods=['POST'])
 def admet_route():
     """Full ADMET profile for one molecule."""

@@ -165,18 +165,28 @@ def nearest_pocket(x_train, y_train, x_test, k=25):
     return scores
 
 
+def build_net(n_features, n_fragments, hidden=256):
+    """The retrieval network, in one place.
+
+    Exposed so the served model is built by the same code that was measured.
+    A second definition for serving is how a deployed model quietly stops
+    being the one the paper reports.
+    """
+    import torch.nn as nn
+    return nn.Sequential(
+        nn.Linear(n_features, hidden), nn.GELU(), nn.LayerNorm(hidden),
+        nn.Dropout(0.1),
+        nn.Linear(hidden, hidden), nn.GELU(), nn.LayerNorm(hidden),
+        nn.Linear(hidden, n_fragments))
+
+
 def learned(x_train, y_train, x_test, epochs=60, hidden=256, log=print):
     """A small MLP from pocket composition to fragment probabilities."""
     import torch
-    import torch.nn as nn
 
     torch.manual_seed(SEED)
     dev = torch.device('cpu')          # tiny model; MPS transfer costs more
-    net = nn.Sequential(
-        nn.Linear(x_train.shape[1], hidden), nn.GELU(), nn.LayerNorm(hidden),
-        nn.Dropout(0.1),
-        nn.Linear(hidden, hidden), nn.GELU(), nn.LayerNorm(hidden),
-        nn.Linear(hidden, y_train.shape[1])).to(dev)
+    net = build_net(x_train.shape[1], y_train.shape[1], hidden).to(dev)
     optimiser = torch.optim.AdamW(net.parameters(), lr=2e-3, weight_decay=0.01)
     xt = torch.from_numpy(x_train).to(dev)
     yt = torch.from_numpy(y_train).to(dev)

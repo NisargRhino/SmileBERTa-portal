@@ -17,9 +17,10 @@ cd "$(dirname "$0")/.."
 PY="${PY:-/private/tmp/claude-501/-Users-nisargshah-Documents-cs-SmileBERTa-portal/d5665c0f-0ea0-405a-b676-e25fb81ddc4d/scratchpad/tenv/bin/python}"
 RELEASE="${RELEASE:-corpus/v1}"
 EPOCHS="${EPOCHS:-30}"
-# 10 of 11 cores to the single training process, one left for everything else.
-export OMP_NUM_THREADS="${OMP_NUM_THREADS:-10}"
-export MKL_NUM_THREADS="$OMP_NUM_THREADS"
+# Thread count deliberately left at torch's default. Forcing
+# OMP_NUM_THREADS=10 doubled the epoch time -- 74s to 172s -- because the model
+# trains on MPS and the GPU path does not want ten CPU threads competing for
+# eleven cores. Measured, not assumed; the "speedup" was a slowdown.
 say() { echo "=== [$(date '+%H:%M:%S')] $*"; }
 
 run() {

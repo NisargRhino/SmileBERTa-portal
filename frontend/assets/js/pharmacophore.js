@@ -48,7 +48,153 @@
   }
 
   let status = null;
-  checkStatus().then((s) => { status = s; });
+  checkStatus().then((s) => { status = s; if (s) { loadAccuracy(); checkReverse(); } });
+
+  // ── Accuracy, shown before anything is typed ──────────────────────────────
+  // Every figure is paired with what predicting nothing would score. About 30%
+  // of ligand atoms interact, so silence scores ~70% per-atom accuracy; a
+  // number shown on its own would read as a result when it is not one.
+  async function loadAccuracy() {
+    let a;
+    try { a = await api('/pharmacophore/accuracy', null, 'GET'); } catch (e) { return; }
+    if (!a || !a.available) return;
+    const regime = a.regimes.unseen_protein || Object.values(a.regimes)[0];
+    if (!regime) return;
+
+    const pct = (v) => (v == null ? '—' : `${(v * 100).toFixed(1)}%`);
+    const cards = [
+      { n: pct(regime.mean_topk_rate),
+        l: 'of the truly interacting atoms found, taking as many atoms as that ligand really has',
+        vs: `chance ≈ ${pct(0.3)} — this metric cannot go below the base rate`,
+        weak: regime.mean_topk_rate != null && regime.mean_topk_rate < 0.45 },
+      { n: pct(regime.at_least_half_right),
+        l: 'of ligands where at least half the interacting atoms were found',
+        vs: 'per molecule, not per atom' },
+      { n: pct(regime.mean_jaccard),
+        l: 'mean overlap between the predicted atom set and the true one',
+        vs: 'partial credit; 1.0 would be exact' },
+      { n: pct(regime.exact_match_rate),
+        l: 'of ligands where the predicted atom set was exactly right',
+        vs: 'strictest reading: one atom wrong fails it',
+        weak: true },
+      { n: pct(regime.mean_per_atom_accuracy),
+        l: 'per-atom accuracy',
+        vs: `predicting nothing scores ${pct(regime.predict_nothing_accuracy)}` },
+    ];
+    $('#accuracy-scores').innerHTML = cards.map((c) => `
+      <div class="score${c.weak ? ' weak' : ''}">
+        <span class="n">${esc(c.n)}</span>
+        <span class="l">${esc(c.l)}</span>
+        <span class="vs">${esc(c.vs)}</span>
+      </div>`).join('');
+    $('#accuracy-regime').textContent =
+      `${Number(regime.molecules_with_interactions || 0).toLocaleString()} held-out ligands · unseen proteins`;
+    $('#accuracy-caveat').textContent = a.caveat || '';
+    $('#accuracy-panel').hidden = false;
+  }
+
+  // ── Tabs ──────────────────────────────────────────────────────────────────
+  function tab(which) {
+    const fwd = which === 'forward';
+    $('#tab-forward').setAttribute('aria-selected', String(fwd));
+    $('#tab-reverse').setAttribute('aria-selected', String(!fwd));
+    $('#panel-forward').hidden = !fwd;
+    $('#panel-reverse').hidden = fwd;
+  }
+  $('#tab-forward').addEventListener('click', () => tab('forward'));
+  $('#tab-reverse').addEventListener('click', () => tab('reverse'));
+
+  // ── Reverse: pocket → fragments ───────────────────────────────────────────
+  const REV_EXAMPLES = [
+    ['Trypsin (3PTB)', '3PTB'],
+    ['Acetylcholinesterase (4EY7)', '4EY7'],
+    ['HIV-1 protease (1HSG)', '1HSG'],
+  ];
+  let reverseResult = null;
+
+  async function checkReverse() {
+    // Probed with a real request: the reverse model is a separate checkpoint
+    // and may be absent while the forward one is present.
+    try {
+      await api('/pharmacophore/fragments', { pdb_id: '', probe: true });
+    } catch (e) {
+      const msg = String(e.message || '');
+      if (/no trained reverse model|not installed/i.test(msg)) {
+        $('#reverse-unavailable').hidden = false;
+        $('#reverse-unavailable-msg').innerHTML =
+          `<b>The pocket → fragment model is not loaded on this server.</b>
+           <div style="margin-top:7px">${esc(msg)}</div>`;
+        return;
+      }
+      // Any other error (a missing pdb_id, which is what we sent) means the
+      // route is live.
+    }
+    $('#reverse-tool').hidden = false;
+    $('#rev-examples').innerHTML = REV_EXAMPLES
+      .map(([n], i) => `<button class="chip" data-i="${i}">${esc(n)}</button>`).join('');
+    $$('#rev-examples .chip').forEach((b) => b.addEventListener('click', () => {
+      $('#rev-pdb').value = REV_EXAMPLES[+b.dataset.i][1];
+      runReverse();
+    }));
+  }
+
+  async function runReverse() {
+    const pdb = $('#rev-pdb').value.trim();
+    if (!pdb) { toast('Enter a PDB entry'); return; }
+    const btn = $('#rev-run');
+    btn.disabled = true; btn.textContent = 'Ranking…';
+    try {
+      reverseResult = await api('/pharmacophore/fragments', { pdb_id: pdb, top: 15 });
+      renderReverse();
+      $('#rev-out').hidden = false;
+    } catch (e) {
+      toast(e.message || 'Retrieval failed');
+    } finally {
+      btn.disabled = false; btn.textContent = 'Rank fragments';
+    }
+  }
+
+  function renderReverse() {
+    const r = reverseResult;
+    const m = r.model || {};
+
+    $('#rev-claim').innerHTML =
+      `<b>Retrieval, not design</b>${esc(r.interpretation || '')}`;
+
+    $('#rev-summary').innerHTML = [
+      ['Pocket residues', r.n_pocket_residues],
+      ['Pocket delimited by', r.pocket_defined_by || '—'],
+      ['Fragment vocabulary', r.vocabulary_size],
+    ].map(([k, v]) => `<div class="kv-row"><span>${esc(k)}</span><b>${esc(String(v))}</b></div>`).join('');
+
+    const bits = [];
+    if (m.trained_on_complexes) bits.push(`Fitted on ${Number(m.trained_on_complexes).toLocaleString()} crystal complexes.`);
+    if (m.recall_at_10 != null && m.prior_recall_at_10 != null) {
+      bits.push(`On held-out proteins, <code>${esc(String(m.recall_at_10))}</code> of a site's true fragments appear in the top 10. Ranking fragments by how common they are — ignoring the pocket entirely — scores <code>${esc(String(m.prior_recall_at_10))}</code>, so the pocket is worth about <code>${esc(String(m.beats_prior_by))}</code>.`);
+    }
+    bits.push(`That margin is the honest measure here. Benzene is in a great many pockets, so a model can look strong while using nothing about the protein.`);
+    bits.push(`On sites whose protein <em>and</em> chemistry are both new, the pocket adds nothing measurable — this generalises to new members of familiar families, not to novel ones.`);
+    $('#rev-provenance').innerHTML = bits.map((b) => `<div style="margin-bottom:7px">${b}</div>`).join('');
+
+    $('#rev-count').textContent = `top ${r.fragments.length} of ${r.vocabulary_size}`;
+    $('#rev-frags').innerHTML = r.fragments.map((f) => {
+      const drivers = (f.driven_by || []).map((d) =>
+        `<span class="driver ${d.effect > 0 ? 'up' : 'down'}">${esc(d.residue)} ${d.effect > 0 ? '+' : ''}${d.effect.toFixed(3)}</span>`).join('');
+      return `<div class="frag">
+        <div class="frag-svg">${f.svg || ''}</div>
+        <div class="frag-main">
+          <div class="row" style="justify-content:space-between;gap:10px;align-items:baseline">
+            <span class="frag-smi">${esc(f.smiles)}</span>
+            <span class="frag-score">${f.score.toFixed(3)}</span>
+          </div>
+          <div class="bar" style="margin-top:6px"><i style="width:${Math.round(f.score * 100)}%"></i></div>
+          ${drivers ? `<div class="drivers">${drivers}</div>` : ''}
+        </div>
+      </div>`;
+    }).join('');
+  }
+  $('#rev-run').addEventListener('click', runReverse);
+  $('#rev-pdb').addEventListener('keydown', (e) => { if (e.key === 'Enter') runReverse(); });
 
   // ── Predict ───────────────────────────────────────────────────────────────
   async function run() {
