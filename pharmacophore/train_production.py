@@ -14,6 +14,7 @@ measurements say is not there.
 import argparse
 import json
 import os
+import time
 
 from pharmacophore import dataset as D
 from pharmacophore import model as Model
@@ -28,6 +29,28 @@ def run(release, regime='unseen_protein', epochs=30, out=None, force=False,
     if os.path.exists(results_path):
         with open(results_path) as handle:
             evaluation = (json.load(handle) or {}).get(regime) or {}
+
+    # The ablation gate below is only as good as the file it reads, and reading
+    # a stale one is not hypothetical: the geometric stage once died partway
+    # through (iCloud evicted a record shard mid-run), left the previous run's
+    # results in place, and this gate passed on numbers a bug had already
+    # invalidated. The checkpoint went on to advertise a pocket gain of 0.1105
+    # that no current measurement supported. So compare against the splits the
+    # evaluation must have been computed from: results older than the splits
+    # cannot describe this corpus.
+    splits_path = os.path.join(release, 'splits', '%s.csv' % regime)
+    if evaluation and os.path.exists(splits_path):
+        results_age = os.path.getmtime(results_path)
+        if results_age < os.path.getmtime(splits_path):
+            log('refusing: %s is older than the splits it should have been '
+                'computed from (%s vs %s). The evaluation did not finish on '
+                'this corpus, so its verdict describes a different run.'
+                % (results_path,
+                   time.strftime('%d %H:%M', time.localtime(results_age)),
+                   time.strftime('%d %H:%M',
+                                 time.localtime(os.path.getmtime(splits_path)))))
+            if not force:
+                return None
     ablation = (evaluation.get('_ablation') or {})
     verdict = ablation.get('verdict')
 
