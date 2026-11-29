@@ -84,7 +84,8 @@ def train_and_save(release, regime='unseen_protein', out=None, epochs=60,
         log('no training data')
         return None
 
-    vocabulary, per_record = R.build_vocabulary(train_records, log=log)
+    # Returns three values, not two: the raw counts come back as well.
+    vocabulary, per_record, _counts = R.build_vocabulary(train_records, log=log)
     x = np.array([R.pocket_profile(r) for r in train_records], dtype=np.float32)
     y = R._matrix(train_records, per_record, vocabulary)
     log('%d pocket features, %d fragments in vocabulary'
