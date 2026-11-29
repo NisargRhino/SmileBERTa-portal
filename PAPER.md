@@ -195,55 +195,63 @@ We also recommend reporting a geometric rule baseline whenever a model is given 
 
 #### Fig. 1.
 
-![Fig. 1](corpus/v1/figures/corpus_overview.png)
+![Fig. 1](corpus/v1/figures/worked_example.png)
+
+Both directions on known complexes. Top: per-atom predictions for benzamidine in trypsin (3PTB) and donepezil in acetylcholinesterase (4EY7), with the atoms scored above threshold highlighted. The amidine nitrogens of benzamidine are recovered as the cationic hydrogen-bond donors that form the salt bridge to Asp189, and the aromatic systems of donepezil as the stacking and hydrophobic contacts. Bottom: the six highest-ranked fragments retrieved for the same trypsin pocket from residue composition alone, with no ligand and no pose supplied; benzamidine itself ranks first and guanidine sixth, both cationic motifs that the S1 specificity pocket selects for. These are outputs, not curated examples: a macro-average cannot show whether the atoms chosen are the ones a chemist would point at, and on a geometrically defined label set a model can score well while highlighting something unconvincing.
+
+*Files: `worked_example.png`, `worked_example.pdf`; plotted values in `worked_example.json`.*
+
+#### Fig. 2.
+
+![Fig. 2](corpus/v1/figures/corpus_overview.png)
 
 Composition of the corpus. Interaction types by number of labelled ligand atoms (log scale); distribution of ligand size; crystallographic resolution; and the fate of candidate entries by rejection reason. Rejections are shown because a corpus whose exclusions are invisible cannot be audited.
 
 *Files: `corpus_overview.png`, `corpus_overview.pdf`; plotted values in `corpus_overview.json`.*
 
-#### Fig. 2.
+#### Fig. 3.
 
-![Fig. 2](corpus/v1/figures/protein_coverage.png)
+![Fig. 3](corpus/v1/figures/protein_coverage.png)
 
 Concentration of the corpus across proteins. Complexes per protein on log–log axes, and the cumulative share of complexes held by the most-studied proteins. The Protein Data Bank is heavily skewed towards a small number of well-studied targets and any corpus drawn from it inherits that skew.
 
 *Files: `protein_coverage.png`, `protein_coverage.pdf`; plotted values in `protein_coverage.json`.*
 
-#### Fig. 3.
+#### Fig. 4.
 
-![Fig. 3](corpus/v1/figures/ligand_promiscuity.png)
+![Fig. 4](corpus/v1/figures/ligand_promiscuity.png)
 
 The same molecule is labelled differently in different pockets. Jaccard overlap of per-atom interaction labels for one ligand bound to two different proteins, over all such pairs in the corpus, and the proportion of pairs that are labelled identically, partially or not at all. A ligand-only model must return one answer for every pair, so this distribution is an upper bound on what such a model can achieve.
 
 *Files: `ligand_promiscuity.png`, `ligand_promiscuity.pdf`; plotted values in `ligand_promiscuity.json`.*
 
-#### Fig. 4.
+#### Fig. 5.
 
-![Fig. 4](corpus/v1/figures/conditioning_comparison.png)
+![Fig. 5](corpus/v1/figures/conditioning_comparison.png)
 
 How the pocket is delivered decides whether it is used. Macro AUC lost when the pocket is removed, for three conditioning mechanisms on identical splits. Each bar is measured against that model's own no-pocket control; for both networks the control is the same architecture with the pocket masked, so parameter count, depth and schedule are held fixed. The dashed line is the 0.02 margin fixed before the numbers were seen. Axes are shared across panels.
 
 *Files: `conditioning_comparison.png`, `conditioning_comparison.pdf`; plotted values in `conditioning_comparison.json`.*
 
-#### Fig. 5.
+#### Fig. 6.
 
-![Fig. 5](corpus/v1/figures/subset_ablation.png)
+![Fig. 6](corpus/v1/figures/subset_ablation.png)
 
 Corpus-wide against promiscuous-ligand ablation. The corpus-wide figure is diluted because most ligands appear in a single complex, where memorising the molecule is already correct and the pocket cannot change the answer. Restricting to ligands observed bound to more than one protein isolates the complexes where the pocket is in contention.
 
 *Files: `subset_ablation.png`, `subset_ablation.pdf`; plotted values in `subset_ablation.json`.*
 
-#### Fig. 6.
+#### Fig. 7.
 
-![Fig. 6](corpus/v1/figures/training_curves.png)
+![Fig. 7](corpus/v1/figures/training_curves.png)
 
 Validation curves for the pocket and no-pocket arms. Model selection used validation macro AUC only; each test set was evaluated once, at the end.
 
 *Files: `training_curves.png`, `training_curves.pdf`; plotted values in `training_curves.json`.*
 
-#### Fig. 7.
+#### Fig. 8.
 
-![Fig. 7](corpus/v1/figures/per_type_auc_unseen_protein.png)
+![Fig. 8](corpus/v1/figures/per_type_auc_unseen_protein.png)
 
 Per-interaction-type performance on held-out proteins. AUC per interaction type with and without the pocket, over the support available for each type. Support is plotted on the same axes because an AUC computed on tens of atoms and one computed on tens of thousands are different claims.
 

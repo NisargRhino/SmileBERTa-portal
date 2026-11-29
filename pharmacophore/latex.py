@@ -26,6 +26,12 @@ from pharmacophore.references import Bibliography
 # package whose name says it is this paper when it is a demo -- the obvious
 # thing for a reader, or a co-author, to open first. The class file is
 # required; the manual is kept because it documents the class's own commands.
+# The exact author-block markers this generator writes. Anything else that
+# looks like a bracket -- a short title, a citation range -- is ordinary LaTeX.
+PLACEHOLDER_TOKENS = {'[First]', '[Last]', '[email]', '[Department]',
+                      '[Institution]', '[City]', '[Country]', '[title]'}
+PLACEHOLDER_KEYWORDS = ('REQUIRED', 'TO CONFIRM', 'TO BE MINTED', 'TO BE ADDED')
+
 REPOSITORY_URL = 'https://github.com/NisargRhino/SmileBERTa-portal'
 FORWARD_MODEL_REPO = 'NisargRhino/pharmacophore-geometric'
 REVERSE_MODEL_REPO = 'NisargRhino/pharmacophore-pocket2fragments'
@@ -602,7 +608,20 @@ def build(release, out_dir, template_dir, log=print):
     w('')
     w('\\bmhead{Competing interests}')
     w('')
-    w('[COMPETING INTERESTS STATEMENT REQUIRED]')
+    # Drafted, not asserted. The models are served by a web platform the
+    # authors operate commercially, and BMC requires financial competing
+    # interests to be declared -- including an interest in an organisation
+    # that stands to gain from publication. Failing to declare one is a
+    # research-integrity matter, not a formatting one. The specifics of the
+    # arrangement are the authors' to state, so the bracket stays.
+    w('The authors develop and operate SmileBERTa, a web platform that '
+      'provides access to the models described here. [AUTHORS TO CONFIRM: '
+      'state whether the platform is operated commercially, and declare any '
+      'financial interest -- for example employment, equity, consultancy or '
+      'paid subscriptions -- or replace with "The authors declare no '
+      'competing interests." if none apply.] The corpus, source code and '
+      'trained model weights are released under the MIT licence and are '
+      'usable independently of that platform.')
     w('')
     w('\\bmhead{Ethics approval and consent to participate}')
     w('')
@@ -631,6 +650,17 @@ def build(release, out_dir, template_dir, log=print):
     w('\\bmhead{Materials availability}')
     w('')
     w('Not applicable.')
+    w('')
+    # A hosted implementation is worth stating -- it is how most readers will
+    # try the method -- but it is stated as a fact, not advertised, and only
+    # after the licence makes clear the work does not depend on it.
+    w('\\bmhead{Software availability}')
+    w('')
+    w('An interactive implementation of both directions is available at '
+      '\\url{https://smileberta-web.onrender.com/pharmacophore}, which calls '
+      'the same released weights. Reproducing or extending the work requires '
+      'only the repository and the Hub models above; no account or '
+      'subscription is needed for any result reported in this paper.')
     w('')
     w('\\bmhead{Code availability}')
     w('')
@@ -694,8 +724,15 @@ def build(release, out_dir, template_dir, log=print):
     # filled in, which is the same failure as a stale results file: a report
     # that cannot go wrong because it never looks.
     import re as _re
-    found = sorted(set(_re.findall(r'\[[A-Za-z][A-Za-z ]*[A-Za-z]\]', '\n'.join(L))))
-    found = [f for f in found if f != '[LIKE THIS]']
+    # Matched against the markers this generator actually emits, rather than
+    # "any bracket". Two earlier attempts at a generic pattern each failed in
+    # a different direction: one silently skipped [AUTHORS TO CONFIRM: ...],
+    # the other reported \title[short title]{...} -- ordinary LaTeX -- as
+    # something needing a human while still missing [email].
+    found = sorted({m for m in _re.findall(r'\[[^\[\]]{2,400}\]', '\n'.join(L))
+                    if m in PLACEHOLDER_TOKENS
+                    or any(k in m for k in PLACEHOLDER_KEYWORDS)})
+    found = [f[:58] + '...]' if len(f) > 62 else f for f in found]
     log('wrote %s' % tex_path)
     log('  %d template files, %d figures, %d references'
         % (len(copied), figures_copied, len(bib.order)))

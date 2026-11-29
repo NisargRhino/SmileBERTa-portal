@@ -42,6 +42,21 @@ REGIME_NAMES = {'unseen_ligand': 'unseen ligand',
                 'both_unseen': 'both unseen'}
 
 FIGURES = [
+    ('worked_example',
+     'Both directions on known complexes.',
+     'Top: per-atom predictions for benzamidine in trypsin (3PTB) and '
+     'donepezil in acetylcholinesterase (4EY7), with the atoms scored above '
+     'threshold highlighted. The amidine nitrogens of benzamidine are '
+     'recovered as the cationic hydrogen-bond donors that form the salt '
+     'bridge to Asp189, and the aromatic systems of donepezil as the stacking '
+     'and hydrophobic contacts. Bottom: the six highest-ranked fragments '
+     'retrieved for the same trypsin pocket from residue composition alone, '
+     'with no ligand and no pose supplied; benzamidine itself ranks first and '
+     'guanidine sixth, both cationic motifs that the S1 specificity pocket '
+     'selects for. These are outputs, not curated examples: a macro-average '
+     'cannot show whether the atoms chosen are the ones a chemist would point '
+     'at, and on a geometrically defined label set a model can score well '
+     'while highlighting something unconvincing.'),
     ('corpus_overview',
      'Composition of the corpus.',
      'Interaction types by number of labelled ligand atoms (log scale); '

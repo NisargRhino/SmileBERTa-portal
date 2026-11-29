@@ -845,6 +845,16 @@ def run(release, out_dir=None, log=print):
         figures.append(figure_conditioning_comparison(baselines, model, geometric, out_dir))
     if model:
         figures.append(figure_training_curves(model, out_dir))
+
+    # Last, and allowed to fail: it needs the trained checkpoints and the
+    # network, which a figures-only rerun on another machine will not have.
+    # One unavailable figure must not cost the other eight.
+    try:
+        worked = figure_worked_example(release, out_dir, log=log)
+        if worked:
+            figures.append(worked)
+    except Exception as exc:
+        log('  worked example figure failed: %s: %s' % (type(exc).__name__, exc))
         for regime in ('unseen_ligand', 'unseen_protein', 'both_unseen'):
             figures.append(figure_per_type(model, out_dir, regime))
     figures = [f for f in figures if f]
@@ -869,3 +879,167 @@ if __name__ == '__main__':
         globals()['PAPER_MODE'] = True
         use_paper_style()
     run(args.release, args.out)
+
+
+# --------------------------------------------------------------------------
+# Worked example: what the two models actually produce
+# --------------------------------------------------------------------------
+
+WORKED_EXAMPLES = [
+    ('3PTB', 'Benzamidine · trypsin'),
+    ('4EY7', 'Donepezil · acetylcholinesterase'),
+]
+WORKED_POCKET = '3PTB'
+
+
+def _mol_png(mol, highlight=None, width=620, height=460, legend=''):
+    """Render a molecule to PNG bytes with the given atoms highlighted.
+
+    Drawn through RDKit rather than matplotlib because chemistry drawn by
+    anything else looks wrong to a chemist, which is the audience.
+    """
+    from rdkit import Chem
+    from rdkit.Chem import rdDepictor
+    from rdkit.Chem.Draw import rdMolDraw2D
+
+    mol = Chem.Mol(mol)
+    rdDepictor.SetPreferCoordGen(True)
+    rdDepictor.Compute2DCoords(mol)
+    drawer = rdMolDraw2D.MolDraw2DCairo(width, height)
+    opts = drawer.drawOptions()
+    opts.bondLineWidth = 2
+    opts.padding = 0.09
+    if legend:
+        opts.legendFontSize = 20
+    colours = {i: (1.0, 0.45, 0.45) for i in (highlight or [])}
+    drawer.DrawMolecule(mol, highlightAtoms=list(highlight or []),
+                        highlightAtomColors=colours, legend=legend)
+    drawer.FinishDrawing()
+    return drawer.GetDrawingText()
+
+
+def _predict_worked(release, log=print):
+    """Run both models on the worked examples. Returns None if unavailable.
+
+    Needs the production checkpoints and the network, so it degrades to None
+    rather than failing the whole figure run on a machine that has neither.
+    """
+    try:
+        from pharmacophore import complexes as C
+        from pharmacophore import serve, reverse_serve
+    except Exception as exc:
+        log('  worked example skipped: %s' % exc)
+        return None
+    if not serve.available():
+        log('  worked example skipped: no forward checkpoint')
+        return None
+
+    out = {'forward': [], 'reverse': None}
+    for pdb_id, label in WORKED_EXAMPLES:
+        try:
+            found = [r for r in C.select(pdb_id, uniprot=False)
+                     if not r.get('rejected')]
+            if not found:
+                continue
+            rec = found[0]
+            pocket = serve.pocket_from_pdb(rec['pdb_text'], rec['ligand_mol'])
+            pred = serve.predict(rec['smiles'], pocket_record=pocket)
+            out['forward'].append({'pdb_id': pdb_id, 'label': label,
+                                   'comp_id': rec['comp_id'], 'prediction': pred})
+        except Exception as exc:
+            log('  worked example %s failed: %s' % (pdb_id, exc))
+
+    try:
+        if reverse_serve.available():
+            found = [r for r in C.select(WORKED_POCKET, uniprot=False)
+                     if not r.get('rejected')]
+            residues = ['%s %s%s' % (k[0], k[1], k[2]) for k in found[0]['pocket']]
+            out['reverse'] = {'pdb_id': WORKED_POCKET,
+                              'result': reverse_serve.predict(residues, top=6,
+                                                              with_trends=False)}
+    except Exception as exc:
+        log('  worked reverse example failed: %s' % exc)
+    return out if out['forward'] else None
+
+
+def figure_worked_example(release, out_dir, log=print):
+    """Both directions on real molecules, which no other figure here shows.
+
+    Every other figure is an aggregate. A reader cannot tell from a macro-AUC
+    whether the atoms the model picks are the ones a chemist would point at,
+    and for this task that is the question -- the labels are geometric, so the
+    model can score well while highlighting something unconvincing. Showing
+    the actual output on two known complexes is the check a reader can make
+    for themselves.
+    """
+    import io
+    import matplotlib.image as mpimg
+    from rdkit import Chem as _Chem
+
+    data = _predict_worked(release, log=log)
+    if not data:
+        return None
+
+    forward = data['forward']
+    reverse = data.get('reverse')
+    rows = 2 if reverse else 1
+    # Panels are wide and short: a molecule drawing wastes vertical space, and
+    # the first attempt left a band of white between the two rows while the
+    # two column titles collided with each other.
+    fig = plt.figure(figsize=(11.0, 3.5 * rows))
+    grid = fig.add_gridspec(rows, len(forward), height_ratios=[1.25, 1][:rows],
+                            hspace=0.42, wspace=0.04)
+
+    for col, entry in enumerate(forward):
+        pred = entry['prediction']
+        mol = _Chem.MolFromSmiles(pred['smiles'])
+        hi = [i for i in pred['pharmacophore_atoms'] if i < mol.GetNumAtoms()]
+        png = _mol_png(mol, hi)
+        ax = fig.add_subplot(grid[0, col])
+        ax.imshow(mpimg.imread(io.BytesIO(png), format='png'))
+        ax.axis('off')
+
+        # Name the interactions actually predicted, not just "some atoms".
+        types = Counter()
+        for atom in pred['per_atom']:
+            for name in atom['interactions']:
+                types[name] += 1
+        # Two short lines rather than one long one: at this width a single
+        # line of title ran into the neighbouring panel's.
+        summary = ', '.join('%s×%d' % (k, v) for k, v in types.most_common(2))
+        ax.set_title('%s (%s)\n%d of %d atoms · %s'
+                     % (entry['label'], entry['pdb_id'],
+                        len(hi), pred['n_heavy_atoms'], summary or 'none'),
+                     fontsize=8, pad=4, linespacing=1.35)
+
+    if reverse:
+        frags = reverse['result']['fragments']
+        inner = grid[1, :].subgridspec(1, len(frags), wspace=0.04)
+        for i, frag in enumerate(frags):
+            mol = _Chem.MolFromSmiles(frag['smiles'])
+            if mol is None:
+                continue
+            ax = fig.add_subplot(inner[0, i])
+            ax.imshow(mpimg.imread(io.BytesIO(_mol_png(mol, width=320, height=260)),
+                                   format='png'))
+            ax.axis('off')
+            ax.set_title('%d. %.3f' % (frag['rank'], frag['score']), fontsize=8)
+        fig.text(0.5, 0.49,
+                 'Fragments retrieved for the %s pocket from residue '
+                 'composition alone — no ligand and no pose'
+                 % reverse['pdb_id'],
+                 ha='center', fontsize=8.5)
+
+    payload = {
+        'forward': [{'pdb_id': e['pdb_id'], 'comp_id': e['comp_id'],
+                     'smiles': e['prediction']['smiles'],
+                     'highlighted': e['prediction']['pharmacophore_atoms'],
+                     'n_heavy_atoms': e['prediction']['n_heavy_atoms']}
+                    for e in forward],
+        'reverse': ({'pdb_id': reverse['pdb_id'],
+                     'fragments': [{'rank': f['rank'], 'smiles': f['smiles'],
+                                    'score': f['score']}
+                                   for f in reverse['result']['fragments']]}
+                    if reverse else None),
+    }
+    return _save(fig, out_dir, 'worked_example', payload)
