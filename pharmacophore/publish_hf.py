@@ -45,7 +45,7 @@ def model_card(release, repo_id, metadata):
 
     lines = [
         '---',
-        'license: [CHOOSE AN OSI-APPROVED LICENCE]',
+        'license: mit',
         'tags:',
         '  - chemistry',
         '  - drug-discovery',
