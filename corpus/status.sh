@@ -13,7 +13,7 @@ printf 'stage procs   %s\n' "$(pgrep -fl 'pharmacophore\.' 2>/dev/null | sed 's/
 
 echo
 echo "## stages"
-grep -hE '^=== \[' "$SCRATCH"/retrain.log "$SCRATCH"/chain.log 2>/dev/null | tail -8
+grep -hE '^=== \[' "$SCRATCH"/retrain.log "$SCRATCH"/chain.log "$SCRATCH"/chain2.log 2>/dev/null | tail -8
 
 echo
 echo "## latest numbers"

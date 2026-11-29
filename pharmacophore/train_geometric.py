@@ -224,9 +224,35 @@ if __name__ == '__main__':
     ap.add_argument('--out', default=None)
     args = ap.parse_args()
 
-    results = {regime: run(args.release, regime, args.epochs) for regime in args.regimes}
     path = args.out or os.path.join(args.release, 'results', 'model_geometric.json')
     os.makedirs(os.path.dirname(path), exist_ok=True)
-    with open(path, 'w') as f:
-        json.dump(results, f, indent=2)
-    print('wrote', path)
+
+    # Written after every regime, not once at the end. This stage takes nearly
+    # two hours and it has already died partway through once -- iCloud evicted
+    # a record shard mid-read -- discarding a regime that had finished
+    # successfully along with the one that failed. Worse, the previous run's
+    # file was left in place, so the next stage read it and gated on numbers a
+    # bug had already invalidated.
+    #
+    # Each regime is also kept independent: one failing no longer takes the
+    # others down, and the file says which regimes are actually in it so a
+    # reader cannot mistake a partial result for a complete one.
+    results = {}
+    failed = {}
+    for regime in args.regimes:
+        try:
+            results[regime] = run(args.release, regime, args.epochs)
+        except Exception as exc:
+            # Recorded, not swallowed: the exit status below still fails the
+            # run, but the regimes that worked survive on disk.
+            failed[regime] = '%s: %s' % (type(exc).__name__, exc)
+            print('REGIME FAILED %s -- %s' % (regime, failed[regime]))
+        with open(path, 'w') as f:
+            json.dump(dict(results, _incomplete=sorted(failed) or None,
+                           _failures=failed or None), f, indent=2)
+        print('wrote %s (%d of %d regimes)'
+              % (path, len(results), len(args.regimes)))
+
+    if failed:
+        raise SystemExit('%d of %d regimes failed: %s'
+                         % (len(failed), len(args.regimes), ', '.join(sorted(failed))))

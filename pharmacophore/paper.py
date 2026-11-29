@@ -83,12 +83,28 @@ def _p(value, places=4):
     return ('%.*f' % (places, value)) if isinstance(value, (int, float)) else '—'
 
 
-def _load(release, name):
+def _load(release, name, strict=True):
+    """Read a results file, refusing one that records its own incompleteness.
+
+    The training stages mark a partial file with `_incomplete` when a regime
+    failed. A manuscript assembled from such a file would report two regimes
+    and read as though it reported three, with the missing one showing as a
+    dash that looks like a formatting choice. That is how a stale number
+    reached a checkpoint once already, so this raises instead.
+    """
     path = os.path.join(release, 'results', name)
     if not os.path.exists(path):
         return None
     with open(path) as handle:
-        return json.load(handle)
+        loaded = json.load(handle)
+    if strict and isinstance(loaded, dict) and loaded.get('_incomplete'):
+        raise RuntimeError(
+            '%s is incomplete: %s did not finish (%s). Re-run that stage '
+            'before generating the manuscript rather than publishing a table '
+            'with a silent gap in it.'
+            % (name, ', '.join(loaded['_incomplete']),
+               loaded.get('_failures') or 'no reason recorded'))
+    return loaded
 
 
 def _delta(entry, regime, subset=False):
