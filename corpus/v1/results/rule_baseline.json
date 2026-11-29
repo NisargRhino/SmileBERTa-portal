@@ -1,0 +1,440 @@
+{
+  "unseen_ligand": {
+    "regime": "unseen_ligand",
+    "test": {
+      "atoms": 108620,
+      "types_present": 9,
+      "types_in_macro": 8,
+      "min_support_for_macro": 50,
+      "types_below_support": {
+        "MetalDonor": 1
+      },
+      "per_type": {
+        "Hydrophobic": {
+          "support": 9382,
+          "base_rate": 0.08637,
+          "auc": 0.5962,
+          "average_precision": 0.1035,
+          "precision": 0.1333,
+          "recall": 0.0002,
+          "f1": 0.0004,
+          "predicted_positive": 15
+        },
+        "HBDonor": {
+          "support": 3184,
+          "base_rate": 0.02931,
+          "auc": 0.8972,
+          "average_precision": 0.218,
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "predicted_positive": 0
+        },
+        "HBAcceptor": {
+          "support": 4405,
+          "base_rate": 0.04055,
+          "auc": 0.8787,
+          "average_precision": 0.2796,
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "predicted_positive": 0
+        },
+        "Cationic": {
+          "support": 794,
+          "base_rate": 0.00731,
+          "auc": 0.8733,
+          "average_precision": 0.0838,
+          "precision": 0.0952,
+          "recall": 0.005,
+          "f1": 0.0096,
+          "predicted_positive": 42
+        },
+        "Anionic": {
+          "support": 580,
+          "base_rate": 0.00534,
+          "auc": 0.902,
+          "average_precision": 0.0815,
+          "precision": 0.3529,
+          "recall": 0.0103,
+          "f1": 0.0201,
+          "predicted_positive": 17
+        },
+        "PiStacking": {
+          "support": 18124,
+          "base_rate": 0.16686,
+          "auc": 0.7641,
+          "average_precision": 0.3015,
+          "precision": 0.1452,
+          "recall": 0.02,
+          "f1": 0.0351,
+          "predicted_positive": 2493
+        },
+        "PiCation": {
+          "support": 527,
+          "base_rate": 0.00485,
+          "auc": 0.7039,
+          "average_precision": 0.0116,
+          "precision": 0.0281,
+          "recall": 0.1328,
+          "f1": 0.0464,
+          "predicted_positive": 2493
+        },
+        "CationPi": {
+          "support": 0,
+          "base_rate": 0.0,
+          "auc": null,
+          "average_precision": null,
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "predicted_positive": 0
+        },
+        "XBDonor": {
+          "support": 286,
+          "base_rate": 0.00263,
+          "auc": 0.5624,
+          "average_precision": 0.0034,
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "predicted_positive": 0
+        },
+        "XBAcceptor": {
+          "support": 0,
+          "base_rate": 0.0,
+          "auc": null,
+          "average_precision": null,
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "predicted_positive": 0
+        },
+        "MetalDonor": {
+          "support": 1,
+          "base_rate": 1e-05,
+          "auc": 0.251,
+          "average_precision": 0.0,
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "predicted_positive": 0
+        },
+        "MetalAcceptor": {
+          "support": 0,
+          "base_rate": 0.0,
+          "auc": null,
+          "average_precision": null,
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "predicted_positive": 0
+        }
+      },
+      "macro_auc": 0.7722,
+      "macro_average_precision": 0.1354,
+      "macro_f1": 0.0139,
+      "macro_auc_all_types": 0.7143,
+      "any_interaction": {
+        "base_rate": 0.2999,
+        "auc": 0.7055,
+        "average_precision": 0.4775
+      }
+    },
+    "complexes": 3683,
+    "note": "no parameters fitted; these are the label definitions applied to the model's own input features"
+  },
+  "unseen_protein": {
+    "regime": "unseen_protein",
+    "test": {
+      "atoms": 90594,
+      "types_present": 9,
+      "types_in_macro": 8,
+      "min_support_for_macro": 50,
+      "types_below_support": {
+        "MetalDonor": 16
+      },
+      "per_type": {
+        "Hydrophobic": {
+          "support": 4460,
+          "base_rate": 0.04923,
+          "auc": 0.608,
+          "average_precision": 0.0605,
+          "precision": 0.037,
+          "recall": 0.0002,
+          "f1": 0.0004,
+          "predicted_positive": 27
+        },
+        "HBDonor": {
+          "support": 3751,
+          "base_rate": 0.0414,
+          "auc": 0.8648,
+          "average_precision": 0.1852,
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "predicted_positive": 0
+        },
+        "HBAcceptor": {
+          "support": 7875,
+          "base_rate": 0.08693,
+          "auc": 0.8761,
+          "average_precision": 0.3695,
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "predicted_positive": 0
+        },
+        "Cationic": {
+          "support": 592,
+          "base_rate": 0.00653,
+          "auc": 0.8586,
+          "average_precision": 0.0481,
+          "precision": 0.0361,
+          "recall": 0.0051,
+          "f1": 0.0089,
+          "predicted_positive": 83
+        },
+        "Anionic": {
+          "support": 2596,
+          "base_rate": 0.02866,
+          "auc": 0.8569,
+          "average_precision": 0.1689,
+          "precision": 0.1522,
+          "recall": 0.0054,
+          "f1": 0.0104,
+          "predicted_positive": 92
+        },
+        "PiStacking": {
+          "support": 11191,
+          "base_rate": 0.12353,
+          "auc": 0.7649,
+          "average_precision": 0.2252,
+          "precision": 0.075,
+          "recall": 0.0236,
+          "f1": 0.0359,
+          "predicted_positive": 3520
+        },
+        "PiCation": {
+          "support": 510,
+          "base_rate": 0.00563,
+          "auc": 0.7396,
+          "average_precision": 0.0123,
+          "precision": 0.0207,
+          "recall": 0.1431,
+          "f1": 0.0362,
+          "predicted_positive": 3520
+        },
+        "CationPi": {
+          "support": 0,
+          "base_rate": 0.0,
+          "auc": null,
+          "average_precision": null,
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "predicted_positive": 0
+        },
+        "XBDonor": {
+          "support": 112,
+          "base_rate": 0.00124,
+          "auc": 0.523,
+          "average_precision": 0.0013,
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "predicted_positive": 0
+        },
+        "XBAcceptor": {
+          "support": 0,
+          "base_rate": 0.0,
+          "auc": null,
+          "average_precision": null,
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "predicted_positive": 0
+        },
+        "MetalDonor": {
+          "support": 16,
+          "base_rate": 0.00018,
+          "auc": 0.5451,
+          "average_precision": 0.0015,
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "predicted_positive": 0
+        },
+        "MetalAcceptor": {
+          "support": 0,
+          "base_rate": 0.0,
+          "auc": null,
+          "average_precision": null,
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "predicted_positive": 0
+        }
+      },
+      "macro_auc": 0.7615,
+      "macro_average_precision": 0.1339,
+      "macro_f1": 0.0115,
+      "macro_auc_all_types": 0.7374,
+      "any_interaction": {
+        "base_rate": 0.2947,
+        "auc": 0.7308,
+        "average_precision": 0.4999
+      }
+    },
+    "complexes": 3683,
+    "note": "no parameters fitted; these are the label definitions applied to the model's own input features"
+  },
+  "both_unseen": {
+    "regime": "both_unseen",
+    "test": {
+      "atoms": 5208,
+      "types_present": 9,
+      "types_in_macro": 5,
+      "min_support_for_macro": 50,
+      "types_below_support": {
+        "Cationic": 31,
+        "PiCation": 29,
+        "XBDonor": 12,
+        "MetalDonor": 1
+      },
+      "per_type": {
+        "Hydrophobic": {
+          "support": 360,
+          "base_rate": 0.06912,
+          "auc": 0.5987,
+          "average_precision": 0.0842,
+          "precision": 0.3333,
+          "recall": 0.0028,
+          "f1": 0.0055,
+          "predicted_positive": 3
+        },
+        "HBDonor": {
+          "support": 151,
+          "base_rate": 0.02899,
+          "auc": 0.8795,
+          "average_precision": 0.1731,
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "predicted_positive": 0
+        },
+        "HBAcceptor": {
+          "support": 303,
+          "base_rate": 0.05818,
+          "auc": 0.8945,
+          "average_precision": 0.389,
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "predicted_positive": 0
+        },
+        "Cationic": {
+          "support": 31,
+          "base_rate": 0.00595,
+          "auc": 0.8264,
+          "average_precision": 0.0505,
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "predicted_positive": 3
+        },
+        "Anionic": {
+          "support": 65,
+          "base_rate": 0.01248,
+          "auc": 0.9141,
+          "average_precision": 0.1938,
+          "precision": 0.6667,
+          "recall": 0.0308,
+          "f1": 0.0588,
+          "predicted_positive": 3
+        },
+        "PiStacking": {
+          "support": 728,
+          "base_rate": 0.13978,
+          "auc": 0.7905,
+          "average_precision": 0.2946,
+          "precision": 0.1231,
+          "recall": 0.022,
+          "f1": 0.0373,
+          "predicted_positive": 130
+        },
+        "PiCation": {
+          "support": 29,
+          "base_rate": 0.00557,
+          "auc": 0.7382,
+          "average_precision": 0.0121,
+          "precision": 0.0308,
+          "recall": 0.1379,
+          "f1": 0.0503,
+          "predicted_positive": 130
+        },
+        "CationPi": {
+          "support": 0,
+          "base_rate": 0.0,
+          "auc": null,
+          "average_precision": null,
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "predicted_positive": 0
+        },
+        "XBDonor": {
+          "support": 12,
+          "base_rate": 0.0023,
+          "auc": 0.7352,
+          "average_precision": 0.0156,
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "predicted_positive": 0
+        },
+        "XBAcceptor": {
+          "support": 0,
+          "base_rate": 0.0,
+          "auc": null,
+          "average_precision": null,
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "predicted_positive": 0
+        },
+        "MetalDonor": {
+          "support": 1,
+          "base_rate": 0.00019,
+          "auc": 0.2619,
+          "average_precision": 0.0002,
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "predicted_positive": 0
+        },
+        "MetalAcceptor": {
+          "support": 0,
+          "base_rate": 0.0,
+          "auc": null,
+          "average_precision": null,
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "predicted_positive": 0
+        }
+      },
+      "macro_auc": 0.8155,
+      "macro_average_precision": 0.2269,
+      "macro_f1": 0.0203,
+      "macro_auc_all_types": 0.7377,
+      "any_interaction": {
+        "base_rate": 0.2836,
+        "auc": 0.7274,
+        "average_precision": 0.4824
+      }
+    },
+    "complexes": 170,
+    "note": "no parameters fitted; these are the label definitions applied to the model's own input features"
+  }
+}

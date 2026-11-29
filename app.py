@@ -26,11 +26,10 @@ from combine_frag import combine_fragments
 from fragpred import calculate_properties, cleanup_molecule_rdkit, load_fragment_model, predict_fragment_detailed
 from predict_drug_classification import classify_detailed, drug_class_options, load_classification_model
 
-try:
-    import torch
-    torch.set_num_threads(max(1, min(os.cpu_count() or 1, 2)))
-except Exception:
-    pass
+# torch is deliberately NOT imported here. It costs ~155 MB resident, and this
+# process may serve many requests -- /analyze, /depict, ADMET, docking -- that
+# never run a model. The thread limit it used to set is now set in
+# models.get_model, on the first load that actually needs torch.
 
 app = Flask(__name__)
 app.config['MAX_CONTENT_LENGTH'] = 25 * 1024 * 1024
@@ -898,6 +897,233 @@ def admin_feedback(user):
 
 
 # ── ADMET ────────────────────────────────────────────────────────────────────
+
+@app.route('/pharmacophore/status')
+def pharmacophore_status():
+    """Whether the model is available, and what it actually measured.
+
+    The metrics come with the model rather than from this file, so a redeploy
+    with a different checkpoint cannot leave a stale claim on the page.
+    """
+    try:
+        from pharmacophore import serve as ph_serve
+    except Exception as e:
+        return jsonify({'available': False, 'reason': f'not installed: {e}'})
+    if not ph_serve.available():
+        # Distinguish "nothing configured" from "configured but the fetch
+        # failed". The two need completely different fixes and used to produce
+        # identical messages.
+        return jsonify({'available': False,
+                        'reason': (getattr(ph_serve, 'last_error', None)
+                                   or 'no trained checkpoint on this host')})
+    try:
+        _net, blob = ph_serve._model()
+        meta = blob.get('metadata') or {}
+        return jsonify({
+            'available': True,
+            'kind': blob.get('kind'),
+            'interactions': blob.get('interactions'),
+            'trained_on_complexes': meta.get('complexes'),
+            'test_macro_auc': meta.get('test_macro_auc'),
+            'ablation_delta': meta.get('ablation_delta'),
+            'ablation_verdict': meta.get('ablation_verdict'),
+            # Shown so the page cannot present pose-free output as
+            # protein-specific; see /learn-pharmacophore.
+            'needs_pose_for_protein_specific': True,
+        })
+    except Exception as e:
+        return jsonify({'available': False, 'reason': str(e)[:160]})
+
+
+@app.route('/pharmacophore', methods=['POST'])
+def pharmacophore_route():
+    """Per-atom pharmacophore prediction for one molecule.
+
+    With `pdb_id`, the co-crystallised pose in that entry is used and the
+    answer is specific to that site. Without it the pocket is masked and the
+    answer is ligand-only — a weaker and different claim, which the payload
+    states rather than leaving to the caller.
+    """
+    try:
+        from pharmacophore import serve as ph_serve
+    except Exception as e:
+        return err(f'pharmacophore model not installed: {e}', 503)
+    if not ph_serve.available():
+        return err('No trained pharmacophore model on this host', 503)
+
+    data = body()
+    smiles = (data.get('smiles') or '').strip()
+    if not smiles:
+        return err('smiles is required')
+    if len(smiles) > 600:
+        return err('SMILES too long')
+
+    pocket_record = None
+    pdb_id = (data.get('pdb_id') or '').strip().upper()
+    if pdb_id:
+        if not (len(pdb_id) == 4 and pdb_id.isalnum()):
+            return err('pdb_id must be a 4-character PDB code')
+        try:
+            from pharmacophore import complexes as C
+            found = [r for r in C.select(pdb_id) if not r.get('rejected')]
+            if not found:
+                return err(f'No usable ligand found in {pdb_id}', 404)
+            # Match the requested molecule to a ligand in the entry; without a
+            # match the stored pose belongs to a different molecule and the
+            # neighbourhoods would describe the wrong atoms.
+            target = Chem.MolFromSmiles(smiles)
+            key = Chem.MolToInchiKey(target) if target else None
+            chosen = next((r for r in found if r.get('inchikey') == key), None)
+            if chosen is None:
+                names = ', '.join(sorted({r['comp_id'] for r in found})[:8])
+                return err(f'{pdb_id} does not contain that molecule. '
+                           f'Ligands present: {names}', 404)
+            pocket_record = ph_serve.pocket_from_pdb(chosen['pdb_text'],
+                                                     chosen['ligand_mol'])
+            smiles = chosen['smiles']
+        except Exception as e:
+            return err(f'Could not build a pocket from {pdb_id}: {e}', 502)
+
+    try:
+        out = ph_serve.predict(smiles, pocket_record=pocket_record,
+                               threshold=float(data.get('threshold', 0.5)))
+    except ValueError as e:
+        return err(str(e))
+    except Exception as e:
+        return err(f'Prediction failed: {e}', 500)
+
+    if data.get('svg', True):
+        try:
+            # The predicted atoms are highlighted on the drawing, not just
+            # listed by index. A list of indices is not a pharmacophore anyone
+            # can read; the point of the tool is to see which part of the
+            # molecule binds. Highlighting uses the model's own threshold, so
+            # the picture and the table cannot disagree.
+            drawn = Chem.MolFromSmiles(out['smiles'])
+            highlight = [i for i in out['pharmacophore_atoms']
+                         if i < drawn.GetNumAtoms()]
+            out['svg'] = depict_svg(drawn, highlight=highlight,
+                                    dark=bool(data.get('dark')))
+        except Exception:
+            out['svg'] = None
+    return jsonify(out)
+
+
+@app.route('/pharmacophore/accuracy')
+def pharmacophore_accuracy_route():
+    """Per-molecule accuracy, scored one ligand at a time.
+
+    Separate from `/status` because it answers a different question. The macro
+    AUC there pools every atom of every test molecule into one array, which
+    rewards getting the easy atoms of easy molecules right. This reports, for
+    each held-out ligand, whether the right atoms came back — which is what
+    somebody typing in a drug actually wants to know.
+    """
+    path = os.path.join('corpus', 'v1', 'results', 'pharmacophore_accuracy.json')
+    if not os.path.exists(path):
+        return jsonify({'available': False,
+                        'reason': 'not measured on this host'})
+    try:
+        with open(path) as handle:
+            measured = json.load(handle) or {}
+    except Exception as e:
+        return jsonify({'available': False, 'reason': str(e)[:160]})
+    return jsonify({
+        'available': True,
+        'regimes': measured,
+        # Sent with the numbers, not left to the page, because an accuracy
+        # figure for this task is meaningless without it: about 30% of ligand
+        # atoms interact, so predicting "none" everywhere scores ~70%.
+        'caveat': ('predict_nothing_accuracy is the score a model gets by '
+                   'predicting no interaction for every atom; read '
+                   'mean_per_atom_accuracy against it, not against zero. '
+                   'mean_topk_rate floors at the base rate (~0.3), not at 0.'),
+    })
+
+
+@app.route('/pharmacophore/fragments', methods=['POST'])
+def pharmacophore_fragments_route():
+    """The reverse direction: a binding pocket in, ranked fragments out.
+
+    Takes `pdb_id`, derives the pocket from that entry's co-crystallised
+    ligand, and ranks a fixed BRICS fragment vocabulary for it. This retrieves
+    known chemistry for a site; it does not generate molecules, and the payload
+    says so rather than leaving a caller to assume otherwise.
+    """
+    try:
+        from pharmacophore import reverse_serve as RS
+    except Exception as e:
+        return err(f'reverse model not installed: {e}', 503)
+    if not RS.available():
+        return err('No trained reverse model on this host', 503)
+
+    data = body()
+    residues = data.get('pocket_residues')
+    pdb_id = (data.get('pdb_id') or '').strip().upper()
+    context = {}
+
+    if not residues:
+        if not pdb_id:
+            return err('pdb_id or pocket_residues is required')
+        if not (len(pdb_id) == 4 and pdb_id.isalnum()):
+            return err('pdb_id must be a 4-character PDB code')
+        try:
+            from pharmacophore import complexes as C
+            found = [r for r in C.select(pdb_id) if not r.get('rejected')]
+            if not found:
+                return err(f'No usable ligand found in {pdb_id}', 404)
+            chosen = found[0]
+            comp = (data.get('comp_id') or '').strip().upper()
+            if comp:
+                chosen = next((r for r in found if r['comp_id'] == comp), None)
+                if chosen is None:
+                    names = ', '.join(sorted({r['comp_id'] for r in found})[:8])
+                    return err(f'{pdb_id} has no ligand {comp}. '
+                               f'Present: {names}', 404)
+            # A live record from complexes.select carries `pocket` as a dict
+            # keyed by (resname, chain, resi); the corpus stores the flattened
+            # strings under `pocket_residues`. The model was fitted on the
+            # corpus form, so the live form is converted with build.py's own
+            # expression rather than a second format invented here — the
+            # descriptor counts residue names and a different spelling would
+            # silently produce an all-zero profile.
+            residues = list(chosen.get('pocket_residues') or [])
+            if not residues and chosen.get('pocket'):
+                residues = ['%s %s%s' % (r[0], r[1], r[2])
+                            for r in chosen['pocket']]
+            # Named explicitly: the pocket came from a bound ligand, so this is
+            # not an apo-structure result even though the model needs no pose.
+            context = {'pdb_id': pdb_id, 'comp_id': chosen['comp_id'],
+                       'pocket_defined_by': chosen['comp_id']}
+        except Exception as e:
+            return err(f'Could not read a pocket from {pdb_id}: {e}', 502)
+    else:
+        if not isinstance(residues, list) or len(residues) > 400:
+            return err('pocket_residues must be a list of at most 400 entries')
+        residues = [str(r)[:32] for r in residues]
+        context = {'pocket_defined_by': 'supplied by caller'}
+
+    if not residues:
+        return err('that entry has no pocket residues to describe', 422)
+
+    try:
+        out = RS.predict(residues, top=int(data.get('top', 15)))
+    except ValueError as e:
+        return err(str(e))
+    except Exception as e:
+        return err(f'Retrieval failed: {e}', 500)
+    out.update(context)
+
+    if data.get('svg', True):
+        for entry in out['fragments'][:int(data.get('depict', 6))]:
+            try:
+                entry['svg'] = depict_svg(Chem.MolFromSmiles(entry['smiles']),
+                                          width=150, height=120,
+                                          dark=bool(data.get('dark')))
+            except Exception:
+                entry['svg'] = None
+    return jsonify(out)
+
 
 @app.route('/admet', methods=['POST'])
 def admet_route():

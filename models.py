@@ -11,7 +11,6 @@ import os
 import threading
 from collections import OrderedDict
 
-from transformers import RobertaForMaskedLM, RobertaTokenizer
 
 CACHE_SIZE = max(1, int(os.environ.get('MODEL_CACHE_SIZE', '1')))
 _cache = OrderedDict()
@@ -27,6 +26,23 @@ def get_model(name):
         while len(_cache) >= CACHE_SIZE:
             _cache.popitem(last=False)
             gc.collect()
+        # transformers (and torch beneath it) are imported here rather than at
+        # module scope. Together they cost ~170 MB resident, and this is the
+        # only place that needs them -- a process serving /analyze, /depict,
+        # ADMET or docking never touches a RoBERTa model and should not pay
+        # for one. The API runs on a 512 MB tier, so this is most of the
+        # headroom.
+        import torch
+        from transformers import RobertaForMaskedLM, RobertaTokenizer
+
+        # Set once, on the first load, where it used to be set at import time
+        # in app.py -- which pulled torch in for every request path including
+        # the ones that never run a model.
+        try:
+            torch.set_num_threads(max(1, min(os.cpu_count() or 1, 2)))
+        except Exception:
+            pass
+
         tokenizer = RobertaTokenizer.from_pretrained(name)
         model = RobertaForMaskedLM.from_pretrained(name)
         model.eval()

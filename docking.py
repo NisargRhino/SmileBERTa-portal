@@ -28,13 +28,6 @@ from rdkit import Chem
 
 from chem_tools import embed_3d, mol_from_smiles, ChemError
 
-try:
-    from openbabel import pybel, openbabel as ob
-    ob.obErrorLog.SetOutputLevel(0)
-    OPENBABEL_AVAILABLE = True
-except Exception:  # pragma: no cover
-    OPENBABEL_AVAILABLE = False
-
 VINA_BIN = os.environ.get('VINA_BIN') or shutil.which('vina')
 VINA_VERSION = None
 if VINA_BIN:
@@ -42,6 +35,23 @@ if VINA_BIN:
         VINA_VERSION = subprocess.run([VINA_BIN, '--version'], capture_output=True, text=True, timeout=20).stdout.strip()[:80] or None
     except Exception:
         VINA_VERSION = None
+# Open Babel is imported only when there is a Vina binary to use it with.
+# DOCKING_AVAILABLE has always required both, so when Vina is absent the import
+# cannot change the outcome -- it just costs ~76 MB resident. That is the
+# situation on the API host, where docking is mirrored for local development
+# but actually runs on a separate machine, and where the service sits against
+# a 512 MB tier. On the docking host Vina is present and this behaves exactly
+# as before.
+OPENBABEL_AVAILABLE = False
+pybel = ob = None
+if VINA_VERSION:
+    try:
+        from openbabel import pybel, openbabel as ob
+        ob.obErrorLog.SetOutputLevel(0)
+        OPENBABEL_AVAILABLE = True
+    except Exception:  # pragma: no cover
+        OPENBABEL_AVAILABLE = False
+
 DOCKING_AVAILABLE = bool(OPENBABEL_AVAILABLE and VINA_VERSION)
 
 MAX_BOX = 40.0

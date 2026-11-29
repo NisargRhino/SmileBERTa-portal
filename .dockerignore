@@ -17,3 +17,26 @@ combined_structure_0.pdb
 drug_classification_data_df.csv
 viable_fp_data.pkl
 unsupervised_gcn_model.pt
+
+
+# The corpus is 524 MB of build artefacts the API never reads. Models are
+# fetched from the Hub at runtime (SB_PHARMACOPHORE_HF / SB_REVERSE_HF), and
+# the only corpus file any route touches is
+# results/pharmacophore_accuracy.json, which is why results/ is kept.
+#
+# Listed as explicit subdirectories rather than excluding corpus/ and adding a
+# "!" exception: re-including a file from inside an excluded directory has
+# fiddly semantics that differ between Docker and git, and getting it wrong
+# fails in opposite directions -- either a 524 MB image or a 404 on the
+# accuracy route.
+corpus/v1/geometry
+corpus/v1/records
+corpus/v1/atom_order
+corpus/v1/splits
+corpus/v1/figures
+corpus/v1/models
+corpus/v1/attempts
+corpus/v1/batches
+corpus/v1/hf
+corpus/v1/hf_reverse
+corpus/v1/*.log

@@ -9,3 +9,22 @@ smileberta.db
 
 # Local model checkpoints from evaluation/experiments.py (hundreds of MB each)
 evaluation/checkpoints/
+# The corpus records are gigabytes and stay out of git, but the spec requires the
+# splits, the manifest and the results to be committed with their digests — they
+# are what makes a number in BENCHMARK.md reproducible.
+corpus/**
+!corpus/**/
+!corpus/*/splits/**
+!corpus/*/results/**
+!corpus/*/manifest.json
+!corpus/*.sh
+.corpus-cache/
+
+# The Springer Nature template package the user downloaded, and the built
+# submission zip. The .tex and .bib are tracked; the class files belong to
+# Springer and the zip is a build artefact.
+Download+the+journal+article+template*.zip
+SmileBERTa-paper-overleaf.zip
+paper-latex/sn-jnl.cls
+paper-latex/user-manual.pdf
+paper-latex/bst/
