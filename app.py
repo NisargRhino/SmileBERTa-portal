@@ -1077,7 +1077,17 @@ def pharmacophore_fragments_route():
                     names = ', '.join(sorted({r['comp_id'] for r in found})[:8])
                     return err(f'{pdb_id} has no ligand {comp}. '
                                f'Present: {names}', 404)
+            # A live record from complexes.select carries `pocket` as a dict
+            # keyed by (resname, chain, resi); the corpus stores the flattened
+            # strings under `pocket_residues`. The model was fitted on the
+            # corpus form, so the live form is converted with build.py's own
+            # expression rather than a second format invented here — the
+            # descriptor counts residue names and a different spelling would
+            # silently produce an all-zero profile.
             residues = list(chosen.get('pocket_residues') or [])
+            if not residues and chosen.get('pocket'):
+                residues = ['%s %s%s' % (r[0], r[1], r[2])
+                            for r in chosen['pocket']]
             # Named explicitly: the pocket came from a bound ligand, so this is
             # not an apo-structure result even though the model needs no pose.
             context = {'pdb_id': pdb_id, 'comp_id': chosen['comp_id'],
