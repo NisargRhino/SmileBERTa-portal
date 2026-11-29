@@ -166,9 +166,21 @@ if __name__ == '__main__':
     ap.add_argument('--checkpoint', default=None)
     ap.add_argument('--threshold', type=float, default=0.5)
     ap.add_argument('--limit', type=int, default=None)
+    # One regime at a time, because unseen_protein is the only one that answers
+    # "is this accurate for a drug I type in against a protein it has not seen"
+    # and it should not wait behind the two that exist for the paper's table.
+    ap.add_argument('--regime', action='append', dest='regimes', default=None,
+                    choices=['unseen_ligand', 'unseen_protein', 'both_unseen'])
     args = ap.parse_args()
     results = {}
-    for regime in ('unseen_ligand', 'unseen_protein', 'both_unseen'):
+    existing = os.path.join(args.release, 'results', 'pharmacophore_accuracy.json')
+    if args.regimes and os.path.exists(existing):
+        # Keep regimes measured earlier instead of overwriting the file with a
+        # single-regime result.
+        with open(existing) as handle:
+            results = json.load(handle) or {}
+    for regime in (args.regimes or
+                   ['unseen_ligand', 'unseen_protein', 'both_unseen']):
         print('===', regime)
         got = evaluate(args.release, args.checkpoint, regime,
                        args.threshold, args.limit)
