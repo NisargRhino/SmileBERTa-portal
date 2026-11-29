@@ -984,6 +984,7 @@ def pharmacophore_route():
         return err('SMILES too long')
 
     pocket_record = None
+    stereo_note = None
     pdb_id = (data.get('pdb_id') or '').strip().upper()
     if pdb_id:
         if not (len(pdb_id) == 4 and pdb_id.isalnum()):
@@ -1002,6 +1003,30 @@ def pharmacophore_route():
             target = Chem.MolFromSmiles(smiles)
             key = Chem.MolToInchiKey(target) if target else None
             chosen = next((r for r in found if r.get('inchikey') == key), None)
+
+            stereo_note = None
+            if chosen is None and key:
+                # Fall back to the connectivity layer -- the first block of an
+                # InChIKey, which ignores stereochemistry. Donepezil in 4EY7 is
+                # the (S) enantiomer; anyone typing the molecule from memory
+                # writes it without the stereocentre and got "does not contain
+                # that molecule" for what is plainly the right ligand.
+                #
+                # Safe because the crystal ligand's own SMILES is what gets
+                # predicted (below), not the string the caller sent: the pose,
+                # the atom order and the answer all come from the structure.
+                # The response says the substitution happened rather than
+                # quietly returning a different molecule's stereochemistry.
+                skeleton = key.split('-')[0]
+                chosen = next((r for r in found
+                               if (r.get('inchikey') or '').split('-')[0] == skeleton),
+                              None)
+                if chosen is not None:
+                    stereo_note = (
+                        'matched %s by connectivity; the crystal ligand has '
+                        'defined stereochemistry (%s) and that is what was '
+                        'predicted' % (chosen['comp_id'], chosen['smiles']))
+
             if chosen is None:
                 names = ', '.join(sorted({r['comp_id'] for r in found})[:8])
                 return err(f'{pdb_id} does not contain that molecule. '
@@ -1026,6 +1051,15 @@ def pharmacophore_route():
         return err(str(e))
     except Exception as e:
         return err(f'Prediction failed: {e}', 500)
+
+    if stereo_note:
+        out['stereo_note'] = stereo_note
+    if pocket_record and pdb_id:
+        # Echoed so the page can show the structure the prediction was made
+        # against. The viewer fetches it from RCSB itself; this is only the
+        # identifier, not the file.
+        out['pdb_id'] = pdb_id
+        out['comp_id'] = chosen['comp_id']
 
     if data.get('svg', True):
         try:

@@ -97,15 +97,15 @@
   // drive the other eight — so he gets the launcher, his own nav entry and a
   // place on the homepage rather than a slot in this list.
   const TOOLS = [
-    { href: 'fragmentation', icon: 'split', title: 'Fragment Prediction', desc: 'Predict binding fragments with SmileBERTa' },
+    { href: 'pharmacophore', icon: 'target', title: 'Pharmacophore Predictor', desc: 'Per-atom interactions, trained on crystal contacts' },
     { href: 'drug_class', icon: 'tag', title: 'Drug Classification', desc: 'Therapeutic class from structure' },
     { href: 'combine', icon: 'merge', title: 'Fragment Linking', desc: 'Merge fragments into drug-like leads' },
     { href: 'builder', icon: 'atom', title: 'Molecule Builder', desc: 'Build in 3D, optimise with MMFF94' },
     { href: 'docking', icon: 'target', title: 'Docking', desc: 'Protein–ligand docking with AutoDock Vina' },
     { href: 'studio', icon: 'helix', title: 'Structure Studio', desc: 'Explore chains, backbones, surfaces' },
     { href: 'admet', icon: 'gauge', title: 'ADMET Profiler', desc: 'Absorption, solubility, drug-likeness, alerts' },
-    { href: 'pharmacophore', icon: 'target', title: 'Pharmacophore Predictor', desc: 'Per-atom interactions, trained on crystal contacts' },
     { href: 'models', icon: 'atom', title: 'Model Hub', desc: 'Hugging Face models → runnable notebooks' },
+    { href: 'fragmentation', icon: 'split', title: 'Fragment Prediction', desc: 'Predict binding fragments with SmileBERTa' },
   ];
   const LEARN = [
     { href: 'learn-fragmentation', icon: 'split', title: 'How fragmentation works', desc: 'Tokenizers, transformers, decoding' },

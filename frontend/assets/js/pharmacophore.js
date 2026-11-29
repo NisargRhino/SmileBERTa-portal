@@ -4,7 +4,7 @@
  * the pose-free answer for the site-specific one. They are different claims and
  * only one of them is about a particular protein. */
 (function () {
-  const { $, $$, api, esc, toast, download, depict, saveItem } = SB;
+  const { $, $$, api, esc, toast, download, depict, saveItem, library } = SB;
 
   const EXAMPLES = [
     ['Benzamidine in trypsin', 'NC(=N)c1ccccc1', '3PTB'],
@@ -191,6 +191,8 @@
           <div class="bar" style="margin-top:6px"><i style="width:${Math.round(f.score * 100)}%"></i></div>
           ${drivers ? `<div class="drivers">${drivers}</div>` : ''}
         </div>
+        <button class="btn btn-sm" data-add="${r.fragments.indexOf(f)}"
+                title="Add to your fragment library for linking">+ Library</button>
       </div>`;
     }).join('');
   }
@@ -237,6 +239,13 @@
          any particular protein. Add a PDB entry where this molecule is bound
          for a site-specific answer.`;
 
+    // Shown, not swallowed: the server may have matched by connectivity and
+    // predicted the crystal ligand's stereoisomer instead of what was typed.
+    const note = $('#stereo-note');
+    if (note) {
+      note.hidden = !r.stereo_note;
+      note.textContent = r.stereo_note || '';
+    }
     $('#depict').innerHTML = r.svg || '';
     $('#summary').innerHTML = [
       ['Heavy atoms', r.n_heavy_atoms],
@@ -263,6 +272,11 @@
     }
     $('#provenance').innerHTML = bits.map((b) => `<div style="margin-bottom:7px">${b}</div>`).join('');
 
+    // Only when a pose was used: a ligand-only answer has no structure
+    // behind it and showing one would imply otherwise.
+    showStructure(r.used_pocket ? (r.pdb_id || $('#pdb').value.trim().toUpperCase()) : null,
+                  r.comp_id);
+
     const atoms = r.per_atom.slice().sort((a, b) => b.score - a.score);
     $('#count').textContent = `${r.pharmacophore_atoms.length} of ${r.n_heavy_atoms} atoms above threshold`;
     $('#atoms').innerHTML = atoms.map((a) => {
@@ -280,6 +294,51 @@
     }).join('');
   }
 
+
+  // ── Crystal structure ─────────────────────────────────────────────────────
+  // Fetched from RCSB by the browser rather than proxied through the API. A
+  // structure file can be tens of megabytes and the API has 512 MB; routing
+  // it through the server is how the pharmacophore route took the service
+  // down once already. The viewer is also only built when a pose was actually
+  // used -- without one there is no structure to show.
+  let viewer = null;
+
+  async function showStructure(pdbId, compId) {
+    const panel = $('#structure-3d-panel');
+    if (!pdbId) { panel.hidden = true; return; }
+    panel.hidden = false;
+    $('#struct-label').textContent = compId ? `${pdbId} · ${compId}` : pdbId;
+    const host = $('#viewer3d');
+    host.innerHTML = '<div class="empty" style="padding:28px"><span class="spinner"></span>'
+                   + '<div style="margin-top:10px">Loading ' + esc(pdbId) + '…</div></div>';
+    let text;
+    try {
+      const res = await fetch(`https://files.rcsb.org/download/${encodeURIComponent(pdbId)}.pdb`);
+      if (!res.ok) throw new Error('RCSB returned ' + res.status);
+      text = await res.text();
+    } catch (e) {
+      host.innerHTML = `<div class="empty" style="padding:28px">Could not load ${esc(pdbId)} from RCSB (${esc(e.message || 'network error')}).</div>`;
+      return;
+    }
+    try {
+      viewer = SB.viewer3d(host);
+      viewer.addModel(text, 'pdb');
+      viewer.setStyle({}, { cartoon: { color: '#3b4a63', opacity: 0.85 } });
+      const ligSel = compId ? { resn: compId } : { hetflag: true, bonds: 1 };
+      // The ligand in colour, so the thing being predicted is obvious.
+      viewer.setStyle(ligSel, { stick: { radius: 0.2, colorscheme: 'Jmol' } });
+      // Residues near it: the pocket the model actually read.
+      viewer.setStyle({ within: { distance: 6.5, sel: ligSel }, hetflag: false },
+                      { line: { colorscheme: 'Jmol' },
+                        cartoon: { color: '#7c9cc4', opacity: 0.9 } });
+      viewer.zoomTo(ligSel);
+      viewer.render();
+      viewer.zoom(0.75);
+    } catch (e) {
+      host.innerHTML = `<div class="empty" style="padding:28px">Could not render the structure (${esc(e.message || 'viewer error')}).</div>`;
+    }
+  }
+
   // ── Export ────────────────────────────────────────────────────────────────
   $('#csv').addEventListener('click', () => {
     if (!result) return;
@@ -291,15 +350,74 @@
     download('pharmacophore.csv', rows.map((r) => r.join(',')).join('\n'));
   });
 
-  $('#save').addEventListener('click', async () => {
+  // saveItem is (kind, defaultName, data, summary) -- four arguments. This
+  // previously passed an object as the name, so the save silently did the
+  // wrong thing.
+  $('#save').addEventListener('click', () => {
     if (!result) return;
+    const where = result.used_pocket
+      ? `site-specific${result.pdb_id ? ' · ' + result.pdb_id : ''}`
+      : 'ligand-only';
+    saveItem('fragment', `Pharmacophore · ${result.smiles.slice(0, 28)}`, {
+      smiles: result.smiles,
+      used_pocket: result.used_pocket,
+      pharmacophore_atoms: result.pharmacophore_atoms,
+      per_atom: result.per_atom,
+      model: result.model,
+    }, `${result.pharmacophore_atoms.length} of ${result.n_heavy_atoms} atoms · ${where}`);
+  });
+
+  // ── Saving fragments for linking ──────────────────────────────────────────
+  // SB.library is what the Fragment Linking page reads, so a fragment added
+  // here shows up there ready to be combined. That is the whole point of
+  // retrieving fragments for a pocket: pick several, link them, dock the
+  // result.
+  async function addToLibrary(smiles, score) {
     try {
-      await saveItem('fragment', {
-        smiles: result.smiles,
-        note: result.used_pocket ? 'pharmacophore (site-specific)' : 'pharmacophore (ligand-only)',
-        payload: result,
-      });
-      toast('Saved to workspace');
-    } catch (e) { toast(e.message || 'Could not save'); }
+      await library.add(smiles, { source: 'pharmacophore pocket retrieval', score });
+      toast('Added to your fragment library', 'ok');
+    } catch (e) {
+      toast(e.message || 'Could not add', 'error');
+    }
+  }
+
+  $('#rev-frags').addEventListener('click', (e) => {
+    const btn = e.target.closest('[data-add]');
+    if (!btn || !reverseResult) return;
+    const f = reverseResult.fragments[+btn.dataset.add];
+    if (f) addToLibrary(f.smiles, f.score);
+  });
+
+  $('#rev-add-all').addEventListener('click', async () => {
+    if (!reverseResult) return;
+    const top = reverseResult.fragments.slice(0, 5);
+    let added = 0, skipped = 0;
+    for (const f of top) {
+      try { await library.add(f.smiles, { source: 'pharmacophore pocket retrieval', score: f.score }); added++; }
+      catch (e) { skipped++; }   // already present is the usual reason
+    }
+    toast(`Added ${added} fragment${added === 1 ? '' : 's'}` +
+          (skipped ? ` · ${skipped} already in your library` : ''), 'ok');
+  });
+
+  $('#rev-csv').addEventListener('click', () => {
+    if (!reverseResult) return;
+    const rows = [['rank', 'smiles', 'score', 'driven_by']];
+    reverseResult.fragments.forEach((f) => rows.push([
+      f.rank, f.smiles, f.score,
+      (f.driven_by || []).map((d) => `${d.residue}:${d.effect}`).join(' '),
+    ]));
+    download(`fragments-${reverseResult.pdb_id || 'pocket'}.csv`,
+             rows.map((r) => r.join(',')).join('\n'));
+  });
+
+  $('#rev-save').addEventListener('click', () => {
+    if (!reverseResult) return;
+    saveItem('fragment', `Pocket fragments · ${reverseResult.pdb_id || 'pocket'}`, {
+      pdb_id: reverseResult.pdb_id,
+      pocket_defined_by: reverseResult.pocket_defined_by,
+      fragments: reverseResult.fragments,
+      model: reverseResult.model,
+    }, `top ${reverseResult.fragments.length} of ${reverseResult.vocabulary_size} fragments`);
   });
 })();
