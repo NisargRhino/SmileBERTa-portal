@@ -139,9 +139,14 @@ def build(release, out_path, log=print):
     w = L.append
 
     # ------------------------------------------------------------- title page
-    w('# Per-atom pharmacophore prediction from crystallographic '
-      'protein–ligand interactions: pocket conditioning decides whether the '
-      'protein is used')
+    # Both directions in the title. The previous one named only pocket
+    # conditioning, so a reader of the title and abstract would not have known
+    # the pose-free retrieval direction existed -- it appeared for the first
+    # time in the Results. That was the wrong emphasis on its own terms, and
+    # more so once the corrected numbers shrank the conditioning effect while
+    # retrieval held up.
+    w('# Per-atom pharmacophore prediction and pose-free fragment retrieval '
+      'from crystallographic protein–ligand interactions')
     w('')
     w('[Author names and ORCIDs]')
     w('')
@@ -203,17 +208,42 @@ def build(release, out_path, log=print):
           'determined by geometry, and the open problem is prediction without '
           'one.' % _p(rule_auc))
         w('')
+    # The reverse direction is stated in the abstract, not left to appear for
+    # the first time in the Results. It is the direction that needs no pose,
+    # which is the one usable before a candidate molecule exists.
+    reverse_block = (reverse or {}).get('unseen_protein') or {}
+    if reverse_block and not reverse_block.get('error'):
+        w('**Results (second direction).** The per-atom model requires a pose, '
+          'so it cannot screen a fragment that has not been placed in the '
+          'site. We therefore also evaluate the pose-free direction: from '
+          'pocket residue composition alone, retrieving the BRICS fragments '
+          'observed bound. On held-out proteins this reaches %s recall@10 '
+          'against %s for a frequency prior that ignores the pocket entirely. '
+          'On pockets whose protein and chemistry are both unseen the two are '
+          'indistinguishable (%s against %s), which bounds the claim: '
+          'retrieval transfers to new members of represented families, not to '
+          'novel ones.'
+          % (_p((reverse_block.get('learned') or {}).get('recall@10')),
+             _p((reverse_block.get('frequency_prior') or {}).get('recall@10')),
+             _p(((((reverse or {}).get('both_unseen') or {}).get('learned'))
+                 or {}).get('recall@10')),
+             _p(((((reverse or {}).get('both_unseen') or {})
+                  .get('frequency_prior')) or {}).get('recall@10'))))
+        w('')
     w('**Contribution.** A reproducible per-atom interaction corpus with 3D '
       'pocket geometry; an evaluation protocol in which ablations act as build '
       'gates rather than reported afterthoughts; a controlled demonstration '
       'that the widely used pooled-descriptor conditioning is close to inert '
-      'while the same information delivered per atom is not; and a '
-      'zero-parameter baseline that bounds how much of this task is solved by '
-      'geometry alone.')
+      'while the same information delivered per atom is not; a zero-parameter '
+      'baseline that bounds how much of this task is solved by geometry alone; '
+      'and a pose-free pocket-to-fragment retrieval model evaluated against '
+      'the frequency prior that pocket-aware methods are rarely tested '
+      'against, reported with the regime in which it fails.')
     w('')
     w('**Keywords:** Fragment-based drug discovery, Protein–ligand '
       'interactions, Pharmacophore, Interaction fingerprints, Pocket '
-      'conditioning, Machine learning, Benchmark')
+      'conditioning, Fragment retrieval, Structure-based virtual screening, '
+      'Machine learning, Benchmark')
     w('')
 
     # ----------------------------------------------------------- introduction
