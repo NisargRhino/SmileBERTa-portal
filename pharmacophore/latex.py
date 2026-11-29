@@ -357,8 +357,43 @@ def build(release, out_dir, template_dir, log=print):
     w('')
 
     # ----------------------------------------------------- results & discussion
+
+    figure_dir = os.path.join(release, 'figures')
+    FIG_LABELS = {'corpus_overview': 'fig:corpus',
+                  'protein_coverage': 'fig:coverage',
+                  'ligand_promiscuity': 'fig:promiscuity',
+                  'conditioning_comparison': 'fig:conditioning',
+                  'subset_ablation': 'fig:subset',
+                  'training_curves': 'fig:curves'}
+    _figure_text = {name: (title, caption) for name, title, caption in P.FIGURES}
+
+    def figure(name):
+        """Emit one figure here, beside the text that discusses it.
+
+        Every figure used to be written in a single block after the whole
+        body, so LaTeX floated all eight to the end and they came out stacked
+        across five pages with no text around them. A float placed next to its
+        discussion lands on that page or the next.
+        """
+        if not os.path.exists(os.path.join(figure_dir, name + '.pdf')):
+            return
+        title, caption = _figure_text.get(name, ('', ''))
+        w('\\begin{figure}[ht]')
+        w('\\centering')
+        w('\\includegraphics[width=\\textwidth]{figures/%s.pdf}' % name)
+        w('\\caption{%s %s}\\label{%s}'
+          % (esc(title), esc(caption), FIG_LABELS.get(name, 'fig:' + name)))
+        w('\\end{figure}')
+        w('')
+
     w('\\section{Results and discussion}\\label{sec:results}')
     w('')
+    w('Figure~\\ref{fig:worked_example} shows what the two models produce on '
+      'two well-characterised complexes before any aggregate is reported, '
+      'because a macro-average cannot show whether the atoms selected are the '
+      'ones a medicinal chemist would point at.')
+    w('')
+    figure('worked_example')
     w('\\subsection{Corpus}\\label{sec:res-corpus}')
     w('')
     rows = [['Complexes', f"{stats['complexes']:,}"],
@@ -382,6 +417,11 @@ def build(release, out_dir, template_dir, log=print):
       'Data Bank.')
     w('')
 
+    # The promiscuity figure belongs to the subsection below, which is where
+    # it is first mentioned -- a float introduced before its own discussion
+    # reads as though it belongs to the preceding section.
+    figure('corpus_overview')
+    figure('protein_coverage')
     w('\\subsection{An upper bound on any ligand-only model}'
       '\\label{sec:ceiling}')
     w('')
@@ -408,6 +448,7 @@ def build(release, out_dir, template_dir, log=print):
                        'answer for every such pair.',
                        'tab:promiscuity', ['Property', 'Value'], rows, 'lr'))
 
+    figure('ligand_promiscuity')
     w('\\subsection{Pocket conditioning}\\label{sec:conditioning}')
     w('')
     w('Each model is compared against its own no-pocket control on the same '
@@ -454,6 +495,15 @@ def build(release, out_dir, template_dir, log=print):
       'which is the fact the label turns on.')
     w('')
 
+    w('The same comparison restricted to ligands seen in more than one '
+      'complex is in Figure~\\ref{fig:subset}, and the optimisation '
+      'histories behind every arm are in Figure~\\ref{fig:curves}; both arms '
+      'of each pair share a schedule, so a difference between them is not '
+      'a difference in training effort.')
+    w('')
+    figure('conditioning_comparison')
+    figure('subset_ablation')
+    figure('training_curves')
     w('\\subsection{How much of the task is the label definition?}'
       '\\label{sec:rules}')
     w('')
@@ -490,6 +540,12 @@ def build(release, out_dir, template_dir, log=print):
           'its own matched control.')
         w('')
 
+    w('Figure~\\ref{fig:per_type_auc_unseen_protein} breaks the same '
+      'comparison down by interaction type against the support available '
+      'for each, since a macro average over twelve types hides which of '
+      'them the pocket actually helps with.')
+    w('')
+    figure('per_type_auc_unseen_protein')
     w('\\subsection{Reverse direction: pocket to fragments}\\label{sec:reverse}')
     w('')
     if reverse:
@@ -520,24 +576,6 @@ def build(release, out_dir, template_dir, log=print):
           'indistinguishable from it. Retrieval of binding fragments therefore '
           'works when related chemistry has been seen, and does not yet '
           'generalise to a novel protein presented with novel chemistry.')
-        w('')
-
-    # --------------------------------------------------------------- figures
-    figure_dir = os.path.join(release, 'figures')
-    for name, title, caption in P.FIGURES:
-        if not os.path.exists(os.path.join(figure_dir, name + '.pdf')):
-            continue
-        label = {'corpus_overview': 'fig:corpus',
-                 'protein_coverage': 'fig:coverage',
-                 'ligand_promiscuity': 'fig:promiscuity',
-                 'conditioning_comparison': 'fig:conditioning',
-                 'subset_ablation': 'fig:subset',
-                 'training_curves': 'fig:curves'}.get(name, 'fig:' + name)
-        w('\\begin{figure}[ht]')
-        w('\\centering')
-        w('\\includegraphics[width=\\textwidth]{figures/%s.pdf}' % name)
-        w('\\caption{%s %s}\\label{%s}' % (esc(title), esc(caption), label))
-        w('\\end{figure}')
         w('')
 
     # ------------------------------------------------------------ conclusions

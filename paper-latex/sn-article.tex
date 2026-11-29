@@ -118,6 +118,14 @@ Accuracy is not reported. Approximately 69\% of ligand atoms carry no interactio
 
 \section{Results and discussion}\label{sec:results}
 
+Figure~\ref{fig:worked_example} shows what the two models produce on two well-characterised complexes before any aggregate is reported, because a macro-average cannot show whether the atoms selected are the ones a medicinal chemist would point at.
+
+\begin{figure}[ht]
+\centering
+\includegraphics[width=\textwidth]{figures/worked_example.pdf}
+\caption{Both directions on known complexes. Top: per-atom predictions for benzamidine in trypsin (3PTB) and donepezil in acetylcholinesterase (4EY7), with the atoms scored above threshold highlighted. The amidine nitrogens of benzamidine are recovered as the cationic hydrogen-bond donors that form the salt bridge to Asp189, and the aromatic systems of donepezil as the stacking and hydrophobic contacts. Bottom: the six highest-ranked fragments retrieved for the same trypsin pocket from residue composition alone, with no ligand and no pose supplied; benzamidine itself ranks first and guanidine sixth, both cationic motifs that the S1 specificity pocket selects for. These are outputs, not curated examples: a macro-average cannot show whether the atoms chosen are the ones a chemist would point at, and on a geometrically defined label set a model can score well while highlighting something unconvincing.}\label{fig:worked_example}
+\end{figure}
+
 \subsection{Corpus}\label{sec:res-corpus}
 
 \begin{table}[ht]
@@ -138,6 +146,18 @@ Atoms carrying an interaction & 30.6\%\\
 
 The distribution of interaction types, ligand sizes and resolutions, and the fate of rejected entries, are shown in Fig.~\ref{fig:corpus}. The corpus is concentrated on well-studied targets (Fig.~\ref{fig:coverage}), a bias inherited from the Protein Data Bank.
 
+\begin{figure}[ht]
+\centering
+\includegraphics[width=\textwidth]{figures/corpus_overview.pdf}
+\caption{Composition of the corpus. Interaction types by number of labelled ligand atoms (log scale); distribution of ligand size; crystallographic resolution; and the fate of candidate entries by rejection reason. Rejections are shown because a corpus whose exclusions are invisible cannot be audited.}\label{fig:corpus}
+\end{figure}
+
+\begin{figure}[ht]
+\centering
+\includegraphics[width=\textwidth]{figures/protein_coverage.pdf}
+\caption{Concentration of the corpus across proteins. Complexes per protein on log--log axes, and the cumulative share of complexes held by the most-studied proteins. The Protein Data Bank is heavily skewed towards a small number of well-studied targets and any corpus drawn from it inherits that skew.}\label{fig:coverage}
+\end{figure}
+
 \subsection{An upper bound on any ligand-only model}\label{sec:ceiling}
 
 If a molecule carried the same labels wherever it bound, a model could ignore the protein and still be correct. Taking every ligand bound to more than one protein and comparing its per-atom labels between those proteins (Fig.~\ref{fig:promiscuity}, Table~\ref{tab:promiscuity}), the median overlap is 0.250.
@@ -156,6 +176,12 @@ Pairs sharing no label & 20.4\%\\
 \botrule
 \end{tabular}
 \end{table}
+
+\begin{figure}[ht]
+\centering
+\includegraphics[width=\textwidth]{figures/ligand_promiscuity.pdf}
+\caption{The same molecule is labelled differently in different pockets. Jaccard overlap of per-atom interaction labels for one ligand bound to two different proteins, over all such pairs in the corpus, and the proportion of pairs that are labelled identically, partially or not at all. A ligand-only model must return one answer for every pair, so this distribution is an upper bound on what such a model can achieve.}\label{fig:promiscuity}
+\end{figure}
 
 \subsection{Pocket conditioning}\label{sec:conditioning}
 
@@ -190,67 +216,7 @@ The descriptor transformer gains little or nothing from the pocket, while a rand
 
 The shuffled-pocket controls refine the interpretation. Giving a trained descriptor model another complex's pocket degrades it measurably, while retraining without the pocket does not. Both are true: the model does read the descriptor, but a model retrained without it recovers the same performance from the ligand alone, because the molecule already implies what kind of site it occupies. The pooled descriptor is redundant rather than ignored. What it cannot express is that a specific atom faces a specific residue at a specific distance, which is the fact the label turns on.
 
-\subsection{How much of the task is the label definition?}\label{sec:rules}
-
-Interactions here are defined geometrically: a salt bridge is a charged ligand atom within 5.0\,\AA{} of an oppositely charged protein atom, a hydrophobic contact two apolar atoms within about 4.5\,\AA{}. The geometric model receives, per atom, distances to nearby pocket atoms with their element and residue class---much of what those definitions consume. A high absolute score could therefore reflect recovery of the label-generating rule rather than learned chemistry.
-
-\begin{table}[ht]
-\caption{Hand-coded rules reproducing the label definitions, with no parameters fitted, against the trained geometric model on the same test atoms.}\label{tab:rules}%
-\begin{tabular}{@{}lrrr@{}}
-\toprule
-Regime & Rule baseline & Geometric transformer & Test atoms\\
-\midrule
-unseen ligand & 0.7722 & 0.9887 & 108,620\\
-unseen protein & 0.7615 & 0.9912 & 90,594\\
-both unseen & 0.8155 & 0.9815 & 5,208\\
-\botrule
-\end{tabular}
-\end{table}
-
-These rules, with nothing fitted, outperform the descriptor transformer. The learned geometric model must therefore be read as improving on this baseline rather than on chance. The conclusion is that predicting interactions given a pose is largely determined by geometry; what remains open is prediction without a pose. This bounds the practical value of the forward model---if a pose is available, much of the answer follows from it---and leaves the conditioning comparison intact, since that compares each model with its own matched control.
-
-\subsection{Reverse direction: pocket to fragments}\label{sec:reverse}
-
-The per-atom model cannot screen candidate fragments against a pocket: it scores atoms from their distances to pocket atoms and so requires a pose, which for an untested fragment would have to come from docking---the step being replaced. We therefore trained a separate pose-free model mapping pocket residue composition to the fragments observed bound, decomposed with BRICS \cite{Degen2008}, and evaluated it as retrieval (Table~\ref{tab:reverse}).
-
-\begin{table}[ht]
-\caption{Retrieval of bound fragments from pocket composition, recall@10. The frequency prior ignores the pocket.}\label{tab:reverse}%
-\begin{tabular}{@{}lrrrr@{}}
-\toprule
-Regime & Vocabulary & Frequency prior & Nearest pocket & Learned\\
-\midrule
-unseen ligand & 403 & 0.3518 & 0.5287 & 0.4710\\
-unseen protein & 410 & 0.3842 & 0.4223 & 0.4284\\
-both unseen & 333 & 0.3901 & 0.3787 & 0.3909\\
-\botrule
-\end{tabular}
-\end{table}
-
-Pocket-aware retrieval beats the prior on the unseen-ligand and unseen-protein regimes but not on both-unseen, where it is indistinguishable from it. Retrieval of binding fragments therefore works when related chemistry has been seen, and does not yet generalise to a novel protein presented with novel chemistry.
-
-\begin{figure}[ht]
-\centering
-\includegraphics[width=\textwidth]{figures/worked_example.pdf}
-\caption{Both directions on known complexes. Top: per-atom predictions for benzamidine in trypsin (3PTB) and donepezil in acetylcholinesterase (4EY7), with the atoms scored above threshold highlighted. The amidine nitrogens of benzamidine are recovered as the cationic hydrogen-bond donors that form the salt bridge to Asp189, and the aromatic systems of donepezil as the stacking and hydrophobic contacts. Bottom: the six highest-ranked fragments retrieved for the same trypsin pocket from residue composition alone, with no ligand and no pose supplied; benzamidine itself ranks first and guanidine sixth, both cationic motifs that the S1 specificity pocket selects for. These are outputs, not curated examples: a macro-average cannot show whether the atoms chosen are the ones a chemist would point at, and on a geometrically defined label set a model can score well while highlighting something unconvincing.}\label{fig:worked_example}
-\end{figure}
-
-\begin{figure}[ht]
-\centering
-\includegraphics[width=\textwidth]{figures/corpus_overview.pdf}
-\caption{Composition of the corpus. Interaction types by number of labelled ligand atoms (log scale); distribution of ligand size; crystallographic resolution; and the fate of candidate entries by rejection reason. Rejections are shown because a corpus whose exclusions are invisible cannot be audited.}\label{fig:corpus}
-\end{figure}
-
-\begin{figure}[ht]
-\centering
-\includegraphics[width=\textwidth]{figures/protein_coverage.pdf}
-\caption{Concentration of the corpus across proteins. Complexes per protein on log--log axes, and the cumulative share of complexes held by the most-studied proteins. The Protein Data Bank is heavily skewed towards a small number of well-studied targets and any corpus drawn from it inherits that skew.}\label{fig:coverage}
-\end{figure}
-
-\begin{figure}[ht]
-\centering
-\includegraphics[width=\textwidth]{figures/ligand_promiscuity.pdf}
-\caption{The same molecule is labelled differently in different pockets. Jaccard overlap of per-atom interaction labels for one ligand bound to two different proteins, over all such pairs in the corpus, and the proportion of pairs that are labelled identically, partially or not at all. A ligand-only model must return one answer for every pair, so this distribution is an upper bound on what such a model can achieve.}\label{fig:promiscuity}
-\end{figure}
+The same comparison restricted to ligands seen in more than one complex is in Figure~\ref{fig:subset}, and the optimisation histories behind every arm are in Figure~\ref{fig:curves}; both arms of each pair share a schedule, so a difference between them is not a difference in training effort.
 
 \begin{figure}[ht]
 \centering
@@ -270,11 +236,51 @@ Pocket-aware retrieval beats the prior on the unseen-ligand and unseen-protein r
 \caption{Validation curves for the pocket and no-pocket arms. Model selection used validation macro AUC only; each test set was evaluated once, at the end.}\label{fig:curves}
 \end{figure}
 
+\subsection{How much of the task is the label definition?}\label{sec:rules}
+
+Interactions here are defined geometrically: a salt bridge is a charged ligand atom within 5.0\,\AA{} of an oppositely charged protein atom, a hydrophobic contact two apolar atoms within about 4.5\,\AA{}. The geometric model receives, per atom, distances to nearby pocket atoms with their element and residue class---much of what those definitions consume. A high absolute score could therefore reflect recovery of the label-generating rule rather than learned chemistry.
+
+\begin{table}[ht]
+\caption{Hand-coded rules reproducing the label definitions, with no parameters fitted, against the trained geometric model on the same test atoms.}\label{tab:rules}%
+\begin{tabular}{@{}lrrr@{}}
+\toprule
+Regime & Rule baseline & Geometric transformer & Test atoms\\
+\midrule
+unseen ligand & 0.7722 & 0.9887 & 108,620\\
+unseen protein & 0.7615 & 0.9912 & 90,594\\
+both unseen & 0.8155 & 0.9815 & 5,208\\
+\botrule
+\end{tabular}
+\end{table}
+
+These rules, with nothing fitted, outperform the descriptor transformer. The learned geometric model must therefore be read as improving on this baseline rather than on chance. The conclusion is that predicting interactions given a pose is largely determined by geometry; what remains open is prediction without a pose. This bounds the practical value of the forward model---if a pose is available, much of the answer follows from it---and leaves the conditioning comparison intact, since that compares each model with its own matched control.
+
+Figure~\ref{fig:per_type_auc_unseen_protein} breaks the same comparison down by interaction type against the support available for each, since a macro average over twelve types hides which of them the pocket actually helps with.
+
 \begin{figure}[ht]
 \centering
 \includegraphics[width=\textwidth]{figures/per_type_auc_unseen_protein.pdf}
 \caption{Per-interaction-type performance on held-out proteins. AUC per interaction type with and without the pocket, over the support available for each type. Support is plotted on the same axes because an AUC computed on tens of atoms and one computed on tens of thousands are different claims.}\label{fig:per_type_auc_unseen_protein}
 \end{figure}
+
+\subsection{Reverse direction: pocket to fragments}\label{sec:reverse}
+
+The per-atom model cannot screen candidate fragments against a pocket: it scores atoms from their distances to pocket atoms and so requires a pose, which for an untested fragment would have to come from docking---the step being replaced. We therefore trained a separate pose-free model mapping pocket residue composition to the fragments observed bound, decomposed with BRICS \cite{Degen2008}, and evaluated it as retrieval (Table~\ref{tab:reverse}).
+
+\begin{table}[ht]
+\caption{Retrieval of bound fragments from pocket composition, recall@10. The frequency prior ignores the pocket.}\label{tab:reverse}%
+\begin{tabular}{@{}lrrrr@{}}
+\toprule
+Regime & Vocabulary & Frequency prior & Nearest pocket & Learned\\
+\midrule
+unseen ligand & 403 & 0.3518 & 0.5287 & 0.4710\\
+unseen protein & 410 & 0.3842 & 0.4223 & 0.4284\\
+both unseen & 333 & 0.3901 & 0.3787 & 0.3909\\
+\botrule
+\end{tabular}
+\end{table}
+
+Pocket-aware retrieval beats the prior on the unseen-ligand and unseen-protein regimes but not on both-unseen, where it is indistinguishable from it. Retrieval of binding fragments therefore works when related chemistry has been seen, and does not yet generalise to a novel protein presented with novel chemistry.
 
 \section{Conclusions}\label{sec:conclusions}
 

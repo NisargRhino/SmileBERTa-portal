@@ -193,10 +193,17 @@ def vancouver(entry):
 def bibtex(entry):
     """A BibTeX record for the Springer Nature template's bibliography."""
     kind = 'article' if entry.get('journal') else 'misc'
-    fields = [('author', ' and '.join(entry['authors'])),
+    # Each name is brace-protected. Written bare, BibTeX parses "Erlanson DA"
+    # as the first name "Erlanson" and the surname "DA", and the Vancouver
+    # style then prints it as "DA E" -- which is what every one of the sixteen
+    # references did in the first compiled PDF. Braces make the whole string
+    # an indivisible surname, so it is printed as written.
+    fields = [('author', ' and '.join('{%s}' % a for a in entry['authors'])),
               ('title', '{%s}' % entry['title'])]
     if entry.get('journal'):
-        fields.append(('journal', entry['journal']))
+        # Braced: an arXiv identifier such as 2010.09885 lost its decimal
+        # point to the style's sentence-casing and printed as arXiv:201009885.
+        fields.append(('journal', '{%s}' % entry['journal']))
     if entry.get('year'):
         fields.append(('year', str(entry['year'])))
     if entry.get('volume'):
