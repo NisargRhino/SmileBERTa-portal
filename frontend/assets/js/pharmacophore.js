@@ -145,7 +145,7 @@
     btn.disabled = true; btn.textContent = 'Ranking…';
     try {
       reverseResult = await api('/pharmacophore/fragments',
-        { body: { pdb_id: pdb, top: 15 }, timeout: 180000 });
+        { body: { pdb_id: pdb, top: 15, dark: true }, timeout: 180000 });
       renderReverse();
       $('#rev-out').hidden = false;
     } catch (e) {
@@ -206,7 +206,10 @@
     btn.disabled = true; btn.textContent = 'Predicting…';
     try {
       result = await api('/pharmacophore',
-        { body: { smiles, pdb_id: pdb || undefined }, timeout: 180000 });
+        // dark: true matches what core.js sends to /depict -- the default
+        // draws black bonds, which vanish against this theme.
+        { body: { smiles, pdb_id: pdb || undefined, dark: true },
+          timeout: 180000 });
       render();
       $('#out').hidden = false;
     } catch (e) {
