@@ -30,7 +30,7 @@
   // asks first and says plainly when it is not there.
   async function checkStatus() {
     try {
-      const s = await api('/pharmacophore/status', null, 'GET');
+      const s = await api('/pharmacophore/status');
       if (!s.available) {
         $('#unavailable').hidden = false;
         $('#unavailable-msg').innerHTML =
@@ -56,7 +56,7 @@
   // number shown on its own would read as a result when it is not one.
   async function loadAccuracy() {
     let a;
-    try { a = await api('/pharmacophore/accuracy', null, 'GET'); } catch (e) { return; }
+    try { a = await api('/pharmacophore/accuracy'); } catch (e) { return; }
     if (!a || !a.available) return;
     const regime = a.regimes.unseen_protein || Object.values(a.regimes)[0];
     if (!regime) return;
@@ -116,7 +116,7 @@
     // Probed with a real request: the reverse model is a separate checkpoint
     // and may be absent while the forward one is present.
     try {
-      await api('/pharmacophore/fragments', { pdb_id: '', probe: true });
+      await api('/pharmacophore/fragments', { body: { pdb_id: '', probe: true } });
     } catch (e) {
       const msg = String(e.message || '');
       if (/no trained reverse model|not installed/i.test(msg)) {
@@ -144,7 +144,8 @@
     const btn = $('#rev-run');
     btn.disabled = true; btn.textContent = 'Ranking…';
     try {
-      reverseResult = await api('/pharmacophore/fragments', { pdb_id: pdb, top: 15 });
+      reverseResult = await api('/pharmacophore/fragments',
+        { body: { pdb_id: pdb, top: 15 }, timeout: 180000 });
       renderReverse();
       $('#rev-out').hidden = false;
     } catch (e) {
@@ -204,7 +205,8 @@
     const btn = $('#run');
     btn.disabled = true; btn.textContent = 'Predicting…';
     try {
-      result = await api('/pharmacophore', { smiles, pdb_id: pdb || undefined });
+      result = await api('/pharmacophore',
+        { body: { smiles, pdb_id: pdb || undefined }, timeout: 180000 });
       render();
       $('#out').hidden = false;
     } catch (e) {
