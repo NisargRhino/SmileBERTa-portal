@@ -898,6 +898,25 @@ def admin_feedback(user):
 
 # ── ADMET ────────────────────────────────────────────────────────────────────
 
+def _free_transformers():
+    """Release the cached RoBERTa models before a memory-heavy request.
+
+    The same thing docking does before preparing a receptor. This service has
+    512 MB; warm-up leaves a transformer resident, and the pharmacophore
+    routes then add torch, a checkpoint and a parsed structure on top. The
+    first production call to /pharmacophore returned 502 and took the whole
+    process with it.
+
+    Cheap to get wrong in the other direction too, so it is only called on the
+    pharmacophore routes, not globally: evicting the classifier on every
+    request would make /classify_smiles reload a 250 MB model each time.
+    """
+    try:
+        models.unload_all()
+    except Exception:
+        pass
+
+
 @app.route('/pharmacophore/status')
 def pharmacophore_status():
     """Whether the model is available, and what it actually measured.
@@ -983,6 +1002,13 @@ def pharmacophore_route():
             smiles = chosen['smiles']
         except Exception as e:
             return err(f'Could not build a pocket from {pdb_id}: {e}', 502)
+
+    # Free the RoBERTa models first, exactly as docking does. The API runs on
+    # a 512 MB tier with a transformer already resident from warm-up; adding
+    # torch, a second checkpoint and a parsed structure on top of that killed
+    # the service with a 502 the first time this route was called in
+    # production. The classifier reloads on its next request.
+    _free_transformers()
 
     try:
         out = ph_serve.predict(smiles, pocket_record=pocket_record,
@@ -1105,6 +1131,8 @@ def pharmacophore_fragments_route():
 
     if not residues:
         return err('that entry has no pocket residues to describe', 422)
+
+    _free_transformers()
 
     try:
         out = RS.predict(residues, top=int(data.get('top', 15)))
