@@ -17,7 +17,7 @@ SCRATCH=/private/tmp/claude-501/-Users-nisargshah-Documents-cs-SmileBERTa-portal
 RELEASE="${RELEASE:-corpus/v1}"
 STALL_MINUTES="${STALL_MINUTES:-18}"
 POLL="${POLL:-60}"
-LOGS="$SCRATCH/priority2.log $SCRATCH/followon.log"
+LOGS="$SCRATCH/finish.log $SCRATCH/followon.log"
 
 newest_log_age_minutes() {
   local newest=0 now; now=$(date +%s)
@@ -39,7 +39,7 @@ busy_cpu() {
   [ "${total:-0}" -gt 5 ]
 }
 
-runner_alive() { pgrep -f 'priority_run\.sh|follow_on\.sh' > /dev/null; }
+runner_alive() { pgrep -f 'priority_run\.sh|follow_on\.sh|finish_run\.sh' > /dev/null; }
 
 say() { echo "[$(date '+%H:%M:%S')] $*"; }
 
