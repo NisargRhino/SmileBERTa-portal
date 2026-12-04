@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Pharmacophores from crystal contacts — SmileBERTa</title>
+  <meta name="description" content="How per-atom interaction labels are read from crystal structures, why pocket conditioning matters, and the zero-parameter baseline that bounds the task.">
+  <link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="assets/css/styles.css">
+  <style>
+    .pill-row { display: flex; gap: 7px; flex-wrap: wrap; margin: 14px 0 6px; }
+    .pill { font-size: .72rem; padding: 3px 9px; border-radius: 99px; border: 1px solid var(--border); color: var(--text-2); font-family: var(--mono); }
+    .num-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 11px; margin: 20px 0; }
+    .num { border: 1px solid var(--border); border-radius: 8px; padding: 13px; background: var(--panel); }
+    .num b { font-family: var(--mono); font-size: 1.25rem; display: block; }
+    .num span { font-size: .74rem; color: var(--text-2); display: block; margin-top: 4px; line-height: 1.45; }
+    .warn { border-left: 3px solid var(--amber); background: var(--bg-2); padding: 12px 14px; border-radius: 6px; margin: 20px 0; font-size: .88rem; line-height: 1.6; }
+  </style>
+  <script src="assets/js/core.js" defer></script>
+  <script src="assets/js/learn.js" defer></script>
+</head>
+<body>
+  <div id="site-nav"></div>
+  <main class="container">
+    <div class="page-head">
+      <div class="crumbs"><a href="./">Home</a><span>/</span><a href="learn">Learn</a><span>/</span><span>Pharmacophores</span></div>
+      <div class="eyebrow">Technical guide · 11 min read</div>
+      <h1>Pharmacophores from crystal contacts</h1>
+      <p class="lead">What the Pharmacophore Predictor actually does: where its labels come from, why they are observations rather than predictions, what “pocket conditioning” means, and the baseline you should judge every number against.</p>
+    </div>
+    <div class="doc-layout">
+      <nav class="doc-toc" aria-label="On this page"></nav>
+      <article class="doc">
+
+        <h2 id="problem">The problem with docking scores</h2>
+        <p>Fragment-based drug discovery starts from small, weakly binding molecules and grows them into leads. The decision it rests on — which fragment binds, and through which atoms — is usually made with a docking score.</p>
+        <p>At fragment scale that score is a weak label. It is dominated by heavy-atom count, so bigger fragments win almost by default, and its error is wider than the whole range being ranked. A model trained on it learns the scoring function's biases, not chemistry. That is not a tuning problem; a model cannot learn a better signal than its labels carry.</p>
+
+        <h2 id="labels">Labels you can observe instead</h2>
+        <p>A solved crystal structure records where every atom is. From the geometry you can read off, for each heavy atom of the ligand, which interactions it makes with the protein — a hydrogen bond, a salt bridge, π-stacking, a hydrophobic contact. These are measurements of a real complex, not predictions about a hypothetical one.</p>
+        <div class="pill-row">
+          <span class="pill">Hydrophobic</span><span class="pill">HBDonor</span><span class="pill">HBAcceptor</span>
+          <span class="pill">Cationic</span><span class="pill">Anionic</span><span class="pill">PiStacking</span>
+          <span class="pill">PiCation</span><span class="pill">CationPi</span><span class="pill">XBDonor</span>
+          <span class="pill">XBAcceptor</span><span class="pill">MetalDonor</span><span class="pill">MetalAcceptor</span>
+        </div>
+        <p>Every X-ray entry in the Protein Data Bank at 2.5 Å or better was processed this way, rejecting cofactors, crystallisation additives and ligands that do not sit in a pocket.</p>
+        <div class="num-row">
+          <div class="num"><b>48,150</b><span>protein–ligand complexes</span></div>
+          <div class="num"><b>8,121</b><span>distinct proteins</span></div>
+          <div class="num"><b>25,042</b><span>distinct ligands</span></div>
+          <div class="num"><b>1,195,427</b><span>labelled heavy atoms</span></div>
+        </div>
+
+        <h2 id="task">What the model predicts</h2>
+        <p>You give it a molecule. For every heavy atom it returns a probability for each of the twelve interaction types. Because the task is to <em>label the atoms you supplied</em>, a predicted pharmacophore is a substructure of your input by construction — the model cannot invent atoms that are not there. That was a real failure mode of the earlier fragment model, which returned strings that were often not substructures of their own input.</p>
+
+        <h2 id="pocket">Why the pocket has to be delivered per atom</h2>
+        <p>The same molecule does different things in different pockets. If a model only sees the ligand, it can memorise “this molecule usually donates a hydrogen bond here” and be right often enough to look good, while ignoring the protein entirely.</p>
+        <p>So the pocket has to reach the model. <em>How</em> it reaches the model turns out to matter more than the size of the model. Two ways were compared at identical parameter count, depth and training schedule:</p>
+        <ul>
+          <li><b>Pooled.</b> Summarise the pocket into one vector and add it to every atom alike. Nearly inert — removing the pocket entirely costs almost nothing.</li>
+          <li><b>Per atom.</b> Give each ligand atom the distances to its sixteen nearest pocket atoms. This is the arm that actually uses the protein.</li>
+        </ul>
+        <p>The difference between those two is the whole finding. It is also why the tool asks for a PDB entry: without a bound pose there are no distances, and the answer falls back to “which atoms of this molecule tend to interact”, which is a weaker and different claim.</p>
+
+        <h2 id="baseline">The number you should judge it against</h2>
+        <p>Here is the part most write-ups leave out. The labels are <em>defined</em> geometrically — a salt bridge is a charged ligand atom within 5.0 Å of an oppositely charged protein atom. The model is given per-atom distances to nearby protein atoms, so it has much of what that definition consumes.</p>
+        <p>Hand-coded rules that just reproduce the definitions, with <b>no parameters fitted at all</b>, reach <b>0.7615</b> macro AUC on held-out proteins. So the model's 0.9912 should be read against 0.7615, not against 0.5.</p>
+        <div class="warn">
+          Given a bound pose, this task is largely determined by geometry. That is a real result, and it bounds what any method of this kind can claim. The open problem is prediction <em>without</em> a pose.
+        </div>
+
+        <h2 id="accuracy">How accurate is it, per molecule</h2>
+        <p>Aggregate AUC pools every atom of every test molecule into one pile, which rewards getting the easy atoms of easy molecules right. Scored one held-out ligand at a time, against proteins never seen in training:</p>
+        <div class="num-row">
+          <div class="num"><b>82.3%</b><span>of the truly interacting atoms found</span></div>
+          <div class="num"><b>95.0%</b><span>of ligands with at least half found</span></div>
+          <div class="num"><b>8.8%</b><span>of ligands exactly right, atom for atom</span></div>
+          <div class="num"><b>68.1%</b><span>what predicting “nothing” scores</span></div>
+        </div>
+        <p>That last figure is the one to keep in mind. About 30% of ligand atoms make a contact, so a model that predicts no interaction anywhere still scores 68% per-atom accuracy while finding nothing. Any accuracy number for this task is meaningless without it.</p>
+
+        <h2 id="reverse">The other direction: pocket to fragments</h2>
+        <p>The per-atom model needs a pose, so it cannot screen a fragment that has not been placed in the site — placing it would mean docking, which is the step being replaced. A second model handles the question you ask <em>before</em> you have a candidate: given this pocket, which chemistry tends to be found in it?</p>
+        <p>It uses residue composition and size only — no ligand, no pose — and ranks a fixed vocabulary of 453 BRICS fragments. On held-out proteins it reaches 0.4284 recall@10 against 0.3842 for a frequency prior that ignores the pocket entirely, so the pocket is worth about 0.044.</p>
+        <div class="warn">
+          On sites where the protein <em>and</em> the chemistry are both new, the margin over that prior is 0.0008 — indistinguishable. It transfers to new members of familiar protein families, not to genuinely novel ones. Benzene sits in a great many pockets, and a retrieval model reported without the frequency prior beside it can look strong while using nothing about the protein.
+        </div>
+
+        <h2 id="limits">Limitations worth knowing</h2>
+        <ul>
+          <li><b>A pose is required for a site-specific answer.</b> Without one you get the ligand-only claim, and the page says which you are looking at.</li>
+          <li><b>Pockets are defined by a bound ligand</b> (residues within 6.5 Å), so an apo structure needs a pocket finder first, and that shift is untested.</li>
+          <li><b>Proteins are grouped by UniProt accession, not sequence identity</b>, so the held-out-protein split is easier than clustering at 30% identity would be.</li>
+          <li><b>No prospective validation.</b> Every number is retrospective on held-out crystal structures.</li>
+          <li>Acyclic ligands and cofactors are excluded from training.</li>
+        </ul>
+
+        <h2 id="use">Using it</h2>
+        <p>Open the <a href="pharmacophore">Pharmacophore Predictor</a>. Paste a SMILES string for a ligand-only answer, or add a PDB entry in which that molecule is bound for a site-specific one. The second tab goes the other way: give it a PDB entry and it ranks fragments for that pocket, which you can send straight to <a href="combine">Fragment Linking</a>.</p>
+        <p>Both models are public under the MIT licence, and every number above is reproducible from the released corpus and weights.</p>
+
+      </article>
+    </div>
+  </main>
+  <div id="site-footer"></div>
+</body>
+</html>

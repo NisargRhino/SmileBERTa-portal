@@ -21,7 +21,7 @@ services:
       - key: ANTHROPIC_API_KEY
         sync: false
       - key: BERT_FREE_TURNS
-        value: "20"
+        value: "5"
 
   # Docking is not a Render service. It runs on a dedicated VPS, because Vina is
   # CPU-bound and Render's cores cost roughly ten times as much per core. The

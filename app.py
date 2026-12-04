@@ -4,6 +4,7 @@ import json
 import os
 import secrets
 import threading
+from collections import OrderedDict
 import time
 from functools import wraps
 
@@ -923,6 +924,62 @@ def _free_transformers():
         pass
 
 
+# ── Pocket cache ─────────────────────────────────────────────────────────────
+# Demo traffic hits the same handful of entries over and over -- 3PTB, 4EY7,
+# 1HSG are the examples on the page -- and each request otherwise re-fetches
+# the structure from RCSB, re-parses it and re-derives the pocket, about 1.2s
+# of the 1.5s a prediction takes.
+#
+# Only the derived records are cached, never the raw PDB text: the text is
+# hundreds of kilobytes per entry and this service has 512 MB, while a pocket
+# record is a few kilobytes. Small and bounded, so a burst of visitors cannot
+# grow it without limit.
+_POCKET_CACHE = OrderedDict()
+_POCKET_CACHE_MAX = 12
+_pocket_lock = threading.Lock()
+
+
+def _pocket_entries(pdb_id):
+    """Usable complexes for one PDB entry, cached by identifier.
+
+    Returns a list of small dicts rather than the records complexes.select
+    produces, because those carry the full structure text and an RDKit
+    molecule. The pose and the pocket are what the models need.
+    """
+    with _pocket_lock:
+        hit = _POCKET_CACHE.get(pdb_id)
+        if hit is not None:
+            _POCKET_CACHE.move_to_end(pdb_id)
+            return hit
+
+    from pharmacophore import complexes as C
+    from pharmacophore import serve as ph_serve
+
+    found = [r for r in C.select(pdb_id, uniprot=False) if not r.get('rejected')]
+    entries = []
+    for rec in found:
+        try:
+            pocket = ph_serve.pocket_from_pdb(rec['pdb_text'], rec['ligand_mol'])
+        except Exception:
+            continue
+        entries.append({
+            'comp_id': rec['comp_id'],
+            'smiles': rec['smiles'],
+            'inchikey': rec.get('inchikey'),
+            'pocket_record': pocket,
+            # Flattened here so the reverse route does not need the structure.
+            'pocket_residues': ['%s %s%s' % (k[0], k[1], k[2])
+                                for k in (rec.get('pocket') or {})],
+        })
+
+    with _pocket_lock:
+        _POCKET_CACHE[pdb_id] = entries
+        _POCKET_CACHE.move_to_end(pdb_id)
+        while len(_POCKET_CACHE) > _POCKET_CACHE_MAX:
+            _POCKET_CACHE.popitem(last=False)
+    return entries
+
+
 @app.route('/pharmacophore/status')
 def pharmacophore_status():
     """Whether the model is available, and what it actually measured.
@@ -990,11 +1047,10 @@ def pharmacophore_route():
         if not (len(pdb_id) == 4 and pdb_id.isalnum()):
             return err('pdb_id must be a 4-character PDB code')
         try:
-            from pharmacophore import complexes as C
-            # uniprot=False: the accession is not used here, and fetching it
-            # loads a 394 MB mapping table that killed this service.
-            found = [r for r in C.select(pdb_id, uniprot=False)
-                     if not r.get('rejected')]
+            # Cached by identifier: the derived pocket, not the structure
+            # text. Repeat requests for the same entry -- which is most demo
+            # traffic -- skip the RCSB fetch and the parse.
+            found = _pocket_entries(pdb_id)
             if not found:
                 return err(f'No usable ligand found in {pdb_id}', 404)
             # Match the requested molecule to a ligand in the entry; without a
@@ -1031,8 +1087,7 @@ def pharmacophore_route():
                 names = ', '.join(sorted({r['comp_id'] for r in found})[:8])
                 return err(f'{pdb_id} does not contain that molecule. '
                            f'Ligands present: {names}', 404)
-            pocket_record = ph_serve.pocket_from_pdb(chosen['pdb_text'],
-                                                     chosen['ligand_mol'])
+            pocket_record = chosen['pocket_record']
             smiles = chosen['smiles']
         except Exception as e:
             return err(f'Could not build a pocket from {pdb_id}: {e}', 502)
@@ -1137,11 +1192,10 @@ def pharmacophore_fragments_route():
         if not (len(pdb_id) == 4 and pdb_id.isalnum()):
             return err('pdb_id must be a 4-character PDB code')
         try:
-            from pharmacophore import complexes as C
-            # uniprot=False: the accession is not used here, and fetching it
-            # loads a 394 MB mapping table that killed this service.
-            found = [r for r in C.select(pdb_id, uniprot=False)
-                     if not r.get('rejected')]
+            # Cached by identifier: the derived pocket, not the structure
+            # text. Repeat requests for the same entry -- which is most demo
+            # traffic -- skip the RCSB fetch and the parse.
+            found = _pocket_entries(pdb_id)
             if not found:
                 return err(f'No usable ligand found in {pdb_id}', 404)
             chosen = found[0]
@@ -1160,9 +1214,6 @@ def pharmacophore_fragments_route():
             # descriptor counts residue names and a different spelling would
             # silently produce an all-zero profile.
             residues = list(chosen.get('pocket_residues') or [])
-            if not residues and chosen.get('pocket'):
-                residues = ['%s %s%s' % (r[0], r[1], r[2])
-                            for r in chosen['pocket']]
             # Named explicitly: the pocket came from a bound ligand, so this is
             # not an apo-structure result even though the model needs no pose.
             context = {'pdb_id': pdb_id, 'comp_id': chosen['comp_id'],

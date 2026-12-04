@@ -30,7 +30,8 @@
   // asks first and says plainly when it is not there.
   async function checkStatus() {
     try {
-      const s = await api('/pharmacophore/status');
+      const s = await api('/pharmacophore/status', { timeout: 120000, retries: 1 });
+      $('#loading').hidden = true;
       if (!s.available) {
         $('#unavailable').hidden = false;
         $('#unavailable-msg').innerHTML =
@@ -41,8 +42,11 @@
       $('#tool').hidden = false;
       return s;
     } catch (e) {
+      $('#loading').hidden = true;
       $('#unavailable').hidden = false;
-      $('#unavailable-msg').textContent = 'Could not reach the API.';
+      $('#unavailable-msg').textContent =
+        'Could not reach the API (' + (e.message || 'network error') + '). '
+        + 'If the service was asleep, reloading usually works.';
       return null;
     }
   }
@@ -178,6 +182,7 @@
     $('#rev-provenance').innerHTML = bits.map((b) => `<div style="margin-bottom:7px">${b}</div>`).join('');
 
     $('#rev-count').textContent = `top ${r.fragments.length} of ${r.vocabulary_size}`;
+    refreshLibrary();
     $('#rev-frags').innerHTML = r.fragments.map((f) => {
       const drivers = (f.driven_by || []).map((d) =>
         `<span class="driver ${d.effect > 0 ? 'up' : 'down'}">${esc(d.residue)} ${d.effect > 0 ? '+' : ''}${d.effect.toFixed(3)}</span>`).join('');
@@ -192,7 +197,7 @@
           ${drivers ? `<div class="drivers">${drivers}</div>` : ''}
         </div>
         <button class="btn btn-sm" data-add="${r.fragments.indexOf(f)}"
-                title="Add to your fragment library for linking">+ Library</button>
+                data-smiles="${esc(f.smiles)}">+ Library</button>
       </div>`;
     }).join('');
   }
@@ -367,6 +372,43 @@
     }, `${result.pharmacophore_atoms.length} of ${result.n_heavy_atoms} atoms · ${where}`);
   });
 
+
+  // Which fragments are already in the library, so each row can say so.
+  // Without this the only feedback was a toast that vanished: after "Top 5 to
+  // library" nothing on the rows changed, so there was no way to tell which
+  // five had been added, or that each row had its own button at all.
+  let inLibrary = new Set();
+
+  async function refreshLibrary() {
+    try {
+      const lib = await library.list();
+      inLibrary = new Set((lib || []).map((f) => f.smiles));
+    } catch (e) {
+      inLibrary = new Set();
+    }
+    markLibraryState();
+  }
+
+  function markLibraryState() {
+    $$('#rev-frags [data-add]').forEach((btn) => {
+      const saved = inLibrary.has(btn.dataset.smiles);
+      btn.classList.toggle('saved', saved);
+      btn.textContent = saved ? '\u2713 In library' : '+ Library';
+      btn.disabled = saved;
+      btn.title = saved
+        ? 'Already in your fragment library'
+        : 'Add this fragment to your library for linking';
+    });
+    const el = $('#rev-lib-count');
+    if (el) {
+      const here = (reverseResult ? reverseResult.fragments : [])
+        .filter((f) => inLibrary.has(f.smiles)).length;
+      el.textContent = here
+        ? here + ' of these saved \u00b7 ' + inLibrary.size + ' in your library'
+        : inLibrary.size + ' in your library';
+    }
+  }
+
   // ── Saving fragments for linking ──────────────────────────────────────────
   // SB.library is what the Fragment Linking page reads, so a fragment added
   // here shows up there ready to be combined. That is the whole point of
@@ -375,9 +417,18 @@
   async function addToLibrary(smiles, score) {
     try {
       await library.add(smiles, { source: 'pharmacophore pocket retrieval', score });
-      toast('Added to your fragment library', 'ok');
+      inLibrary.add(smiles);
+      markLibraryState();
+      toast('Added \u2014 now available on Fragment Linking', 'ok');
     } catch (e) {
-      toast(e.message || 'Could not add', 'error');
+      // "Already in library" is a success from the user's point of view.
+      if (/already/i.test(e.message || '')) {
+        inLibrary.add(smiles);
+        markLibraryState();
+        toast('Already in your library', 'ok');
+      } else {
+        toast(e.message || 'Could not add', 'error');
+      }
     }
   }
 
@@ -390,14 +441,26 @@
 
   $('#rev-add-all').addEventListener('click', async () => {
     if (!reverseResult) return;
+    const addAllBtn = $('#rev-add-all');
+    addAllBtn.disabled = true;
     const top = reverseResult.fragments.slice(0, 5);
     let added = 0, skipped = 0;
     for (const f of top) {
-      try { await library.add(f.smiles, { source: 'pharmacophore pocket retrieval', score: f.score }); added++; }
-      catch (e) { skipped++; }   // already present is the usual reason
+      try {
+        await library.add(f.smiles, { source: 'pharmacophore pocket retrieval', score: f.score });
+        added++;
+      } catch (e) {
+        skipped++;   // already present is the usual reason
+      }
+      inLibrary.add(f.smiles);
+      markLibraryState();        // row by row, so the effect is visible
     }
-    toast(`Added ${added} fragment${added === 1 ? '' : 's'}` +
-          (skipped ? ` · ${skipped} already in your library` : ''), 'ok');
+    addAllBtn.disabled = false;
+    toast(added
+      ? `Added ${added} fragment${added === 1 ? '' : 's'}`
+        + (skipped ? `, ${skipped} already there` : '')
+        + ' — open Fragment Linking to combine them'
+      : 'All five were already in your library', 'ok');
   });
 
   $('#rev-csv').addEventListener('click', () => {

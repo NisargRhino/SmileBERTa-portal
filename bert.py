@@ -61,7 +61,10 @@ EFFORT = os.environ.get('BERT_EFFORT', 'medium').strip()
 
 # Free allowance per day, per identity. A turn is one user message plus every
 # tool call and model round trip it takes to answer it.
-FREE_TURNS_PER_DAY = int(os.environ.get('BERT_FREE_TURNS', '20'))
+# Five a day by default. Bert's per-turn cost is the platform's largest
+# variable expense, and the env var stays so it can be raised without a
+# deploy.
+FREE_TURNS_PER_DAY = int(os.environ.get('BERT_FREE_TURNS', '5'))
 MAX_TOOL_CALLS = int(os.environ.get('BERT_MAX_TOOL_CALLS', '24'))   # per turn
 MAX_DOCKS = int(os.environ.get('BERT_MAX_DOCKS', '4'))              # per turn
 MAX_HISTORY = 24                                                      # messages kept

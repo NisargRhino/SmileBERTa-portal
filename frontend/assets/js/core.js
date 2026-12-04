@@ -108,6 +108,7 @@
     { href: 'fragmentation', icon: 'split', title: 'Fragment Prediction', desc: 'Predict binding fragments with SmileBERTa' },
   ];
   const LEARN = [
+    { href: 'learn-pharmacophore', icon: 'target', title: 'Pharmacophores from crystal contacts', desc: 'Measured interactions, pocket conditioning, and the baseline that bounds the task' },
     { href: 'learn-fragmentation', icon: 'split', title: 'How fragmentation works', desc: 'Tokenizers, transformers, decoding' },
     { href: 'learn-classification', icon: 'tag', title: 'How classification works', desc: 'From SMILES to therapeutic class' },
     { href: 'learn-docking', icon: 'target', title: 'Docking & scoring', desc: 'Search boxes, Vina scoring, poses' },

@@ -15,7 +15,7 @@
       href: './#tools',
       status: 'available',
       features: [
-        ['All eight tools', true, 'Fragment prediction, classification, linking, builder, docking, structure studio, ADMET, Model Hub.'],
+        [`All ${SB.TOOLS.length} tools`, true, SB.TOOLS.map((t) => t.title).join(', ') + '.'],
         ['Protein–ligand docking', true, '2 jobs at a time, 40 an hour — enough for a full afternoon of work.'],
         ['ADMET screening', true, 'Up to 200 compounds in one batch.'],
         ['Save your work', true, 'Molecules, docking runs and structures in your workspace.'],
