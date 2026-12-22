@@ -15,6 +15,7 @@ including each page's own stylesheet and scripts, is left exactly as it was.
 Also writes frontend/sitemap.xml and frontend/robots.txt.
 """
 import html
+import json
 import os
 import re
 import sys
@@ -22,7 +23,8 @@ import sys
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT)
 
-from config import site as S                                       # noqa: E402
+from config import site as S
+from config import tools as TOOLS                                       # noqa: E402
 
 FRONTEND = os.path.join(ROOT, 'frontend')
 BEGIN = '  <!-- BEGIN GENERATED META (scripts/sync_meta.py; edit config/site.py) -->'
@@ -60,9 +62,75 @@ def meta_block(slug, meta):
         '  <meta name="twitter:title" content="%s">' % esc(title),
         '  <meta name="twitter:description" content="%s">' % esc(desc),
         '  <meta name="twitter:image" content="%s/%s">' % (S.SITE_URL, S.OG_IMAGE),
-        END,
     ]
+    ld = structured_data(slug, meta, url, title, desc)
+    if ld:
+        lines.append('  <script type="application/ld+json">%s</script>'
+                     % json.dumps(ld, separators=(',', ':')))
+    lines.append(END)
     return '\n'.join(lines)
+
+
+def structured_data(slug, meta, url, title, desc):
+    """JSON-LD for the pages where a search engine can use it.
+
+    Only three shapes, each one describing something that is actually true:
+    the site itself, a tool that really runs in a browser, and a course that
+    really exists. Marking up a page as something it is not is the fastest
+    way to lose the markup altogether.
+    """
+    if meta['noindex']:
+        return None
+
+    if slug == 'index':
+        return {
+            '@context': 'https://schema.org',
+            '@type': 'WebSite',
+            'name': S.SITE_NAME,
+            'url': S.SITE_URL,
+            'description': desc,
+            'publisher': {'@type': 'Organization', 'name': S.SITE_NAME,
+                          'url': S.SITE_URL,
+                          'logo': '%s/%s' % (S.SITE_URL, S.OG_IMAGE)},
+        }
+
+    tool = next((t for t in TOOLS.enabled_tools() if t['slug'] == slug), None)
+    if tool:
+        return {
+            '@context': 'https://schema.org',
+            '@type': 'SoftwareApplication',
+            'name': tool['name'],
+            'url': url,
+            'description': tool['short'],
+            'applicationCategory': 'ScienceApplication',
+            'operatingSystem': 'Any, runs in a web browser',
+            'isAccessibleForFree': tool.get('tier', 'free') == 'free',
+            'offers': {'@type': 'Offer', 'price': '0', 'priceCurrency': 'USD'},
+            'publisher': {'@type': 'Organization', 'name': S.SITE_NAME, 'url': S.SITE_URL},
+        }
+
+    if slug == 'academy':
+        courses = []
+        try:
+            import academy as A
+            courses = A.load_all()
+        except Exception:
+            courses = []
+        if courses:
+            return {
+                '@context': 'https://schema.org',
+                '@type': 'ItemList',
+                'name': 'SmileBERTa Academy courses',
+                'url': url,
+                'itemListElement': [
+                    {'@type': 'ListItem', 'position': i + 1,
+                     'item': {'@type': 'Course', 'name': c['title'],
+                              'description': c['summary'], 'url': url,
+                              'provider': {'@type': 'Organization',
+                                           'name': S.SITE_NAME, 'url': S.SITE_URL}}}
+                    for i, c in enumerate(courses)],
+            }
+    return None
 
 
 # The tags this block owns. Any pre-existing copy elsewhere in the head is
@@ -73,7 +141,8 @@ OWNED = re.compile(
     r'|<meta\s+name="robots"[^>]*>'
     r'|<link\s+rel="canonical"[^>]*>'
     r'|<meta\s+property="og:[^"]*"[^>]*>'
-    r'|<meta\s+name="twitter:[^"]*"[^>]*>)[ \t]*\r?\n',
+    r'|<meta\s+name="twitter:[^"]*"[^>]*>'
+    r'|<script\s+type="application/ld\+json">[\s\S]*?</script>)[ \t]*\r?\n',
     re.M)
 
 

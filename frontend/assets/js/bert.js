@@ -31,6 +31,19 @@
 
     const chat = SB.BertChat.create($('#chat-host'), { variant: 'page' });
     $('#new-chat').addEventListener('click', () => chat.clear());
+
+    // ?conversation=<id> resumes a stored thread; ?q=<text> prefills one,
+    // which is how a saved prompt from the library arrives here.
+    const resume = SB.param('conversation');
+    const prefill = SB.param('q');
+    if (resume) {
+      SB.BertChat.load(resume)
+        .then(() => chat.refresh())
+        .catch((e) => SB.toast(e.message || 'Could not open that conversation', 'error'));
+    } else if (prefill) {
+      chat.prefill(prefill);
+    }
+
     chat.focus();
     return true;
   }

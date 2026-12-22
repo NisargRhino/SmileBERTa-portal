@@ -21,6 +21,8 @@ import billing
 import entitlements
 import tools_extra
 import library
+import academy
+import metrics
 from config import pricing
 from config import site as SITE
 import docking
@@ -299,6 +301,63 @@ def _record_bert_usage(user, ident, units, large=False):
         app.logger.warning('could not record bert usage')
 
 
+def _persist_turn(stream, user, data, history, mode):
+    """Save a Bert turn as it streams.
+
+    The user's message is written before the stream opens, so a question
+    survives even if the browser is closed mid-answer. The reply is
+    accumulated from the events the client already receives and written when
+    the stream ends, including when it ends early: a half-finished answer is
+    still worth keeping, and losing a docking run because a tab closed is
+    exactly the complaint Phase 8 exists to fix.
+
+    Nothing here may break the stream. A storage failure must not cost
+    somebody an answer they have already been billed for.
+    """
+    conv_id = data.get('conversation_id')
+    last_user = ''
+    for m in reversed(history):
+        if isinstance(m, dict) and m.get('role') == 'user':
+            last_user = m.get('content') or ''
+            if isinstance(last_user, list):           # content blocks
+                last_user = ' '.join(b.get('text', '') for b in last_user
+                                     if isinstance(b, dict))
+            break
+
+    try:
+        with db.connect() as conn:
+            if not conv_id:
+                conv_id = library.create_conversation(
+                    conn, user['id'], library.title_from(last_user),
+                    mode or pricing.DEFAULT_MODE)
+            if last_user:
+                library.append_message(conn, user['id'], conv_id, 'user', last_user)
+    except Exception as exc:                          # noqa: BLE001
+        app.logger.warning('conversation open failed: %s', exc)
+        conv_id = None
+
+    def wrapped():
+        text_parts, tool_calls = [], []
+        if conv_id:
+            yield bert._sse('conversation', {'id': conv_id})
+        try:
+            for chunk in stream:
+                if conv_id:
+                    library.collect_sse(chunk, text_parts, tool_calls)
+                yield chunk
+        finally:
+            if conv_id and (text_parts or tool_calls):
+                try:
+                    with db.connect() as conn:
+                        library.append_message(
+                            conn, user['id'], conv_id, 'assistant',
+                            ''.join(text_parts), tool_calls or None)
+                except Exception as exc:              # noqa: BLE001
+                    app.logger.warning('conversation save failed: %s', exc)
+
+    return wrapped()
+
+
 @app.route('/bert/chat', methods=['POST'])
 def bert_chat():
     data = body()
@@ -339,6 +398,10 @@ def bert_chat():
                        mode=data.get('mode'),
                        on_billed=lambda n=units, m=mode: _record_bert_usage(
                            user, ident, n, large=(m == 'max')))
+
+    if user:
+        stream = _persist_turn(stream, user, data, history, mode)
+
     return Response(stream, mimetype='text/event-stream', headers={
         'Cache-Control': 'no-cache, no-transform',
         'X-Accel-Buffering': 'no',       # tell any proxy not to buffer the stream
@@ -1058,6 +1121,156 @@ def set_consent(user):
     except db.DatabaseUnavailable as e:
         return err(f'Database unavailable: {e}', 503)
     return jsonify({'train_consent': want})
+
+
+# ── Phase 10: business metrics ───────────────────────────────────────────────
+
+
+@app.route('/admin/metrics', methods=['GET'])
+@admin_required
+def admin_metrics(user):
+    """Signups, activation, retention, revenue, churn and margin.
+
+    Every figure is computed from rows that exist. Where one cannot be
+    computed it comes back as null, which the page renders as "no data yet"
+    rather than as a zero that reads like a measurement.
+    """
+    with db.connect() as conn:
+        return jsonify(metrics.summary(conn))
+
+
+# ── Phase 9: Academy ─────────────────────────────────────────────────────────
+# Course content is read from disk. Only progress is stored. Question answers
+# are never sent to the client: grading happens here.
+
+
+def _academy_unlocked(user):
+    """Free accounts get the first unit of every course, so anyone can start."""
+    if not user:
+        return False
+    return _plan_of(user) in ('researcher', 'lab')
+
+
+@app.route('/academy', methods=['GET'])
+def academy_list():
+    user = current_user()
+    unlocked = _academy_unlocked(user)
+    courses = [academy.public_course(c, unlocked) for c in academy.load_all()]
+    out = {'courses': courses, 'unlocked': unlocked,
+           'plan': _plan_of(user) if user else None}
+    if user:
+        with db.connect() as conn:
+            out['progress'] = {c['slug']: academy.course_progress(conn, user['id'], c)
+                               for c in academy.load_all()}
+            out['certificates'] = academy.certificates(conn, user['id'])
+    return jsonify(out)
+
+
+@app.route('/academy/<course_slug>', methods=['GET'])
+def academy_course(course_slug):
+    c = academy.course(course_slug)
+    if not c:
+        return err('No such course.', 404)
+    user = current_user()
+    out = academy.public_course(c, _academy_unlocked(user))
+    out['intro'] = c['intro']
+    if user:
+        with db.connect() as conn:
+            out['progress'] = academy.course_progress(conn, user['id'], c)
+    return jsonify(out)
+
+
+@app.route('/academy/<course_slug>/<unit_slug>', methods=['GET'])
+def academy_unit(course_slug, unit_slug):
+    c, u = academy.unit(course_slug, unit_slug)
+    if not c or not u:
+        return err('No such unit.', 404)
+    user = current_user()
+    index = [x['slug'] for x in c['units']].index(unit_slug)
+    if index > 0 and not _academy_unlocked(user):
+        return jsonify({
+            'error': 'The first unit of every course is free. The rest need a plan.',
+            'locked': True, 'course': c['slug'], 'unit': u['slug'],
+            'upgrade': '/pricing',
+        }), 402
+    out = academy.public_unit(u)
+    out['course'] = {'slug': c['slug'], 'title': c['title']}
+    out['index'] = index
+    out['total'] = len(c['units'])
+    nxt = c['units'][index + 1]['slug'] if index + 1 < len(c['units']) else None
+    out['next'] = nxt
+    out['prev'] = c['units'][index - 1]['slug'] if index > 0 else None
+    if user:
+        with db.connect() as conn:
+            academy.mark_read(conn, user['id'], c['slug'], u['slug'])
+    return jsonify(out)
+
+
+@app.route('/academy/<course_slug>/<unit_slug>/check', methods=['POST'])
+def academy_check(course_slug, unit_slug):
+    c, u = academy.unit(course_slug, unit_slug)
+    if not c or not u:
+        return err('No such unit.', 404)
+    user = current_user()
+    index = [x['slug'] for x in c['units']].index(unit_slug)
+    if index > 0 and not _academy_unlocked(user):
+        return err('That unit is not unlocked on your plan.', 402)
+    result = academy.grade(u, body().get('answers') or {})
+    if user:
+        with db.connect() as conn:
+            academy.record_attempt(conn, user['id'], c['slug'], u['slug'], result)
+    return jsonify(result)
+
+
+@app.route('/academy/<course_slug>/mastery', methods=['GET'])
+@login_required
+def academy_mastery(user, course_slug):
+    c = academy.course(course_slug)
+    if not c:
+        return err('No such course.', 404)
+    if not _academy_unlocked(user):
+        return jsonify({'error': 'The mastery test and certificates need a plan.',
+                        'locked': True, 'upgrade': '/pricing'}), 402
+    return jsonify(academy.public_mastery(c))
+
+
+@app.route('/academy/<course_slug>/mastery', methods=['POST'])
+@login_required
+def academy_mastery_submit(user, course_slug):
+    c = academy.course(course_slug)
+    if not c:
+        return err('No such course.', 404)
+    if not _academy_unlocked(user):
+        return jsonify({'error': 'The mastery test and certificates need a plan.',
+                        'locked': True, 'upgrade': '/pricing'}), 402
+    result = academy.grade_mastery(c, body().get('answers') or {})
+    if result['passed']:
+        with db.connect() as conn:
+            result['certificate'] = academy.issue_certificate(
+                conn, user['id'], c['slug'], result['score'])
+    return jsonify(result)
+
+
+@app.route('/academy/certificates', methods=['GET'])
+@login_required
+def academy_my_certificates(user):
+    with db.connect() as conn:
+        rows = academy.certificates(conn, user['id'])
+    for r in rows:
+        found = academy.course(r['course'])
+        r['title'] = found['title'] if found else r['course']
+        r['percent'] = round(100 * float(r['score']))
+    return jsonify({'certificates': rows})
+
+
+@app.route('/certificate/<code>', methods=['GET'])
+def academy_verify(code):
+    """Public verification. No authentication: that is the point of it."""
+    with db.connect() as conn:
+        found = academy.verify_certificate(conn, code)
+    if not found:
+        return err('No certificate with that code.', 404)
+    return jsonify(found)
 
 
 # ── Phase 8: conversations, prompts, projects, storage ───────────────────────

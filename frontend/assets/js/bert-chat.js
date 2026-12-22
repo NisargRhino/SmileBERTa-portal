@@ -20,7 +20,7 @@
   const KEY_STORE = 'sb_anthropic_key';
   const MAX_RESTORE = 60;
 
-  const state = { api: [], view: [], status: null, busy: false };
+  const state = { api: [], view: [], status: null, busy: false, conversationId: null };
   const listeners = new Set();
 
   function notify() { listeners.forEach((fn) => { try { fn(state); } catch (e) { /* a bad listener must not break the chat */ } }); }
@@ -30,6 +30,7 @@
     try {
       sessionStorage.setItem(STORE_KEY, JSON.stringify({
         api: state.api.slice(-MAX_RESTORE), view: state.view.slice(-MAX_RESTORE),
+        conversationId: state.conversationId,
       }));
     } catch (e) { /* private mode, or the thread outgrew the quota — not fatal */ }
   }
@@ -40,13 +41,14 @@
       const saved = JSON.parse(raw);
       if (Array.isArray(saved.api) && Array.isArray(saved.view)) {
         state.api = saved.api; state.view = saved.view;
+        state.conversationId = saved.conversationId || null;
       }
     } catch (e) { /* unreadable thread: start fresh rather than fail to load */ }
   }
   restore();
 
   function reset() {
-    state.api = []; state.view = [];
+    state.api = []; state.view = []; state.conversationId = null;
     try { sessionStorage.removeItem(STORE_KEY); } catch (e) { /* ignore */ }
     notify();
   }
@@ -439,7 +441,8 @@
         if (key) headers['X-Anthropic-Key'] = key;
 
         const res = await fetch(SB.API + '/bert/chat', {
-          method: 'POST', headers, body: JSON.stringify({ messages: state.api, mode: chatMode() }),
+          method: 'POST', headers, body: JSON.stringify({ messages: state.api, mode: chatMode(),
+            conversation_id: state.conversationId }),
         });
         if (!res.ok || !res.body) {
           let m = `Request failed (${res.status})`;
@@ -466,7 +469,13 @@
             const type = ev[1].trim();
             const stick = atBottom();
 
-            if (type === 'text') {
+            if (type === 'conversation') {
+              // The server opened or continued a stored conversation. Keeping
+              // the id means the next turn appends to it rather than starting
+              // a second row for the same thread.
+              state.conversationId = p.id;
+              persist();
+            } else if (type === 'text') {
               typing.remove();
               answer += p.text;
               if (!answerEl) { answerEl = document.createElement('div'); body.appendChild(answerEl); }
@@ -553,5 +562,39 @@
     };
   }
 
-  SB.BertChat = { create, state, reset, subscribe, md, STARTERS };
+  // Resume a stored conversation. The transcript is rebuilt from what was
+  // saved, which is what the browser was shown, so a resumed thread reads the
+  // same as the live one did. The model history is rebuilt from the plain
+  // text only: tool results are not replayed into the API history, because
+  // the model would then be answering from a stale docking score rather than
+  // rerunning the tool.
+  async function load(id) {
+    const conv = await SB.api('/conversations/' + id);
+    state.api = [];
+    state.view = [];
+    // state.view is a flat list of {type: 'user' | 'text' | 'tool' | 'error'}
+    // entries, which is what renderAll walks. A tool card from a resumed
+    // conversation carries its arguments but no result: the result was not
+    // stored, and inventing one would be worse than showing the call.
+    (conv.messages || []).forEach((m) => {
+      if (m.role === 'user') {
+        state.api.push({ role: 'user', content: m.content });
+        state.view.push({ type: 'user', text: m.content });
+        return;
+      }
+      (m.tool_calls || []).forEach((c) => state.view.push({
+        type: 'tool', name: c.name, input: c.args, result: null, error: null,
+      }));
+      if (m.content) {
+        state.api.push({ role: 'assistant', content: m.content });
+        state.view.push({ type: 'text', text: m.content });
+      }
+    });
+    state.conversationId = conv.id;
+    persist();
+    notify();
+    return conv;
+  }
+
+  SB.BertChat = { create, state, reset, subscribe, md, STARTERS, load };
 })();

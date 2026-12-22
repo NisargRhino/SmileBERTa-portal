@@ -322,3 +322,43 @@ def item_bytes(name, summary, data):
     return len((name or '').encode('utf-8')) \
         + len((summary or '').encode('utf-8')) \
         + len(blob.encode('utf-8'))
+
+
+# ── Bert turn persistence helpers ───────────────────────────────────────────
+# These parse what the SSE stream already sends the browser, so persistence
+# cannot drift from what the user saw. They live here, not in app.py, so they
+# are testable without importing Flask or PyTorch.
+
+def title_from(text):
+    """A conversation title from the first thing the user asked."""
+    line = ' '.join(str(text or '').split())
+    if len(line) <= 60:
+        return line or 'New conversation'
+    return line[:57].rsplit(' ', 1)[0] + '\u2026'
+
+
+def collect_sse(chunk, text_parts, tool_calls):
+    """Pull reply text and tool calls out of one SSE frame.
+
+    A frame is 'event: NAME\ndata: JSON\n\n'. Anything unparseable is
+    ignored rather than raised: a malformed frame must never cost somebody an
+    answer they have already been billed for.
+    """
+    try:
+        if not chunk.startswith('event: '):
+            return
+        head, _, rest = chunk.partition('\n')
+        event = head[len('event: '):].strip()
+        if event not in ('text', 'tool_start'):
+            return
+        line = rest.strip()
+        if not line.startswith('data: '):
+            return
+        payload = json.loads(line[len('data: '):])
+        if event == 'text':
+            text_parts.append(payload.get('text', ''))
+        else:
+            tool_calls.append({'name': payload.get('name'),
+                               'args': payload.get('input')})
+    except Exception:                                 # noqa: BLE001
+        pass

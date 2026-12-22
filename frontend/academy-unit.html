@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <!-- BEGIN GENERATED META (scripts/sync_meta.py; edit config/site.py) -->
+  <title>Academy lesson | SmileBERTa</title>
+  <meta name="description" content="A SmileBERTa Academy lesson, with an embedded live tool and a short check at the end.">
+  <link rel="canonical" href="https://smileberta.com/academy-unit">
+  <meta name="robots" content="noindex, nofollow">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="SmileBERTa">
+  <meta property="og:title" content="Academy lesson | SmileBERTa">
+  <meta property="og:description" content="A SmileBERTa Academy lesson, with an embedded live tool and a short check at the end.">
+  <meta property="og:url" content="https://smileberta.com/academy-unit">
+  <meta property="og:image" content="https://smileberta.com/assets/img/og-cover.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="SmileBERTa">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Academy lesson | SmileBERTa">
+  <meta name="twitter:description" content="A SmileBERTa Academy lesson, with an embedded live tool and a short check at the end.">
+  <meta name="twitter:image" content="https://smileberta.com/assets/img/og-cover.png">
+  <!-- END GENERATED META -->
+  <link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="assets/css/styles.css">
+  <style>
+    .lesson { max-width: 760px; }
+    .lesson h2 { font-size: 1.22rem; margin: 34px 0 12px; }
+    .lesson h3 { font-size: 1.04rem; margin: 26px 0 9px; }
+    .lesson p { line-height: 1.75; margin: 0 0 15px; color: var(--text-2); }
+    .lesson ul, .lesson ol { line-height: 1.75; color: var(--text-2); padding-left: 22px; margin: 0 0 15px; }
+    .lesson li { margin-bottom: 7px; }
+    .lesson blockquote { border-left: 3px solid var(--cyan); margin: 0 0 16px;
+      padding: 3px 0 3px 16px; color: var(--text); }
+    .lesson code { font-family: var(--mono); font-size: .86em; background: var(--bg-2);
+      border: 1px solid var(--border); border-radius: 5px; padding: 1px 5px; }
+    .lesson pre { background: var(--bg-2); border: 1px solid var(--border);
+      border-radius: var(--radius); padding: 14px 16px; overflow-x: auto; margin: 0 0 16px; }
+    .lesson pre code { background: none; border: 0; padding: 0; font-size: .82rem; line-height: 1.6; }
+    .lesson table { width: 100%; border-collapse: collapse; margin: 0 0 18px; font-size: .88rem; }
+    .lesson th, .lesson td { text-align: left; padding: 9px 11px; border-bottom: 1px solid var(--border); }
+    .lesson th { color: var(--muted); font-weight: 600; font-size: .8rem; }
+    .lesson strong { color: var(--text); }
+    .prog-rail { display: flex; align-items: center; gap: 12px; margin-bottom: 8px; }
+    .prog-rail .bar { flex: 1; height: 6px; border-radius: 3px; background: var(--bg-2);
+      border: 1px solid var(--border); overflow: hidden; }
+    .prog-rail .bar i { display: block; height: 100%; background: var(--cyan); }
+    .q-card { border: 1px solid var(--border); border-radius: var(--radius);
+      padding: 17px 19px; margin-bottom: 13px; background: var(--panel); }
+    .q-card .qt { font-weight: 600; font-size: .93rem; margin-bottom: 12px; line-height: 1.55; }
+    .opt { display: flex; gap: 10px; align-items: flex-start; padding: 9px 11px;
+      border: 1px solid var(--border); border-radius: 9px; margin-bottom: 7px; cursor: pointer;
+      font-size: .87rem; line-height: 1.5; }
+    .opt:hover { border-color: rgba(34,211,238,.45); }
+    .opt input { margin-top: 3px; flex: none; }
+    .opt.right { border-color: rgba(34,197,94,.6); background: rgba(34,197,94,.08); }
+    .opt.wrong { border-color: rgba(239,68,68,.6); background: rgba(239,68,68,.08); }
+    .why { font-size: .83rem; color: var(--muted); line-height: 1.6; margin-top: 10px;
+      padding-top: 10px; border-top: 1px dashed var(--border); }
+    .practical { border-color: rgba(34,211,238,.45); }
+    .practical .tag { font-size: .7rem; color: var(--cyan); text-transform: uppercase;
+      letter-spacing: .06em; margin-bottom: 7px; }
+    .tool-embed { border: 1px solid rgba(34,211,238,.4); border-radius: var(--radius-lg);
+      padding: 17px 19px; background: var(--panel-2); margin: 26px 0; }
+  </style>
+  <script src="assets/js/core.js" defer></script>
+  <script src="assets/js/academy-unit.js" defer></script>
+</head>
+<body>
+  <div id="site-nav"></div>
+  <main class="container">
+    <div id="unit-locked" class="hidden" style="max-width:640px;margin-top:30px">
+      <div class="notice info">
+        <b>This unit needs a plan.</b> The first unit of every course is free so you can see
+        what the course is like. <a href="pricing">See plans</a> or
+        <a href="academy">go back to the Academy</a>.
+      </div>
+    </div>
+
+    <div id="unit-main" class="hidden">
+      <div class="page-head" style="margin-bottom:18px">
+        <div class="crumbs"><a href="academy">Academy</a><span>/</span>
+          <a id="crumb-course" href="academy">Course</a><span>/</span><span id="crumb-unit">Unit</span></div>
+        <div class="prog-rail">
+          <span class="muted" style="font-size:.78rem;white-space:nowrap" id="unit-pos"></span>
+          <span class="bar"><i id="unit-bar" style="width:0%"></i></span>
+          <span class="muted" style="font-size:.78rem;white-space:nowrap" id="unit-mins"></span>
+        </div>
+        <h1 id="unit-title" style="margin-top:14px"></h1>
+        <p class="lead" id="unit-summary"></p>
+      </div>
+
+      <article class="lesson" id="unit-body"></article>
+
+      <div class="tool-embed hidden" id="unit-tool">
+        <div style="font-size:.78rem;color:var(--cyan);text-transform:uppercase;letter-spacing:.06em;margin-bottom:8px">Run it</div>
+        <p style="margin:0 0 13px;font-size:.88rem;color:var(--text-2);line-height:1.6" id="unit-tool-text"></p>
+        <a class="btn btn-primary btn-sm" id="unit-tool-link" href="tools">Open the tool</a>
+      </div>
+
+      <section class="lesson hidden" id="unit-check" style="margin-top:40px">
+        <h2 style="margin-top:0">Check</h2>
+        <p class="muted" style="font-size:.86rem">These are feedback, not a grade. You can
+          retake them as often as you like.</p>
+        <div id="unit-questions"></div>
+        <div class="row" style="gap:10px;align-items:center;flex-wrap:wrap;margin-top:6px">
+          <button class="btn btn-primary" id="unit-submit">Check my answers</button>
+          <button class="btn hidden" id="unit-retry">Try again</button>
+          <span id="unit-score" style="font-size:.9rem"></span>
+        </div>
+      </section>
+
+      <nav class="row" style="justify-content:space-between;margin:44px 0 10px;gap:10px;flex-wrap:wrap">
+        <a class="btn btn-sm hidden" id="unit-prev" href="academy">Previous unit</a>
+        <a class="btn btn-sm btn-primary hidden" id="unit-next" href="academy">Next unit</a>
+        <a class="btn btn-sm hidden" id="unit-mastery" href="academy">Take the mastery test</a>
+      </nav>
+    </div>
+  </main>
+  <div id="site-footer"></div>
+</body>
+</html>

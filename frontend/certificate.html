@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <!-- BEGIN GENERATED META (scripts/sync_meta.py; edit config/site.py) -->
+  <title>Certificate | SmileBERTa</title>
+  <meta name="description" content="Verify a SmileBERTa Academy certificate. Anyone with the code can check it, which is what makes it worth sharing.">
+  <link rel="canonical" href="https://smileberta.com/certificate">
+  <meta name="robots" content="noindex, nofollow">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="SmileBERTa">
+  <meta property="og:title" content="Certificate | SmileBERTa">
+  <meta property="og:description" content="Verify a SmileBERTa Academy certificate. Anyone with the code can check it, which is what makes it worth sharing.">
+  <meta property="og:url" content="https://smileberta.com/certificate">
+  <meta property="og:image" content="https://smileberta.com/assets/img/og-cover.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="SmileBERTa">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Certificate | SmileBERTa">
+  <meta name="twitter:description" content="Verify a SmileBERTa Academy certificate. Anyone with the code can check it, which is what makes it worth sharing.">
+  <meta name="twitter:image" content="https://smileberta.com/assets/img/og-cover.png">
+  <!-- END GENERATED META -->
+  <link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="assets/css/styles.css">
+  <style>
+    .cert { max-width: 680px; margin: 30px auto 0; }
+    .cert-face { border: 1px solid rgba(34,211,238,.45); border-radius: var(--radius-lg);
+      padding: 44px 40px; text-align: center; background:
+      radial-gradient(120% 90% at 50% 0%, rgba(34,211,238,.09), transparent 60%), var(--panel); }
+    .cert-face .mark { width: 42px; height: 42px; margin: 0 auto 18px; color: var(--cyan); }
+    .cert-face .mark svg { width: 100%; height: 100%; }
+    .cert-face .eyebrow { letter-spacing: .14em; font-size: .72rem; }
+    .cert-face h1 { font-size: 1.55rem; margin: 14px 0 6px; }
+    .cert-face .holder { font-family: var(--display); font-size: 1.9rem; font-weight: 700;
+      margin: 22px 0 6px; }
+    .cert-face .line { color: var(--muted); font-size: .9rem; margin: 0; }
+    .cert-face .rule { height: 1px; background: var(--border); margin: 28px 0; }
+    .cert-face .facts { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px;
+      font-size: .78rem; }
+    .cert-face .facts .k { color: var(--faint); text-transform: uppercase; letter-spacing: .05em; }
+    .cert-face .facts .v { font-family: var(--mono); margin-top: 4px; color: var(--text-2);
+      word-break: break-all; }
+    @media (max-width: 560px) {
+      .cert-face { padding: 30px 22px; }
+      .cert-face .facts { grid-template-columns: 1fr; }
+      .cert-face .holder { font-size: 1.45rem; }
+    }
+  </style>
+  <script src="assets/js/core.js" defer></script>
+  <script src="assets/js/certificate.js" defer></script>
+</head>
+<body>
+  <div id="site-nav"></div>
+  <main class="container">
+    <div class="cert">
+      <div id="cert-loading"><div class="skeleton" style="height:300px"></div></div>
+
+      <div id="cert-missing" class="hidden">
+        <div class="notice err">
+          <b>No certificate with that code.</b> Check the code and try again. Certificate
+          codes are 18 characters of hexadecimal.
+        </div>
+        <label class="field" style="margin-top:18px"><span>Verify a certificate</span>
+          <input class="input mono" id="cert-input" placeholder="paste a certificate code"></label>
+        <button class="btn btn-primary btn-sm" id="cert-go">Verify</button>
+      </div>
+
+      <div id="cert-found" class="hidden">
+        <div class="cert-face">
+          <div class="mark" id="cert-mark"></div>
+          <div class="eyebrow">SmileBERTa Academy</div>
+          <h1 id="cert-course">Course</h1>
+          <p class="line">is awarded to</p>
+          <div class="holder" id="cert-holder">Holder</div>
+          <p class="line" id="cert-line"></p>
+          <div class="rule"></div>
+          <div class="facts">
+            <div><div class="k">Issued</div><div class="v" id="cert-date"></div></div>
+            <div><div class="k">Score</div><div class="v" id="cert-score"></div></div>
+            <div><div class="k">Code</div><div class="v" id="cert-code"></div></div>
+          </div>
+        </div>
+        <p class="muted" style="font-size:.8rem;text-align:center;margin-top:16px;line-height:1.6">
+          This page is the verification. Anyone with the code can load it and see the same
+          thing, which is what makes it worth sharing.
+        </p>
+        <div class="row" style="justify-content:center;gap:9px;margin-top:14px;flex-wrap:wrap">
+          <button class="btn btn-sm" id="cert-copy">Copy the link</button>
+          <a class="btn btn-sm" href="academy">Back to the Academy</a>
+        </div>
+      </div>
+    </div>
+  </main>
+  <div id="site-footer"></div>
+</body>
+</html>

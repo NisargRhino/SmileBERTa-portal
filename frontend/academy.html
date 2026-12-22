@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <!-- BEGIN GENERATED META (scripts/sync_meta.py; edit config/site.py) -->
+  <title>SmileBERTa Academy | SmileBERTa</title>
+  <meta name="description" content="Three courses on computational drug discovery, written to be honest about what these methods can and cannot do.">
+  <link rel="canonical" href="https://smileberta.com/academy">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="SmileBERTa">
+  <meta property="og:title" content="SmileBERTa Academy | SmileBERTa">
+  <meta property="og:description" content="Three courses on computational drug discovery, written to be honest about what these methods can and cannot do.">
+  <meta property="og:url" content="https://smileberta.com/academy">
+  <meta property="og:image" content="https://smileberta.com/assets/img/og-cover.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="SmileBERTa">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="SmileBERTa Academy | SmileBERTa">
+  <meta name="twitter:description" content="Three courses on computational drug discovery, written to be honest about what these methods can and cannot do.">
+  <meta name="twitter:image" content="https://smileberta.com/assets/img/og-cover.png">
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"ItemList","name":"SmileBERTa Academy courses","url":"https://smileberta.com/academy","itemListElement":[{"@type":"ListItem","position":1,"item":{"@type":"Course","name":"ADMET and Drug-Likeness","description":"Absorption, distribution, metabolism, excretion and toxicity, what the cheap structural filters catch, and what they cannot see.","url":"https://smileberta.com/academy","provider":{"@type":"Organization","name":"SmileBERTa","url":"https://smileberta.com"}}},{"@type":"ListItem","position":2,"item":{"@type":"Course","name":"Molecular Docking with AutoDock Vina","description":"Receptor prep, pocket finding, box definition, exhaustiveness, reading poses, redocking validation and the failure modes that catch everyone.","url":"https://smileberta.com/academy","provider":{"@type":"Organization","name":"SmileBERTa","url":"https://smileberta.com"}}},{"@type":"ListItem","position":3,"item":{"@type":"Course","name":"Foundations of Computational Drug Discovery","description":"What a target is, what binding means, and what a docking score does and does not tell you. No prior knowledge assumed.","url":"https://smileberta.com/academy","provider":{"@type":"Organization","name":"SmileBERTa","url":"https://smileberta.com"}}}]}</script>
+  <!-- END GENERATED META -->
+  <link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="assets/css/styles.css">
+  <style>
+    .ac-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 18px; }
+    .ac-card { display: flex; flex-direction: column; gap: 11px; padding: 21px;
+      background: var(--panel); border: 1px solid var(--border); border-radius: var(--radius-lg); }
+    .ac-card h3 { margin: 0; font-size: 1.1rem; }
+    .ac-card .lede { font-size: .86rem; color: var(--muted); line-height: 1.6; margin: 0; }
+    .ac-meta { display: flex; gap: 13px; flex-wrap: wrap; font-size: .76rem; color: var(--faint); }
+    .bar { height: 7px; border-radius: 4px; background: var(--bg-2);
+      border: 1px solid var(--border); overflow: hidden; }
+    .bar i { display: block; height: 100%; background: linear-gradient(90deg, var(--cyan), #6366f1); }
+    .ac-units { margin: 4px 0 0; padding: 0; list-style: none; }
+    .ac-units li { display: grid; grid-template-columns: 20px 1fr auto; gap: 9px;
+      align-items: center; padding: 7px 0; font-size: .84rem;
+      border-bottom: 1px dashed var(--border); }
+    .ac-units li:last-child { border-bottom: 0; }
+    .ac-units .tick { color: var(--green); }
+    .ac-units .num { color: var(--faint); font-family: var(--mono); font-size: .76rem; }
+    .ac-units .lock { font-size: .7rem; color: var(--amber); }
+    .ac-units a { color: var(--text); text-decoration: none; }
+    .ac-units a:hover { color: var(--cyan); }
+    .cert-row { display: flex; gap: 12px; align-items: center; padding: 12px 15px;
+      border: 1px solid rgba(34,211,238,.4); border-radius: var(--radius);
+      background: var(--panel-2); margin-bottom: 9px; }
+    .cert-row .code { font-family: var(--mono); font-size: .74rem; color: var(--muted); }
+  </style>
+  <script src="assets/js/core.js" defer></script>
+  <script src="assets/js/academy.js" defer></script>
+</head>
+<body>
+  <div id="site-nav"></div>
+  <main class="container">
+    <div class="page-head">
+      <div class="crumbs"><a href="./">Home</a><span>/</span><span>Academy</span></div>
+      <div class="eyebrow">Courses · Free to start</div>
+      <h1>SmileBERTa Academy</h1>
+      <p class="lead">Three courses on computational drug discovery, written to be honest
+        about what these methods can and cannot do. Each one embeds the real tools, so you
+        run the thing you just read about.</p>
+    </div>
+
+    <div id="ac-certs" class="hidden" style="margin-bottom:26px">
+      <h2 style="font-size:1rem;margin:0 0 11px">Your certificates</h2>
+      <div id="ac-cert-list"></div>
+    </div>
+
+    <div class="ac-grid" id="ac-courses">
+      <div class="skeleton" style="height:230px"></div>
+      <div class="skeleton" style="height:230px"></div>
+      <div class="skeleton" style="height:230px"></div>
+    </div>
+
+    <div class="notice info" style="margin-top:26px" id="ac-gate">
+      <b>The first unit of every course is free, with no account.</b> The rest of the units,
+      the mastery tests and the certificates come with a plan. <a href="pricing">See plans</a>.
+    </div>
+  </main>
+  <div id="site-footer"></div>
+</body>
+</html>

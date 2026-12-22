@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <!-- BEGIN GENERATED META (scripts/sync_meta.py; edit config/site.py) -->
+  <title>Mastery test | SmileBERTa</title>
+  <meta name="description" content="The whole-course mastery test. Pass it to earn a certificate with a public verification page.">
+  <link rel="canonical" href="https://smileberta.com/academy-mastery">
+  <meta name="robots" content="noindex, nofollow">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="SmileBERTa">
+  <meta property="og:title" content="Mastery test | SmileBERTa">
+  <meta property="og:description" content="The whole-course mastery test. Pass it to earn a certificate with a public verification page.">
+  <meta property="og:url" content="https://smileberta.com/academy-mastery">
+  <meta property="og:image" content="https://smileberta.com/assets/img/og-cover.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="SmileBERTa">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Mastery test | SmileBERTa">
+  <meta name="twitter:description" content="The whole-course mastery test. Pass it to earn a certificate with a public verification page.">
+  <meta name="twitter:image" content="https://smileberta.com/assets/img/og-cover.png">
+  <!-- END GENERATED META -->
+  <link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="assets/css/styles.css">
+  <style>
+    .mt-wrap { max-width: 760px; }
+    .q-card { border: 1px solid var(--border); border-radius: var(--radius);
+      padding: 17px 19px; margin-bottom: 13px; background: var(--panel); }
+    .q-card .unit-tag { font-size: .7rem; color: var(--faint); text-transform: uppercase;
+      letter-spacing: .05em; margin-bottom: 7px; }
+    .q-card .qt { font-weight: 600; font-size: .93rem; margin-bottom: 12px; line-height: 1.55; }
+    .opt { display: flex; gap: 10px; align-items: flex-start; padding: 9px 11px;
+      border: 1px solid var(--border); border-radius: 9px; margin-bottom: 7px; cursor: pointer;
+      font-size: .87rem; line-height: 1.5; }
+    .opt:hover { border-color: rgba(34,211,238,.45); }
+    .opt input { margin-top: 3px; flex: none; }
+    .opt.right { border-color: rgba(34,197,94,.6); background: rgba(34,197,94,.08); }
+    .opt.wrong { border-color: rgba(239,68,68,.6); background: rgba(239,68,68,.08); }
+    .why { font-size: .83rem; color: var(--muted); line-height: 1.6; margin-top: 10px;
+      padding-top: 10px; border-top: 1px dashed var(--border); }
+    .practical { border-color: rgba(34,211,238,.45); }
+    .practical .tag { font-size: .7rem; color: var(--cyan); text-transform: uppercase;
+      letter-spacing: .06em; margin-bottom: 7px; }
+    .verdict { padding: 22px 24px; border-radius: var(--radius-lg); border: 1px solid var(--border);
+      background: var(--panel); margin-bottom: 22px; }
+    .verdict.pass { border-color: rgba(34,197,94,.55); }
+    .verdict.fail { border-color: rgba(245,158,11,.55); }
+    .verdict h2 { margin: 0 0 7px; font-size: 1.25rem; }
+    .verdict p { margin: 0; color: var(--muted); font-size: .9rem; line-height: 1.6; }
+    .sticky-submit { position: sticky; bottom: 0; background: var(--bg);
+      border-top: 1px solid var(--border); padding: 14px 0; margin-top: 20px; }
+  </style>
+  <script src="assets/js/core.js" defer></script>
+  <script src="assets/js/academy-mastery.js" defer></script>
+</head>
+<body>
+  <div id="site-nav"></div>
+  <main class="container">
+    <div id="mt-locked" class="hidden" style="max-width:640px;margin-top:30px">
+      <div class="notice info">
+        <b>The mastery test and certificates need a plan.</b> Every lesson's own check stays
+        free. <a href="pricing">See plans</a> or <a href="academy">go back to the Academy</a>.
+      </div>
+    </div>
+
+    <div id="mt-main" class="hidden mt-wrap">
+      <div class="page-head">
+        <div class="crumbs"><a href="academy">Academy</a><span>/</span><span id="mt-course">Course</span><span>/</span><span>Mastery test</span></div>
+        <div class="eyebrow">Whole course · <span id="mt-mark"></span> to pass</div>
+        <h1>Mastery test</h1>
+        <p class="lead" id="mt-lead"></p>
+      </div>
+
+      <div id="mt-verdict"></div>
+      <div id="mt-questions"></div>
+
+      <div class="sticky-submit">
+        <div class="row" style="gap:12px;align-items:center;flex-wrap:wrap">
+          <button class="btn btn-primary" id="mt-submit">Submit the test</button>
+          <button class="btn hidden" id="mt-retry">Retake</button>
+          <a class="btn btn-primary hidden" id="mt-cert" href="academy">View my certificate</a>
+          <span class="muted" style="font-size:.84rem" id="mt-answered"></span>
+        </div>
+      </div>
+    </div>
+  </main>
+  <div id="site-footer"></div>
+</body>
+</html>

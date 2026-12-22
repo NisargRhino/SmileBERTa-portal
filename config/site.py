@@ -65,6 +65,47 @@ STATIC_PAGES = {
             'pharmacophores and fragments, classify compounds, build molecules in 3D and '
             'dock them into protein targets. Free, no install.'),
     },
+    'for-labs': {
+        'title': 'SmileBERTa for labs',
+        'description': (
+            'A shared workspace for a research group or teaching lab: ten seats with '
+            'pooled usage, shared projects, Academy access, and invoicing for '
+            'departments that cannot pay by card.'),
+    },
+    'metrics': {
+        'title': 'Business metrics',
+        'description': ('Admin dashboard: signups, activation, retention, revenue and '
+                        'margin, each computed from rows that exist.'),
+        'noindex': True,
+    },
+    'academy': {
+        'title': 'SmileBERTa Academy',
+        'description': (
+            'Three courses on computational drug discovery, written to be honest about '
+            'what these methods can and cannot do. Free to start, with the real tools '
+            'embedded in the lessons.'),
+    },
+    'academy-unit': {
+        'title': 'Academy lesson',
+        'description': (
+            'A SmileBERTa Academy lesson, with an embedded live tool and a short check '
+            'at the end.'),
+        'noindex': True,
+    },
+    'academy-mastery': {
+        'title': 'Mastery test',
+        'description': (
+            'The whole-course mastery test. Pass it to earn a certificate with a public '
+            'verification page.'),
+        'noindex': True,
+    },
+    'certificate': {
+        'title': 'Certificate',
+        'description': (
+            'Verify a SmileBERTa Academy certificate. Anyone with the code can check it, '
+            'which is what makes it worth sharing.'),
+        'noindex': True,
+    },
     'library': {
         'title': 'Library',
         'description': (

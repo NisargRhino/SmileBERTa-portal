@@ -245,5 +245,67 @@ class TierPromises(unittest.TestCase):
                 self.assertLessEqual(a, b, '%s shrinks between tiers' % key)
 
 
+class SSEPersistence(unittest.TestCase):
+    """The persisted transcript must match what the browser was shown."""
+
+    def frame(self, event, data):
+        return 'event: %s\ndata: %s\n\n' % (event, json.dumps(data))
+
+    def test_text_frames_concatenate_in_order(self):
+        parts, calls = [], []
+        for word in ('Dock', 'ing ', 'now.'):
+            library.collect_sse(self.frame('text', {'text': word}), parts, calls)
+        self.assertEqual(''.join(parts), 'Docking now.')
+        self.assertEqual(calls, [])
+
+    def test_tool_start_is_captured_with_its_arguments(self):
+        parts, calls = [], []
+        library.collect_sse(
+            self.frame('tool_start', {'id': 'a', 'name': 'dock',
+                                      'input': {'pdb_id': '1M17'}}), parts, calls)
+        self.assertEqual(calls, [{'name': 'dock', 'args': {'pdb_id': '1M17'}}])
+
+    def test_other_events_are_ignored(self):
+        parts, calls = [], []
+        for ev in ('done', 'model', 'tool_end', 'error'):
+            library.collect_sse(self.frame(ev, {'text': 'no', 'name': 'no'}), parts, calls)
+        self.assertEqual((parts, calls), ([], []))
+
+    def test_malformed_frames_never_raise(self):
+        parts, calls = [], []
+        for bad in ('', 'garbage', 'event: text\n', 'event: text\ndata: {oops\n\n',
+                    'data: {}\n\n', 'event: text\nnotdata: {}\n\n'):
+            library.collect_sse(bad, parts, calls)
+        self.assertEqual((parts, calls), ([], []))
+
+    def test_title_from_short_and_long(self):
+        self.assertEqual(library.title_from('dock aspirin'), 'dock aspirin')
+        self.assertEqual(library.title_from(''), 'New conversation')
+        self.assertEqual(library.title_from(None), 'New conversation')
+        long = library.title_from('x' * 200)
+        self.assertLessEqual(len(long), 61)
+        self.assertTrue(long.endswith('\u2026'))
+
+    def test_title_collapses_whitespace(self):
+        self.assertEqual(library.title_from('  dock\n\taspirin  '), 'dock aspirin')
+
+    def test_a_real_stream_round_trips(self):
+        parts, calls = [], []
+        stream = [
+            self.frame('model', {'model': 'claude-sonnet-5-5'}),
+            self.frame('text', {'text': 'Let me dock that. '}),
+            self.frame('tool_start', {'id': '1', 'name': 'dock',
+                                      'input': {'smiles': 'CCO', 'pdb_id': '1M17'}}),
+            self.frame('tool_end', {'id': '1', 'name': 'dock', 'result': {'score': -7.1}}),
+            self.frame('text', {'text': 'Best score was -7.1.'}),
+            self.frame('done', {'tool_calls': 1}),
+        ]
+        for f in stream:
+            library.collect_sse(f, parts, calls)
+        self.assertEqual(''.join(parts), 'Let me dock that. Best score was -7.1.')
+        self.assertEqual(len(calls), 1)
+        self.assertEqual(calls[0]['name'], 'dock')
+
+
 if __name__ == '__main__':
     unittest.main(verbosity=2)

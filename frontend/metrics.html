@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <!-- BEGIN GENERATED META (scripts/sync_meta.py; edit config/site.py) -->
+  <title>Business metrics | SmileBERTa</title>
+  <meta name="description" content="Admin dashboard: signups, activation, retention, revenue and margin, each computed from rows that exist.">
+  <link rel="canonical" href="https://smileberta.com/metrics">
+  <meta name="robots" content="noindex, nofollow">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="SmileBERTa">
+  <meta property="og:title" content="Business metrics | SmileBERTa">
+  <meta property="og:description" content="Admin dashboard: signups, activation, retention, revenue and margin, each computed from rows that exist.">
+  <meta property="og:url" content="https://smileberta.com/metrics">
+  <meta property="og:image" content="https://smileberta.com/assets/img/og-cover.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="SmileBERTa">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Business metrics | SmileBERTa">
+  <meta name="twitter:description" content="Admin dashboard: signups, activation, retention, revenue and margin, each computed from rows that exist.">
+  <meta name="twitter:image" content="https://smileberta.com/assets/img/og-cover.png">
+  <!-- END GENERATED META -->
+  <link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="assets/css/styles.css">
+  <style>
+    .kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(176px, 1fr));
+      gap: 1px; background: var(--border); border: 1px solid var(--border);
+      border-radius: var(--radius-lg); overflow: hidden; margin-bottom: 26px; }
+    .kpi { background: var(--panel); padding: 17px 19px; }
+    .kpi .k { font-size: .73rem; color: var(--muted); display: flex; align-items: center; gap: 5px; }
+    .kpi .v { font-family: var(--display); font-size: 1.65rem; font-weight: 700; margin-top: 5px;
+      line-height: 1.15; }
+    .kpi .v.none { color: var(--faint); font-size: 1rem; font-weight: 500; }
+    .kpi .s { font-size: .73rem; color: var(--faint); margin-top: 4px; }
+    .hint { cursor: help; color: var(--faint); border: 1px solid var(--border);
+      border-radius: 50%; width: 13px; height: 13px; font-size: .62rem; display: inline-flex;
+      align-items: center; justify-content: center; }
+    .spark { display: flex; align-items: flex-end; gap: 3px; height: 72px; margin-top: 10px; }
+    .spark i { flex: 1; background: var(--cyan); border-radius: 2px 2px 0 0; min-height: 2px;
+      opacity: .85; }
+    .funnel-row { display: grid; grid-template-columns: 150px 1fr 110px; gap: 13px;
+      align-items: center; padding: 9px 0; font-size: .86rem; }
+    .funnel-row .track { height: 24px; background: var(--bg-2); border-radius: 5px;
+      border: 1px solid var(--border); overflow: hidden; }
+    .funnel-row .track i { display: block; height: 100%;
+      background: linear-gradient(90deg, var(--cyan), #6366f1); }
+    .funnel-row .n { font-family: var(--mono); font-size: .8rem; text-align: right; color: var(--muted); }
+    table.m { width: 100%; border-collapse: collapse; font-size: .86rem; }
+    table.m th, table.m td { text-align: left; padding: 9px 11px; border-bottom: 1px solid var(--border); }
+    table.m th { color: var(--muted); font-weight: 600; font-size: .78rem; }
+    table.m td.num { font-family: var(--mono); text-align: right; }
+    .defs { font-size: .78rem; color: var(--muted); line-height: 1.7; }
+    .defs dt { color: var(--text-2); font-weight: 600; margin-top: 9px; }
+    .defs dd { margin: 2px 0 0; }
+  </style>
+  <script src="assets/js/core.js" defer></script>
+  <script src="assets/js/metrics.js" defer></script>
+</head>
+<body>
+  <div id="site-nav"></div>
+  <main class="container">
+    <div class="page-head">
+      <div class="crumbs"><a href="./">Home</a><span>/</span><a href="admin">Admin</a><span>/</span><span>Metrics</span></div>
+      <div class="eyebrow">Admin only</div>
+      <h1>Business metrics</h1>
+      <p class="lead">Signups, activation, retention, revenue and margin. Every figure is
+        computed from rows that exist. Where one cannot be computed it says so, because a
+        zero reads like a measurement.</p>
+    </div>
+
+    <div id="m-denied" class="hidden">
+      <div class="notice err"><b>Admin only.</b> <a href="./">Back to the site</a>.</div>
+    </div>
+
+    <div id="m-main" class="hidden">
+      <div class="kpis" id="m-kpis"></div>
+
+      <div class="panel" style="margin-bottom:20px">
+        <div class="panel-head"><h3 style="margin:0;font-size:.95rem">Signups per week</h3>
+          <span class="muted" style="font-size:.78rem" id="m-signup-total"></span></div>
+        <div class="panel-body"><div class="spark" id="m-spark"></div>
+          <div class="muted" style="font-size:.72rem;margin-top:7px" id="m-spark-range"></div></div>
+      </div>
+
+      <div class="panel" style="margin-bottom:20px">
+        <div class="panel-head"><h3 style="margin:0;font-size:.95rem">Funnel</h3></div>
+        <div class="panel-body"><div id="m-funnel"></div></div>
+      </div>
+
+      <div class="panel" style="margin-bottom:20px">
+        <div class="panel-head"><h3 style="margin:0;font-size:.95rem">Revenue by plan</h3></div>
+        <div class="panel-body"><div id="m-revenue"></div></div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-head"><h3 style="margin:0;font-size:.95rem">What these mean</h3></div>
+        <div class="panel-body"><dl class="defs" id="m-defs"></dl>
+          <p class="muted" style="font-size:.76rem;margin:16px 0 0" id="m-generated"></p></div>
+      </div>
+    </div>
+  </main>
+  <div id="site-footer"></div>
+</body>
+</html>
