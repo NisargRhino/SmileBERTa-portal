@@ -352,8 +352,12 @@ def summarise(release):
         per_atom_positive += len(rec['per_atom'])
         total_atoms += rec['heavy_atoms']
 
-    uniprots = {r['uniprot'] for r in kept}
-    ligands = {r['inchikey'] for r in kept}
+    # Guard the keys. A kept record with no InChIKey added None to this set
+    # and was counted as a distinct ligand, which is how the manifest came to
+    # report 25,043 while the paper, generated from a counter that does guard,
+    # reported 25,042. A missing identifier is not a distinct molecule.
+    uniprots = {r['uniprot'] for r in kept if r.get('uniprot')}
+    ligands = {r['inchikey'] for r in kept if r.get('inchikey')}
     manifest = {
         'entries_processed': len(entries),
         'complexes_kept': len(kept),

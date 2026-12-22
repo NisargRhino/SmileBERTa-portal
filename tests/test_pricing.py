@@ -197,5 +197,70 @@ class ContextLimits(unittest.TestCase):
         self.assertLess(P.MAX_TOOL_RESULT_CHARS, 20000)
 
 
+class Modes(unittest.TestCase):
+    """Lite, Standard, Max. Standard is the default and routes per request."""
+
+    def setUp(self):
+        src = open(os.path.join(ROOT, 'bert.py'), encoding='utf-8').read()
+        start = src.index('_COMPLEX_HINTS = (')
+        end = src.index('# \u2500\u2500 Prompt caching')
+        ns = {'re': __import__('re'), 'PRICING': P,
+              'MODEL_OVERRIDE': '', 'EFFORT_OVERRIDE': ''}
+        exec(compile(src[start:end], 'bert-routing', 'exec'), ns)   # noqa: S102
+        self.route = ns['route']
+
+    def test_three_modes_exist(self):
+        self.assertEqual(sorted(P.MODES), ['auto', 'lite', 'max'])
+
+    def test_default_is_standard(self):
+        self.assertEqual(P.DEFAULT_MODE, 'auto')
+        self.assertIsNone(P.MODES['auto']['model'], 'Standard must route, not pin')
+
+    def test_lite_pins_the_cheapest_model(self):
+        plan = self.route('compare aspirin and ibuprofen', mode='lite')
+        self.assertEqual(plan['model'], P.MODEL_SIMPLE)
+        self.assertEqual(plan['mode'], 'lite')
+        self.assertFalse(plan['large'])
+
+    def test_max_pins_the_largest_model(self):
+        plan = self.route('what is the molecular weight of aspirin', mode='max')
+        self.assertEqual(plan['model'], P.MODEL_COMPLEX)
+        self.assertTrue(plan['large'])
+
+    def test_unknown_mode_falls_back_to_the_default(self):
+        """A stale client must not be able to pick a mode that does not exist."""
+        for bad in ('turbo', '', None, 'MAXIMUM'):
+            plan = self.route('anything', mode=bad)
+            self.assertEqual(plan['mode'], P.DEFAULT_MODE, repr(bad))
+            self.assertEqual(plan['model'], P.MODEL_STANDARD)
+
+    def test_mode_is_case_insensitive(self):
+        self.assertEqual(self.route('x', mode='MAX')['mode'], 'max')
+        self.assertEqual(self.route('x', mode=' Lite ')['mode'], 'lite')
+
+    def test_old_boolean_opt_in_still_reaches_max(self):
+        """An out-of-date client must not silently lose its opt-in."""
+        plan = self.route('compare these', want_large=True)
+        self.assertEqual(plan['mode'], 'max')
+        self.assertEqual(plan['model'], P.MODEL_COMPLEX)
+
+    def test_only_max_costs_extra(self):
+        self.assertEqual(P.mode_turn_cost('lite'), 1)
+        self.assertEqual(P.mode_turn_cost('auto'), 1)
+        self.assertGreater(P.mode_turn_cost('max'), 1)
+        self.assertEqual(P.mode_turn_cost('nonsense'), 1)
+
+    def test_lite_is_much_cheaper_than_max(self):
+        lite = P.message_cost(P.MODES['lite']['model'], 20_000, 1_500)
+        mx = P.message_cost(P.MODES['max']['model'], 20_000, 1_500)
+        self.assertLess(lite, mx * 0.1)
+
+    def test_every_mode_model_is_priced(self):
+        for cfg in P.MODES.values():
+            if cfg['model']:
+                self.assertIn(cfg['model'], P.MODEL_PRICES)
+
+
+
 if __name__ == '__main__':
     unittest.main(verbosity=2)

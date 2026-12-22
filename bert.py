@@ -678,26 +678,37 @@ def classify_request(text, history=None):
     return 'standard'
 
 
-def route(text, history=None, want_large=False):
-    """{'model', 'effort', 'tier', 'large'} for this request."""
+def route(text, history=None, want_large=False, mode=None):
+    """{'model', 'effort', 'tier', 'mode', 'large'} for this request.
+
+    `mode` is the user's choice of Lite, Standard or Max. Standard ('auto')
+    routes per request and is the default; the other two pin the model, which
+    is what makes the expensive one a deliberate act rather than a surprise.
+    """
+    mode = (mode or '').strip().lower()
+    if mode not in PRICING.MODES:
+        # want_large is the older boolean form, kept so an out-of-date client
+        # does not silently lose its opt-in.
+        mode = 'max' if want_large else PRICING.DEFAULT_MODE
+
     tier = classify_request(text, history)
-    if want_large:
-        model = PRICING.MODEL_COMPLEX
-        tier = 'complex'
+    pinned = PRICING.MODES[mode]['model']
+    if pinned:
+        model = pinned
+        if mode == 'max':
+            tier = 'complex'
     elif tier == 'simple':
         model = PRICING.MODEL_SIMPLE
-    elif tier == 'complex':
+    else:
         # Complexity alone does not buy the most expensive model. That is
         # opt-in, because it is the difference between a $0.02 turn and a
         # $0.11 one, and the user is the one paying for it.
-        model = PRICING.MODEL_STANDARD
-    else:
         model = PRICING.MODEL_STANDARD
 
     if MODEL_OVERRIDE:
         model = MODEL_OVERRIDE
     effort = EFFORT_OVERRIDE or PRICING.EFFORT_BY_MODEL.get(model, 'medium')
-    return {'model': model, 'effort': effort, 'tier': tier,
+    return {'model': model, 'effort': effort, 'tier': tier, 'mode': mode,
             'large': model == PRICING.MODEL_COMPLEX}
 
 
@@ -761,7 +772,8 @@ def _sse(event, data):
     return f'event: {event}\ndata: {json.dumps(data)}\n\n'
 
 
-def run(history, user_id=None, client_id=None, ip=None, user_key=None, want_large=False):
+def run(history, user_id=None, client_id=None, ip=None, user_key=None,
+        want_large=False, mode=None):
     """Stream one turn as server-sent events."""
     byok = bool((user_key or '').strip())
     idents = identities(user_id, client_id, ip)
@@ -796,8 +808,8 @@ def run(history, user_id=None, client_id=None, ip=None, user_key=None, want_larg
         if msg.get('role') == 'user' and isinstance(msg.get('content'), str):
             last_user = msg['content']
             break
-    plan = route(last_user, messages, want_large=want_large)
-    yield _sse('model', {'model': plan['model'], 'tier': plan['tier'],
+    plan = route(last_user, messages, want_large=want_large, mode=mode)
+    yield _sse('model', {'model': plan['model'], 'tier': plan['tier'], 'mode': plan['mode'],
                          'large': plan['large'], 'effort': plan['effort']})
 
     try:
@@ -902,7 +914,7 @@ def run(history, user_id=None, client_id=None, ip=None, user_key=None, want_larg
         try:
             # A large-model turn spends several turns' worth, so it costs
             # several against the allowance.
-            weight = PRICING.LARGE_MODEL_TURN_COST if plan['large'] else 1
+            weight = PRICING.mode_turn_cost(plan['mode'])
             for _ in range(weight):
                 db.bert_record(idents, _today(), tool_calls, in_tokens, out_tokens)
         except Exception:
@@ -921,7 +933,7 @@ def run(history, user_id=None, client_id=None, ip=None, user_key=None, want_larg
     yield _sse('done', {'tool_calls': tool_calls, 'seconds': seconds,
                         'input_tokens': in_tokens, 'output_tokens': out_tokens,
                         'cache_read_tokens': cache_read, 'cache_write_tokens': cache_write,
-                        'model': plan['model'], 'cost_usd': cost,
+                        'model': plan['model'], 'mode': plan['mode'], 'cost_usd': cost,
                         'remaining': state.get('remaining'), 'byok': byok})
 
 

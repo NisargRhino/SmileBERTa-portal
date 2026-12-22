@@ -41,8 +41,28 @@ EFFORT_BY_MODEL = {
     MODEL_COMPLEX: 'medium',
 }
 
-# A large-model turn counts as this many ordinary turns against an allowance.
-LARGE_MODEL_TURN_COST = 3
+# What a turn costs against an allowance, per mode. Lite is cheap enough to
+# be worth encouraging; Max is several times the price of Standard and is
+# charged accordingly, so nobody can spend five times as much by accident.
+MODE_TURN_COST = {'lite': 1, 'auto': 1, 'max': 3}
+LARGE_MODEL_TURN_COST = MODE_TURN_COST['max']
+
+# The three settings a user can pick. 'auto' routes per request and is the
+# default; the other two pin the model.
+MODES = {
+    'lite': {'label': 'Lite', 'model': MODEL_SIMPLE,
+             'blurb': 'Fastest and cheapest. Good for lookups and single tools.'},
+    'auto': {'label': 'Standard', 'model': None,
+             'blurb': 'Picks the right model for each request. The default.'},
+    'max':  {'label': 'Max', 'model': MODEL_COMPLEX,
+             'blurb': 'The most capable model. Slower, and counts as '
+                      '%d messages.' % MODE_TURN_COST['max']},
+}
+DEFAULT_MODE = 'auto'
+
+
+def mode_turn_cost(mode):
+    return MODE_TURN_COST.get(mode, 1)
 
 
 # ── Context limits (Phase 3.3) ──────────────────────────────────────────────

@@ -294,27 +294,52 @@
       try { state.status = await SB.api('/bert/status', { auth: true, timeout: 25000, retries: 2 }); }
       catch (e) { state.status = null; }
       renderQuota();
-      renderDeepToggle();
+      renderModePicker();
       renderGate();
       notify();
     }
 
-    // ── Model opt-in (Phase 3.1) ──────────────────────────────────────────────
-  // Off by default. Every request used to go to the largest model, which is
-  // what made a Bert message the platform's biggest variable cost. Turning it
-  // on costs several messages from the daily allowance, and the UI says so.
-  const DEEP_KEY = 'sb_bert_deep';
-  function deepMode() { return SB.store.get(DEEP_KEY) === '1'; }
-  function setDeepMode(on) { SB.store.set(DEEP_KEY, on ? '1' : '0'); renderDeepToggle(); }
+    // ── Model mode (Phase 3.1) ────────────────────────────────────────────────
+  // Lite, Standard, Max. Standard is the default and routes per request.
+  // Every request used to go to the largest model, which is what made a Bert
+  // message the platform's biggest variable cost. The options and what each
+  // costs against the allowance come from /bert/status, never from here.
+  const MODE_KEY = 'sb_bert_mode';
+  const FALLBACK_MODES = [
+    { id: 'lite', label: 'Lite', blurb: 'Fastest and cheapest.', turns: 1 },
+    { id: 'auto', label: 'Standard', blurb: 'Picks the right model per request.', turns: 1 },
+    { id: 'max', label: 'Max', blurb: 'Most capable. Slower.', turns: 3 },
+  ];
 
-  function renderDeepToggle() {
-    const host = document.querySelector('[data-deep-toggle]');
+  function modes() {
+    const s = state.status;
+    return (s && Array.isArray(s.modes) && s.modes.length) ? s.modes : FALLBACK_MODES;
+  }
+  function defaultMode() {
+    return (state.status && state.status.default_mode) || 'auto';
+  }
+  function chatMode() {
+    const want = SB.store.get(MODE_KEY) || defaultMode();
+    return modes().some((m) => m.id === want) ? want : defaultMode();
+  }
+  function setChatMode(id) { SB.store.set(MODE_KEY, id); renderModePicker(); }
+
+  function renderModePicker() {
+    const host = document.querySelector('[data-mode-picker]');
     if (!host) return;
-    const on = deepMode();
-    host.innerHTML = `<button type="button" class="chip deep-chip${on ? ' active' : ''}"
-        title="Uses the most capable model. Slower, and counts as several messages.">
-      ${on ? 'Deep reasoning: on' : 'Deep reasoning: off'}</button>`;
-    host.querySelector('button').addEventListener('click', () => setDeepMode(!deepMode()));
+    const active = chatMode();
+    const opts = modes();
+    host.innerHTML = `<div class="mode-picker">${opts.map((m) => {
+      const on = m.id === active;
+      const cost = m.turns > 1 ? ` Counts as ${m.turns} messages.` : '';
+      return `<button type="button" class="chip mode-chip${on ? ' active' : ''}"
+        data-mode="${SB.esc(m.id)}" aria-pressed="${on}"
+        title="${SB.esc(m.blurb + cost)}">${SB.esc(m.label)}</button>`;
+    }).join('')}</div>
+    <p class="side-note" style="margin:8px 0 0">${SB.esc(
+      (opts.find((m) => m.id === active) || {}).blurb || '')}</p>`;
+    host.querySelectorAll('[data-mode]').forEach((b) =>
+      b.addEventListener('click', () => setChatMode(b.dataset.mode)));
   }
 
   function renderQuota() {
@@ -414,7 +439,7 @@
         if (key) headers['X-Anthropic-Key'] = key;
 
         const res = await fetch(SB.API + '/bert/chat', {
-          method: 'POST', headers, body: JSON.stringify({ messages: state.api, large: deepMode() }),
+          method: 'POST', headers, body: JSON.stringify({ messages: state.api, mode: chatMode() }),
         });
         if (!res.ok || !res.body) {
           let m = `Request failed (${res.status})`;

@@ -181,8 +181,15 @@ def _bert_key():
 @app.route('/bert/status', methods=['GET'])
 def bert_status():
     user = current_user()
-    return jsonify(bert.status(user['id'] if user else None,
-                                docking.client_id(request), docking.client_ip(request)))
+    out = bert.status(user['id'] if user else None,
+                      docking.client_id(request), docking.client_ip(request))
+    # The UI renders the mode picker from this, so Lite/Standard/Max and what
+    # each costs against the allowance are never typed into a template.
+    out['modes'] = [{'id': key, 'label': cfg['label'], 'blurb': cfg['blurb'],
+                     'turns': pricing.mode_turn_cost(key)}
+                    for key, cfg in pricing.MODES.items()]
+    out['default_mode'] = pricing.DEFAULT_MODE
+    return jsonify(out)
 
 
 @app.route('/bert/chat', methods=['POST'])
@@ -202,7 +209,8 @@ def bert_chat():
                        client_id=docking.client_id(request),
                        ip=docking.client_ip(request),
                        user_key=_bert_key(),
-                       want_large=bool(data.get('large')))
+                       want_large=bool(data.get('large')),
+                       mode=data.get('mode'))
     return Response(stream, mimetype='text/event-stream', headers={
         'Cache-Control': 'no-cache, no-transform',
         'X-Accel-Buffering': 'no',       # tell any proxy not to buffer the stream

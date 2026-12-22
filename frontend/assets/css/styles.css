@@ -629,7 +629,12 @@ kbd { font-family: var(--mono); font-size: .7rem; padding: 1px 5px; border-radiu
   .hero-backers { position: static; margin: 0 0 18px; padding: 0 24px; }
 }
 
-/* Bert's model opt-in. Off by default: the largest model is slower and is
-   metered at several messages per turn. */
-.deep-chip { cursor: pointer; font-size: .78rem; }
-.deep-chip.active { border-color: rgba(34,211,238,.5); color: var(--cyan); background: rgba(34,211,238,.08); }
+/* Bert's model picker: Lite, Standard, Max. Standard is the default and
+   routes per request; Max is metered at several messages per turn. */
+.mode-picker { display: inline-flex; gap: 0; border: 1px solid var(--border);
+  border-radius: 99px; padding: 3px; background: rgba(0,0,0,.25); }
+.mode-chip { cursor: pointer; font-size: .76rem; border: 0; background: none;
+  border-radius: 99px; padding: 5px 13px; color: var(--muted); font-weight: 600;
+  font-family: var(--display); transition: background .15s, color .15s; }
+.mode-chip:hover { color: var(--text-2); }
+.mode-chip.active { background: rgba(34,211,238,.14); color: var(--cyan); }
