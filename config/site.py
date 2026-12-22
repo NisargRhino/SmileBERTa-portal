@@ -11,9 +11,10 @@ import re
 
 from config import tools as T
 
-# Phase 6 replaces this with the custom domain. It is the only place the
-# deployed hostname is written down for the frontend's metadata.
-SITE_URL = 'https://smileberta-web.onrender.com'
+# The custom domain, live since 2026-12-22. It is the only place the
+# deployed hostname is written down for the frontend's metadata: canonicals,
+# Open Graph tags, sitemap.xml and robots.txt all derive from it.
+SITE_URL = 'https://smileberta.com'
 
 SITE_NAME = 'SmileBERTa'
 TWITTER_CARD = 'summary_large_image'

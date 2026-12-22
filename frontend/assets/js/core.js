@@ -2,8 +2,24 @@
 (function () {
   'use strict';
 
+  // ── Moved to smileberta.com ───────────────────────────────────────────────
+  // Links to the old Render subdomain are already out in the world, in the
+  // paper, in model cards and in messages. Send them on, keeping the path,
+  // the query and the fragment, so a deep link still lands where it meant to.
+  //
+  // A static host cannot issue a real 301 for its own default subdomain, so
+  // this is a client-side replace. It uses replace() rather than assignment
+  // so the old URL does not sit in the back button.
+  (function redirectLegacyHost() {
+    if (location.hostname !== 'smileberta-web.onrender.com') return;
+    try {
+      location.replace('https://smileberta.com' + location.pathname
+        + location.search + location.hash);
+    } catch (e) { /* never block the page over a redirect */ }
+  }());
+
   // ── Config ────────────────────────────────────────────────────────────────
-  const PROD_API = 'https://smileberta-api.onrender.com';
+  const PROD_API = 'https://api.smileberta.com';
   const isLocal = ['localhost', '127.0.0.1', ''].includes(location.hostname);
   let override = null;
   try { override = localStorage.getItem('sb_api'); } catch (e) { /* ignore */ }

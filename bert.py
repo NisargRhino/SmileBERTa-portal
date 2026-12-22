@@ -79,7 +79,7 @@ MAX_DOCKS = int(os.environ.get('BERT_MAX_DOCKS', '4'))              # per turn
 MAX_HISTORY = PRICING.MAX_HISTORY_MESSAGES                            # messages kept
 DOCK_API = os.environ.get('DOCK_API', 'https://5-161-192-134.sslip.io').rstrip('/')
 DOCK_TIMEOUT = int(os.environ.get('BERT_DOCK_TIMEOUT', '300'))
-USER_AGENT = 'SmileBERTa/2.0 (research platform; +https://smileberta-web.onrender.com)'
+USER_AGENT = 'SmileBERTa/2.0 (research platform; +https://smileberta.com)'
 
 # Server-side refusal fallback. Dropped automatically if the account does not
 # have the beta, so a missing entitlement cannot take the whole agent down.

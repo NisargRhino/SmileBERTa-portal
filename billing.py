@@ -24,7 +24,7 @@ from config import pricing as P
 SECRET_KEY = os.environ.get('STRIPE_SECRET_KEY', '').strip()
 PUBLISHABLE_KEY = os.environ.get('STRIPE_PUBLISHABLE_KEY', '').strip()
 WEBHOOK_SECRET = os.environ.get('STRIPE_WEBHOOK_SECRET', '').strip()
-SITE_URL = os.environ.get('SITE_URL', 'https://smileberta-web.onrender.com').rstrip('/')
+SITE_URL = os.environ.get('SITE_URL', 'https://smileberta.com').rstrip('/')
 
 # Price ids are created in the Stripe dashboard and set here. A plan with no
 # price id cannot be bought, and the pricing page shows it as unavailable

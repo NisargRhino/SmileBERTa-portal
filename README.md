@@ -4,7 +4,7 @@ Open computational drug-discovery tools, running in the browser. Nine tools
 across machine learning, physics-based docking and interactive 3D chemistry,
 plus a research agent that drives them from plain language.
 
-**Live:** https://smileberta-web.onrender.com
+**Live:** https://smileberta.com
 
 ```
 Pharmacophore Predictor · Drug Classification · Fragment Linking · Molecule Builder

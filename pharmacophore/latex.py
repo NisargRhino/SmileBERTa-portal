@@ -765,7 +765,7 @@ def build(release, out_dir, template_dir, log=print):
     w('\\end{itemize}')
     w('')
     w('An interactive implementation of both directions is available at '
-      '\\url{https://smileberta-web.onrender.com/pharmacophore}, which calls '
+      '\\url{https://smileberta.com/pharmacophore}, which calls '
       'the same released weights. No account, login or licence agreement '
       'beyond the MIT licence is needed to reproduce any result reported '
       'here: the repository and the model weights above are sufficient.')

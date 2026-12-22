@@ -20,7 +20,7 @@ python3 tests/test_redock.py                      # unit tests, no network, no V
 REDOCK_INTEGRATION=1 python3 tests/test_redock.py # + real PDB fetches and real docking runs
 ```
 
-`frontend/assets/js/core.js` points at `http://localhost:5001` automatically when served from localhost, otherwise at `https://smileberta-api.onrender.com`. Override with `localStorage.sb_api`.
+`frontend/assets/js/core.js` points at `http://localhost:5001` automatically when served from localhost, otherwise at `https://api.smileberta.com`. Override with `localStorage.sb_api`.
 
 ## Architecture
 
