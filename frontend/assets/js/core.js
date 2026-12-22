@@ -284,6 +284,111 @@
       "agent": null
     },
     {
+      "id": "alphafold",
+      "href": "alphafold",
+      "icon": "helix",
+      "title": "AlphaFold Structures",
+      "desc": "Predicted structures for 200M+ proteins",
+      "long": "Look up any protein by gene name, protein name or UniProt accession and get its AlphaFold structure, coloured by per-residue confidence. The structure comes from the public database, so there is no GPU and no wait. The confidence bands are shown because a low-confidence loop is a guess, not a structure.",
+      "category": "search",
+      "tags": [
+        "Structures",
+        "AlphaFold",
+        "UniProt",
+        "pLDDT",
+        "prediction"
+      ],
+      "badge": "Structures",
+      "colour": "cyan",
+      "tier": "free",
+      "cost": "free",
+      "agent": null
+    },
+    {
+      "id": "liabilities",
+      "href": "liabilities",
+      "icon": "alert",
+      "title": "Liability Filters",
+      "desc": "PAINS, Brenk and NIH alerts with the atoms highlighted",
+      "long": "One red, amber or green verdict for a molecule, from the RDKit alert catalogs plus synthetic accessibility and QED. Every alert highlights the substructure that triggered it on the molecule, because an alert you cannot see is hard to act on.",
+      "category": "analyze",
+      "tags": [
+        "Alerts",
+        "PAINS",
+        "Brenk",
+        "NIH",
+        "synthetic accessibility"
+      ],
+      "badge": "Alerts",
+      "colour": "amber",
+      "tier": "free",
+      "cost": "free",
+      "agent": null
+    },
+    {
+      "id": "prep",
+      "href": "prep",
+      "icon": "ruler",
+      "title": "Structure Prep",
+      "desc": "Salt stripping, charge and tautomer standardisation, format conversion",
+      "long": "Clean a structure before anything else touches it: strip salts, neutralise charges, canonicalise the tautomer, then convert between SMILES, InChI, molblock, PDB and XYZ. Every step reports what it changed, so a standardiser cannot quietly drop the active component of a salt.",
+      "category": "prepare",
+      "tags": [
+        "Standardise",
+        "salts",
+        "tautomers",
+        "formats",
+        "conversion"
+      ],
+      "badge": "Standardise",
+      "colour": "violet",
+      "tier": "free",
+      "cost": "free",
+      "agent": null
+    },
+    {
+      "id": "search",
+      "href": "search",
+      "icon": "search",
+      "title": "Similarity Search",
+      "desc": "Find molecules like this one, or containing this substructure",
+      "long": "Morgan fingerprint similarity and SMARTS substructure search over a labelled set of 8,336 compounds with their therapeutic classes, so a hit tells you what the neighbour is used for. The set is small, and every response reports how many structures it actually searched.",
+      "category": "search",
+      "tags": [
+        "Search",
+        "Tanimoto",
+        "fingerprints",
+        "SMARTS",
+        "substructure"
+      ],
+      "badge": "Search",
+      "colour": "blue",
+      "tier": "free",
+      "cost": "free",
+      "agent": null
+    },
+    {
+      "id": "conformers",
+      "href": "conformers",
+      "icon": "cube",
+      "title": "Conformer Generator",
+      "desc": "Generate, minimise and cluster conformers, export as SDF",
+      "long": "ETKDG embedding followed by MMFF94 or UFF minimisation, then clustering by RMSD so the set holds distinct shapes, not fifty copies of one. Download it as SDF, or send the lowest-energy conformer straight into docking.",
+      "category": "build",
+      "tags": [
+        "Conformers",
+        "ETKDG",
+        "MMFF94",
+        "clustering",
+        "SDF"
+      ],
+      "badge": "Conformers",
+      "colour": "cyan",
+      "tier": "free",
+      "cost": "free",
+      "agent": null
+    },
+    {
       "id": "fragmentation",
       "href": "fragmentation",
       "icon": "split",
@@ -343,8 +448,8 @@
     }
   ];
   // The count, so no headline, nav label or pricing row types it in.
-  const TOOL_COUNT = 9;
-  const TOOL_COUNT_WORD = "nine";
+  const TOOL_COUNT = 14;
+  const TOOL_COUNT_WORD = "fourteen";
   const AGENT_SKILLS = [
     "Drug Classification",
     "Fragment Linking",
@@ -396,6 +501,8 @@
       "ligands_per_batch": 1,
       "prediction_tools_per_day": 50,
       "saved_sessions": 3,
+      "conversations": 3,
+      "saved_prompts": 3,
       "storage_mb": 100,
       "api_calls_per_month": 0,
       "docking_queue": "standard"
@@ -412,6 +519,8 @@
       "ligands_per_batch": 10,
       "prediction_tools_per_day": 1000,
       "saved_sessions": null,
+      "conversations": null,
+      "saved_prompts": 25,
       "storage_mb": 2048,
       "api_calls_per_month": 500,
       "docking_queue": "priority"
@@ -428,6 +537,8 @@
       "ligands_per_batch": 100,
       "prediction_tools_per_day": 1000,
       "saved_sessions": null,
+      "conversations": null,
+      "saved_prompts": null,
       "storage_mb": 20480,
       "api_calls_per_month": 5000,
       "docking_queue": "priority"
@@ -670,7 +781,7 @@
     <nav class="nav" id="site-nav"><div class="container container-wide nav-inner">
       <a class="brand" href="./" aria-label="SmileBERTa home">${LOGO}<span>Smile<b>BERT</b>a</span></a>
       <div class="nav-links">
-        <div class="nav-drop" data-drop><button type="button" aria-haspopup="true">Tools ${icon('chevron')}</button><div class="nav-menu">${menuItems(TOOLS)}</div></div>
+        <div class="nav-drop" data-drop><button type="button" aria-haspopup="true">Tools ${icon('chevron')}</button><div class="nav-menu">${menuItems(TOOLS)}<a href="tools"><span class="mi-icon">${icon('search')}</span><span><span class="mi-title">All tools</span><span class="mi-desc">Search and filter every tool</span></span></a></div></div>
         <div class="nav-drop" data-drop><button type="button" aria-haspopup="true">Learn ${icon('chevron')}</button><div class="nav-menu">${menuItems(LEARN)}<a href="learn"><span class="mi-icon">${icon('book')}</span><span><span class="mi-title">All guides</span><span class="mi-desc">The science behind every tool</span></span></a></div></div>
         <a class="nav-link nav-bert ${page === 'bert' ? 'active' : ''}" href="bert">${icon('sparkles')} Bert</a>
         <a class="nav-link ${page === 'workspace' ? 'active' : ''}" href="workspace">Workspace</a>
@@ -683,6 +794,7 @@
           ? `<div class="user-menu nav-drop" data-drop><button type="button" class="avatar" aria-label="Account">${esc(user[0].toUpperCase())}</button>
               <div class="nav-menu"><div style="padding:10px 12px 6px"><div class="muted" style="font-size:.74rem">Signed in as</div><div style="font-weight:600">${esc(user)}</div></div>
               <a href="workspace"><span class="mi-icon">${icon('folder')}</span><span><span class="mi-title">My workspace</span><span class="mi-desc">Saved molecules, runs and structures</span></span></a>
+              <a href="library"><span class="mi-icon">${icon('book')}</span><span><span class="mi-title">Library</span><span class="mi-desc">Conversations, prompts and projects</span></span></a>
               ${auth.isAdmin() ? `<a href="admin"><span class="mi-icon">${icon('lock')}</span><span><span class="mi-title">Admin dashboard</span><span class="mi-desc">Users, activity and server health</span></span></a>` : ''}
               <a href="#" data-signout><span class="mi-icon">${icon('logout')}</span><span><span class="mi-title">Sign out</span></span></a>
               <div data-usage-meter></div></div></div>`
@@ -694,7 +806,7 @@
       <h6>Agent</h6><a href="bert">Ask Bert</a>
       <h6>Tools</h6>${TOOLS.map((t) => `<a href="${t.href}">${t.title}</a>`).join('')}
       <h6>Learn</h6>${LEARN.map((t) => `<a href="${t.href}">${t.title}</a>`).join('')}
-      <h6>Account</h6><a href="workspace">Workspace</a>${auth.isAdmin() ? '<a href="admin">Admin dashboard</a>' : ''}${user ? '<a href="#" data-signout>Sign out</a>' : '<a href="login">Sign in</a>'}
+      <h6>Account</h6><a href="workspace">Workspace</a><a href="library">Library</a>${auth.isAdmin() ? '<a href="admin">Admin dashboard</a>' : ''}${user ? '<a href="#" data-signout>Sign out</a>' : '<a href="login">Sign in</a>'}
     </div>`;
     const canHover = () => matchMedia('(hover: hover)').matches;
     $$('#site-nav [data-drop]').forEach((d) => {
@@ -764,7 +876,7 @@
           <p class="muted" style="margin-top:14px;max-width:320px;font-size:.88rem">Open, AI-powered drug discovery tools: transformer models, physics-based docking and interactive 3D chemistry in the browser.</p></div>
         <div><h6>Tools</h6>${TOOLS.map((t) => `<a href="${t.href}">${t.title}</a>`).join('')}</div>
         <div><h6>Learn</h6>${LEARN.map((t) => `<a href="${t.href}">${t.title}</a>`).join('')}</div>
-        <div><h6>Platform</h6><a href="bert">Ask Bert</a><a href="workspace">Workspace</a><a href="pricing">Pricing</a><a href="login">Sign in</a><a href="about">About</a><a href="credits">Credits &amp; citations</a><a href="terms">Terms &amp; privacy</a><a href="about-press">Press kit</a><a href="${LINKS.huggingface}" target="_blank" rel="noopener">Models on Hugging Face</a></div>
+        <div><h6>Platform</h6><a href="bert">Ask Bert</a><a href="workspace">Workspace</a><a href="library">Library</a><a href="tools">All tools</a><a href="pricing">Pricing</a><a href="login">Sign in</a><a href="about">About</a><a href="credits">Credits &amp; citations</a><a href="terms">Terms &amp; privacy</a><a href="about-press">Press kit</a><a href="${LINKS.huggingface}" target="_blank" rel="noopener">Models on Hugging Face</a></div>
       </div>
       <div class="footer-backers">${backersStrip({ compact: true })}</div>
       <div class="footer-bottom"><span>© ${new Date().getFullYear()} SmileBERTa. <a href="terms">For research and education, not for clinical use.</a></span><span>Built with <a href="credits">RDKit · PyTorch · AutoDock Vina · 3Dmol.js</a></span></div>

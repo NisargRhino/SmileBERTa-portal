@@ -186,6 +186,100 @@ TOOLS = [
         'enabled': True,
     },
     {
+        'id': 'alphafold',
+        'name': 'AlphaFold Structures',
+        'slug': 'alphafold',
+        'category': 'search',
+        'tags': ['Structures', 'AlphaFold', 'UniProt', 'pLDDT', 'prediction'],
+        'badge_colour': 'cyan',
+        'short': 'Predicted structures for 200M+ proteins',
+        'long': (
+            'Look up any protein by gene name, protein name or UniProt accession and get '
+            'its AlphaFold structure, coloured by per-residue confidence. The structure comes '
+            'from the public database, so there is no GPU and no wait. The confidence '
+            'bands are shown because a low-confidence loop is a guess, not a structure.'),
+        'tier': 'free',
+        'cost_class': 'free',
+        'icon': 'helix',
+        'bert_tool': None,
+        'enabled': True,
+    },
+    {
+        'id': 'liabilities',
+        'name': 'Liability Filters',
+        'slug': 'liabilities',
+        'category': 'analyze',
+        'tags': ['Alerts', 'PAINS', 'Brenk', 'NIH', 'synthetic accessibility'],
+        'badge_colour': 'amber',
+        'short': 'PAINS, Brenk and NIH alerts with the atoms highlighted',
+        'long': (
+            'One red, amber or green verdict for a molecule, from the RDKit alert '
+            'catalogs plus synthetic accessibility and QED. Every alert highlights the '
+            'substructure that triggered it on the molecule, because an alert you cannot '
+            'see is hard to act on.'),
+        'tier': 'free',
+        'cost_class': 'free',
+        'icon': 'alert',
+        'bert_tool': None,
+        'enabled': True,
+    },
+    {
+        'id': 'prep',
+        'name': 'Structure Prep',
+        'slug': 'prep',
+        'category': 'prepare',
+        'tags': ['Standardise', 'salts', 'tautomers', 'formats', 'conversion'],
+        'badge_colour': 'violet',
+        'short': 'Salt stripping, charge and tautomer standardisation, format conversion',
+        'long': (
+            'Clean a structure before anything else touches it: strip salts, neutralise '
+            'charges, canonicalise the tautomer, then convert between SMILES, InChI, '
+            'molblock, PDB and XYZ. Every step reports what it changed, so a standardiser '
+            'cannot quietly drop the active component of a salt.'),
+        'tier': 'free',
+        'cost_class': 'free',
+        'icon': 'ruler',
+        'bert_tool': None,
+        'enabled': True,
+    },
+    {
+        'id': 'search',
+        'name': 'Similarity Search',
+        'slug': 'search',
+        'category': 'search',
+        'tags': ['Search', 'Tanimoto', 'fingerprints', 'SMARTS', 'substructure'],
+        'badge_colour': 'blue',
+        'short': 'Find molecules like this one, or containing this substructure',
+        'long': (
+            'Morgan fingerprint similarity and SMARTS substructure search over a labelled '
+            'set of 8,336 compounds with their therapeutic classes, so a hit tells you '
+            'what the neighbour is used for. The set is small, and every response '
+            'reports how many structures it actually searched.'),
+        'tier': 'free',
+        'cost_class': 'free',
+        'icon': 'search',
+        'bert_tool': None,
+        'enabled': True,
+    },
+    {
+        'id': 'conformers',
+        'name': 'Conformer Generator',
+        'slug': 'conformers',
+        'category': 'build',
+        'tags': ['Conformers', 'ETKDG', 'MMFF94', 'clustering', 'SDF'],
+        'badge_colour': 'cyan',
+        'short': 'Generate, minimise and cluster conformers, export as SDF',
+        'long': (
+            'ETKDG embedding followed by MMFF94 or UFF minimisation, then clustering by RMSD '
+            'so the set holds distinct shapes, not fifty copies of one. Download it as '
+            'SDF, or send the lowest-energy conformer straight into docking.'),
+        'tier': 'free',
+        'cost_class': 'free',
+        'icon': 'cube',
+        'bert_tool': None,
+        'enabled': True,
+    },
+    {
         'id': 'fragmentation',
         'name': 'Fragment Prediction',
         'slug': 'fragmentation',

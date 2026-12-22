@@ -251,8 +251,12 @@ def conformer_search(mol, n_confs=10, forcefield='MMFF94', seed=42):
     confs = []
     for energy, cid in kept:
         data = mol_to_builder_json(molh, cid)
+        # molblock is additive: the builder reads atoms/bonds and ignores it,
+        # while the conformer page needs real 3D coordinates for the viewer
+        # and for SDF export.
         confs.append({'energy': round(energy, 4), 'relative': round(energy - e_min, 4),
-                      'atoms': data['atoms'], 'bonds': data['bonds']})
+                      'atoms': data['atoms'], 'bonds': data['bonds'],
+                      'molblock': Chem.MolToMolBlock(molh, confId=cid)})
     del heavy
     return {'forcefield': used, 'conformers': confs}
 

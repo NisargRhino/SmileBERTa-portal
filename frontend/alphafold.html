@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <!-- BEGIN GENERATED META (scripts/sync_meta.py; edit config/site.py) -->
+  <title>AlphaFold Structures | SmileBERTa</title>
+  <meta name="description" content="Look up any protein by gene name, protein name or UniProt accession and get its AlphaFold structure, coloured by per-residue confidence.">
+  <link rel="canonical" href="https://smileberta.com/alphafold">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="SmileBERTa">
+  <meta property="og:title" content="AlphaFold Structures | SmileBERTa">
+  <meta property="og:description" content="Look up any protein by gene name, protein name or UniProt accession and get its AlphaFold structure, coloured by per-residue confidence.">
+  <meta property="og:url" content="https://smileberta.com/alphafold">
+  <meta property="og:image" content="https://smileberta.com/assets/img/og-cover.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="SmileBERTa">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="AlphaFold Structures | SmileBERTa">
+  <meta name="twitter:description" content="Look up any protein by gene name, protein name or UniProt accession and get its AlphaFold structure, coloured by per-residue confidence.">
+  <meta name="twitter:image" content="https://smileberta.com/assets/img/og-cover.png">
+  <!-- END GENERATED META -->
+  <link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="assets/css/styles.css">
+  <style>
+    .af-grid { display: grid; grid-template-columns: minmax(0, 360px) minmax(0, 1fr); gap: 20px; align-items: start; }
+    #af-view { height: 560px; border-radius: var(--radius-lg); border: 1px solid var(--border);
+      background: var(--bg-2); position: relative; overflow: hidden; }
+    .hit { width: 100%; text-align: left; background: var(--panel-2); border: 1px solid var(--border);
+      border-radius: var(--radius); padding: 11px 13px; margin-bottom: 8px; cursor: pointer; color: var(--text); }
+    .hit:hover { border-color: rgba(34,211,238,.45); }
+    .hit b { display: block; font-size: .9rem; margin-bottom: 3px; }
+    .hit .meta { font-size: .76rem; color: var(--muted); }
+    .hit .acc { font-family: var(--mono); font-size: .74rem; color: var(--cyan); }
+    .band-row { display: flex; align-items: center; gap: 10px; padding: 7px 0;
+      border-bottom: 1px dashed var(--border); font-size: .82rem; }
+    .band-row:last-child { border-bottom: 0; }
+    .band-dot { width: 12px; height: 12px; border-radius: 3px; flex: none; }
+    .band-row .pc { margin-left: auto; font-family: var(--mono); font-size: .78rem; }
+    .af-facts { display: grid; grid-template-columns: auto 1fr; gap: 6px 14px; font-size: .84rem; }
+    .af-facts dt { color: var(--muted); } .af-facts dd { margin: 0; color: var(--text-2); }
+    @media (max-width: 1000px) { .af-grid { grid-template-columns: 1fr; } #af-view { height: 420px; } }
+  </style>
+  <script src="assets/js/core.js" defer></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/3Dmol/2.5.2/3Dmol-min.js" defer></script>
+  <script src="assets/js/alphafold.js" defer></script>
+</head>
+<body>
+  <div id="site-nav"></div>
+  <main class="container">
+    <div class="page-head">
+      <div class="crumbs"><a href="./">Home</a><span>/</span><span>AlphaFold Structures</span></div>
+      <div class="eyebrow">Structures · Free public API</div>
+      <h1>AlphaFold Structures</h1>
+      <p class="lead">Look up any protein and get its predicted structure, coloured by how
+        confident the prediction is. Fetched from the AlphaFold database, so there is no GPU
+        and no wait.</p>
+    </div>
+
+    <div class="af-grid">
+      <div>
+        <div class="panel"><div class="panel-body">
+          <label class="field"><span>Gene, protein name or UniProt accession</span>
+            <input class="input" id="af-q" placeholder="EGFR, or P00533" autocomplete="off"></label>
+          <div class="ex-row" style="margin-top:9px">
+            <button class="chip" data-ex="EGFR">EGFR</button>
+            <button class="chip" data-ex="P00533">P00533</button>
+            <button class="chip" data-ex="TP53">TP53</button>
+            <button class="chip" data-ex="ACE2">ACE2</button>
+          </div>
+          <button class="btn btn-primary" id="af-go" style="width:100%;margin-top:12px">Search</button>
+          <div id="af-msg" class="hidden" style="margin-top:12px"></div>
+        </div></div>
+
+        <div class="panel hidden" id="af-hits-panel" style="margin-top:14px">
+          <div class="panel-head"><h3 style="margin:0;font-size:.95rem">Matches</h3></div>
+          <div class="panel-body" id="af-hits"></div>
+        </div>
+
+        <div class="panel hidden" id="af-conf" style="margin-top:14px">
+          <div class="panel-head"><h3 style="margin:0;font-size:.95rem">Confidence (pLDDT)</h3></div>
+          <div class="panel-body">
+            <div id="af-bands"></div>
+            <p class="muted" style="font-size:.78rem;line-height:1.6;margin:12px 0 0">
+              pLDDT is confidence per residue, not a score for the whole model. A very low
+              region is usually disordered, not wrong, and should not be read as a solved
+              structure.</p>
+          </div>
+        </div>
+      </div>
+
+      <div>
+        <div id="af-view"><div class="empty" id="af-empty" style="position:absolute;inset:0;display:grid;place-items:center;text-align:center;padding:30px">
+          <div><p class="muted" style="margin:0">Search for a protein to see its predicted structure.</p></div>
+        </div></div>
+        <div class="panel hidden" id="af-info" style="margin-top:14px">
+          <div class="panel-body">
+            <dl class="af-facts" id="af-facts"></dl>
+            <div class="row" style="margin-top:14px;flex-wrap:wrap;gap:8px">
+              <button class="btn btn-sm" id="af-save">Save to workspace</button>
+              <a class="btn btn-sm" id="af-dl" download hidden>Download PDB</a>
+              <a class="btn btn-sm" id="af-src" target="_blank" rel="noopener" hidden>View on AlphaFold DB</a>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="notice info" style="margin-top:22px">
+      <b>This is a prediction, not an experiment.</b> AlphaFold models are computational
+      predictions. For a structure solved by crystallography or cryo-EM, use
+      <a href="studio">Structure Studio</a> with an RCSB PDB entry instead. Cite Jumper et al.
+      2021 and Varadi et al. 2024 if you publish work using these structures, as listed on the
+      <a href="credits">credits page</a>.
+    </div>
+  </main>
+  <div id="site-footer"></div>
+</body>
+</html>

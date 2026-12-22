@@ -19,6 +19,8 @@ import bert
 import db
 import billing
 import entitlements
+import tools_extra
+import library
 from config import pricing
 from config import site as SITE
 import docking
@@ -546,8 +548,20 @@ def create_item(user):
         n = conn.one('SELECT COUNT(*) AS n FROM items WHERE user_id = ?', (user['id'],))['n']
         if n >= 1000:
             return err('Workspace is full (1000 items). Delete some items first.', 409)
-        iid = conn.insert('INSERT INTO items (user_id, kind, name, summary, data) VALUES (?, ?, ?, ?, ?)',
-                          (user['id'], item['kind'], item['name'], item['summary'], item['data']))
+        # Storage is accounted on write. Over the cap a new save is refused and
+        # the reason is said plainly; existing work is never touched.
+        size = library.item_bytes(item['name'], item['summary'], item['data'])
+        state = library.storage_state(conn, user['id'], _plan_of(user))
+        if state['limit'] is not None and state['used'] + size > state['limit']:
+            return jsonify({
+                'error': 'Saving this would put you over your storage limit.',
+                'used': state['used'], 'limit': state['limit'],
+                'needed': size, 'plan': state['plan'], 'upgrade': '/pricing',
+            }), 402
+        iid = conn.insert('INSERT INTO items (user_id, kind, name, summary, data, bytes) '
+                          'VALUES (?, ?, ?, ?, ?, ?)',
+                          (user['id'], item['kind'], item['name'], item['summary'],
+                           item['data'], size))
     return jsonify({'success': True, 'id': iid})
 
 
@@ -573,6 +587,16 @@ def update_item(user, item_id):
             sets.append(f'{col} = ?')
             params.append(item[col])
     with db.connect() as conn:
+        # Recompute the stored size from the row as it will be, so an edit
+        # that grows an artifact is not free storage.
+        existing = conn.one('SELECT name, summary, data FROM items '
+                            'WHERE id = ? AND user_id = ?', (item_id, user['id']))
+        if existing:
+            merged = {c: (item[c] if item[c] else existing.get(c))
+                      for c in ('name', 'summary', 'data')}
+            sets.append('bytes = ?')
+            params.append(library.item_bytes(merged['name'], merged['summary'],
+                                             merged['data']))
         cur = conn.execute(f'UPDATE items SET {", ".join(sets)} WHERE id = ? AND user_id = ?',
                            (*params, item_id, user['id']))
         if cur.rowcount == 0:
@@ -1034,6 +1058,316 @@ def set_consent(user):
     except db.DatabaseUnavailable as e:
         return err(f'Database unavailable: {e}', 503)
     return jsonify({'train_consent': want})
+
+
+# ── Phase 8: conversations, prompts, projects, storage ───────────────────────
+
+
+def _lib_error(e):
+    return err(str(e), 400)
+
+
+def _plan_of(user):
+    try:
+        return entitlements.state(user['id'])['plan']
+    except Exception:
+        return 'free'
+
+
+@app.route('/conversations', methods=['GET'])
+@login_required
+def conversations_list(user):
+    with db.connect() as conn:
+        rows = library.list_conversations(conn, user['id'],
+                                          query=request.args.get('q'))
+        plan = _plan_of(user)
+        keep = library.conversation_limit(plan)
+    # Over the free cap the older conversations are shown but marked, never
+    # deleted. The brief is explicit that nothing disappears without warning.
+    if keep is not None:
+        for i, row in enumerate(rows):
+            row['locked'] = i >= keep
+    return jsonify({'conversations': rows, 'kept': keep, 'plan': plan})
+
+
+@app.route('/conversations', methods=['POST'])
+@login_required
+def conversations_create(user):
+    data = body()
+    with db.connect() as conn:
+        try:
+            cid = library.create_conversation(conn, user['id'], data.get('title'),
+                                              data.get('mode', 'auto'),
+                                              data.get('project_id'))
+        except library.LibraryError as e:
+            return _lib_error(e)
+    return jsonify({'id': cid})
+
+
+@app.route('/conversations/<int:conv_id>', methods=['GET'])
+@login_required
+def conversations_get(user, conv_id):
+    with db.connect() as conn:
+        try:
+            return jsonify(library.get_conversation(conn, user['id'], conv_id))
+        except library.LibraryError as e:
+            return err(str(e), 404)
+
+
+@app.route('/conversations/<int:conv_id>', methods=['PATCH'])
+@login_required
+def conversations_rename(user, conv_id):
+    with db.connect() as conn:
+        try:
+            name = library.rename_conversation(conn, user['id'], conv_id,
+                                               body().get('title'))
+        except library.LibraryError as e:
+            return _lib_error(e)
+    return jsonify({'title': name})
+
+
+@app.route('/conversations/<int:conv_id>', methods=['DELETE'])
+@login_required
+def conversations_delete(user, conv_id):
+    with db.connect() as conn:
+        try:
+            library.delete_conversation(conn, user['id'], conv_id)
+        except library.LibraryError as e:
+            return _lib_error(e)
+    return jsonify({'ok': True})
+
+
+@app.route('/conversations/<int:conv_id>/messages', methods=['POST'])
+@login_required
+def conversations_append(user, conv_id):
+    data = body()
+    with db.connect() as conn:
+        try:
+            library.append_message(conn, user['id'], conv_id,
+                                   data.get('role', 'user'),
+                                   data.get('content', ''),
+                                   data.get('tool_calls'))
+        except library.LibraryError as e:
+            return _lib_error(e)
+    return jsonify({'ok': True})
+
+
+@app.route('/conversations/<int:conv_id>/export', methods=['GET'])
+@login_required
+def conversations_export(user, conv_id):
+    with db.connect() as conn:
+        try:
+            md = library.export_markdown(conn, user['id'], conv_id)
+        except library.LibraryError as e:
+            return err(str(e), 404)
+    return Response(md, mimetype='text/markdown; charset=utf-8')
+
+
+@app.route('/prompts', methods=['GET'])
+@login_required
+def prompts_list(user):
+    with db.connect() as conn:
+        rows = library.list_prompts(conn, user['id'])
+        plan = _plan_of(user)
+    cap = (pricing.TIERS.get(plan) or pricing.TIERS['free']).get('saved_prompts')
+    return jsonify({'prompts': rows, 'limit': cap, 'plan': plan,
+                    'starters': [{'name': n, 'template': t,
+                                  'variables': library.prompt_variables(t)}
+                                 for n, t in library.STARTER_PROMPTS]})
+
+
+@app.route('/prompts', methods=['POST'])
+@login_required
+def prompts_create(user):
+    data = body()
+    with db.connect() as conn:
+        plan = _plan_of(user)
+        cap = (pricing.TIERS.get(plan) or pricing.TIERS['free']).get('saved_prompts')
+        if cap is not None:
+            have = len(library.list_prompts(conn, user['id']))
+            if have >= cap:
+                return jsonify({
+                    'error': 'You have reached the saved-prompt limit for the %s plan.'
+                             % plan,
+                    'limit': cap, 'used': have, 'plan': plan,
+                    'upgrade': '/pricing',
+                }), 402
+        try:
+            library.create_prompt(conn, user['id'], data.get('name'),
+                                  data.get('template'))
+        except library.LibraryError as e:
+            return _lib_error(e)
+    return jsonify({'ok': True})
+
+
+@app.route('/prompts/<int:prompt_id>', methods=['DELETE'])
+@login_required
+def prompts_delete(user, prompt_id):
+    with db.connect() as conn:
+        try:
+            library.delete_prompt(conn, user['id'], prompt_id)
+        except library.LibraryError as e:
+            return _lib_error(e)
+    return jsonify({'ok': True})
+
+
+@app.route('/projects', methods=['GET'])
+@login_required
+def projects_list(user):
+    with db.connect() as conn:
+        return jsonify({'projects': library.list_projects(conn, user['id'])})
+
+
+@app.route('/projects', methods=['POST'])
+@login_required
+def projects_create(user):
+    data = body()
+    with db.connect() as conn:
+        try:
+            library.create_project(conn, user['id'], data.get('name'),
+                                   data.get('description'))
+        except library.LibraryError as e:
+            return _lib_error(e)
+    return jsonify({'ok': True})
+
+
+@app.route('/projects/<int:project_id>', methods=['DELETE'])
+@login_required
+def projects_delete(user, project_id):
+    with db.connect() as conn:
+        try:
+            library.delete_project(conn, user['id'], project_id)
+        except library.LibraryError as e:
+            return _lib_error(e)
+    return jsonify({'ok': True})
+
+
+@app.route('/projects/assign', methods=['POST'])
+@login_required
+def projects_assign(user):
+    data = body()
+    with db.connect() as conn:
+        try:
+            library.assign(conn, user['id'], data.get('project_id'),
+                           data.get('kind', 'item'), data.get('id'))
+        except library.LibraryError as e:
+            return _lib_error(e)
+    return jsonify({'ok': True})
+
+
+@app.route('/storage', methods=['GET'])
+@login_required
+def storage_route(user):
+    with db.connect() as conn:
+        return jsonify(library.storage_state(conn, user['id'], _plan_of(user)))
+
+
+# ── Phase 7 tools ────────────────────────────────────────────────────────────
+# Every one is CPU-only or a free public API. The heavy lifting lives in
+# tools_extra.py so it stays testable without Flask.
+
+_SEARCH_LIBRARY = os.path.join(os.path.dirname(os.path.abspath(__file__)),
+                               'drug_classification_data_df.csv')
+
+
+def _tool_error(e):
+    return err(str(e), 400)
+
+
+@app.route('/alphafold/search', methods=['POST'])
+@metered(entitlements.PREDICTION, tool='alphafold_search')
+def alphafold_search_route():
+    """Resolve a gene or protein name to UniProt accessions."""
+    try:
+        return jsonify({'results': tools_extra.alphafold_lookup(body().get('query'))})
+    except tools_extra.ToolError as e:
+        return _tool_error(e)
+
+
+@app.route('/alphafold/structure', methods=['POST'])
+@metered(entitlements.PREDICTION, tool='alphafold_structure')
+def alphafold_structure_route():
+    """A predicted structure plus its per-residue confidence.
+
+    Fetched from the AlphaFold database rather than predicted here: running
+    AlphaFold needs a GPU, and the brief rules that out. 200M+ structures for
+    no compute and no recurring cost.
+    """
+    try:
+        return jsonify(tools_extra.alphafold_structure(body().get('accession')))
+    except tools_extra.ToolError as e:
+        return _tool_error(e)
+
+
+@app.route('/prep/standardize', methods=['POST'])
+@metered(entitlements.PREDICTION, tool='standardize')
+def standardize_route():
+    data = body()
+    try:
+        return jsonify(tools_extra.standardize(data.get('smiles'), data.get('steps')))
+    except tools_extra.ToolError as e:
+        return _tool_error(e)
+
+
+@app.route('/prep/convert', methods=['POST'])
+@metered(entitlements.PREDICTION, tool='convert')
+def convert_route():
+    data = body()
+    try:
+        return jsonify(tools_extra.convert(data.get('smiles'), data.get('format', 'molblock')))
+    except tools_extra.ToolError as e:
+        return _tool_error(e)
+
+
+@app.route('/liabilities', methods=['POST'])
+@metered(entitlements.PREDICTION, tool='liabilities')
+def liabilities_route():
+    """PAINS, Brenk and NIH alerts, plus tractability, in one verdict."""
+    try:
+        return jsonify(tools_extra.liabilities(body().get('smiles')))
+    except tools_extra.ToolError as e:
+        return _tool_error(e)
+
+
+@app.route('/search/similar', methods=['POST'])
+@metered(entitlements.PREDICTION, tool='similarity_search')
+def similarity_route():
+    data = body()
+    try:
+        return jsonify(tools_extra.similarity_search(
+            data.get('smiles'), _SEARCH_LIBRARY,
+            top=data.get('top', 20), threshold=float(data.get('threshold', 0.3))))
+    except tools_extra.ToolError as e:
+        return _tool_error(e)
+
+
+@app.route('/search/substructure', methods=['POST'])
+@metered(entitlements.PREDICTION, tool='substructure_search')
+def substructure_route():
+    data = body()
+    try:
+        return jsonify(tools_extra.substructure_search(
+            data.get('smarts'), _SEARCH_LIBRARY, top=data.get('top', 50)))
+    except tools_extra.ToolError as e:
+        return _tool_error(e)
+
+
+@app.route('/conformers', methods=['POST'])
+@metered(entitlements.PREDICTION, tool='conformers')
+def conformers_route():
+    """Generate, minimise and cluster conformers. Downloadable as SDF."""
+    data = body()
+    smiles = str(data.get('smiles') or '').strip()
+    mol = Chem.MolFromSmiles(smiles) if smiles else None
+    if mol is None:
+        return err('Give me a valid SMILES string.')
+    try:
+        n = max(1, min(int(data.get('n_confs', 10)), 50))
+        result = conformer_search(mol, n_confs=n,
+                                  forcefield=data.get('forcefield', 'MMFF94'))
+        return jsonify(result)
+    except ChemError as e:
+        return err(str(e), 400)
 
 
 # ── Public stats and lab inquiries ───────────────────────────────────────────

@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <!-- BEGIN GENERATED META (scripts/sync_meta.py; edit config/site.py) -->
+  <title>Liability Filters | SmileBERTa</title>
+  <meta name="description" content="One red, amber or green verdict for a molecule, from the RDKit alert catalogs plus synthetic accessibility and QED.">
+  <link rel="canonical" href="https://smileberta.com/liabilities">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="SmileBERTa">
+  <meta property="og:title" content="Liability Filters | SmileBERTa">
+  <meta property="og:description" content="One red, amber or green verdict for a molecule, from the RDKit alert catalogs plus synthetic accessibility and QED.">
+  <meta property="og:url" content="https://smileberta.com/liabilities">
+  <meta property="og:image" content="https://smileberta.com/assets/img/og-cover.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="SmileBERTa">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Liability Filters | SmileBERTa">
+  <meta name="twitter:description" content="One red, amber or green verdict for a molecule, from the RDKit alert catalogs plus synthetic accessibility and QED.">
+  <meta name="twitter:image" content="https://smileberta.com/assets/img/og-cover.png">
+  <!-- END GENERATED META -->
+  <link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="assets/css/styles.css">
+  <style>
+    .lia-grid { display: grid; grid-template-columns: minmax(0, 380px) minmax(0, 1fr); gap: 20px; align-items: start; }
+    .verdict { display: flex; align-items: center; gap: 14px; padding: 18px 20px; border-radius: var(--radius-lg);
+      border: 1px solid var(--border); background: var(--bg-2); margin-bottom: 14px; }
+    .verdict .light { width: 44px; height: 44px; border-radius: 50%; flex: none; }
+    .verdict.green .light { background: radial-gradient(circle at 35% 30%, #86efac, #16a34a); }
+    .verdict.amber .light { background: radial-gradient(circle at 35% 30%, #fde68a, #d97706); }
+    .verdict.red   .light { background: radial-gradient(circle at 35% 30%, #fca5a5, #dc2626); }
+    .verdict h3 { margin: 0 0 3px; font-size: 1.05rem; }
+    .verdict p { margin: 0; font-size: .85rem; color: var(--muted); line-height: 1.5; }
+    .alert-row { display: flex; gap: 11px; align-items: flex-start; padding: 10px 0;
+      border-bottom: 1px dashed var(--border); font-size: .85rem; cursor: pointer; }
+    .alert-row:last-child { border-bottom: 0; }
+    .alert-row:hover .an { color: var(--cyan); }
+    .alert-row .badge { flex: none; }
+    .alert-row .an { color: var(--text-2); line-height: 1.5; }
+    .score-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(118px, 1fr)); gap: 1px;
+      background: var(--border); border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; }
+    .score-grid > div { background: var(--bg-2); padding: 13px 14px; }
+    .score-grid .k { font-size: .72rem; color: var(--muted); }
+    .score-grid .v { font-family: var(--display); font-size: 1.2rem; font-weight: 700; margin-top: 3px; }
+    #lia-depict { display: grid; place-items: center; min-height: 300px; background: var(--bg-2);
+      border: 1px solid var(--border); border-radius: var(--radius-lg); padding: 14px; }
+    #lia-depict svg { max-width: 100%; height: auto; }
+    @media (max-width: 1000px) { .lia-grid { grid-template-columns: 1fr; } }
+  </style>
+  <script src="assets/js/core.js" defer></script>
+  <script src="assets/js/liabilities.js" defer></script>
+</head>
+<body>
+  <div id="site-nav"></div>
+  <main class="container">
+    <div class="page-head">
+      <div class="crumbs"><a href="./">Home</a><span>/</span><span>Liability Filters</span></div>
+      <div class="eyebrow">Analyze · Structural alerts</div>
+      <h1>Liability Filters</h1>
+      <p class="lead">PAINS, Brenk and NIH alerts in one verdict, with synthetic accessibility
+        and drug-likeness beside them. Click an alert to highlight the substructure that
+        triggered it.</p>
+    </div>
+
+    <div class="lia-grid">
+      <div>
+        <div class="panel"><div class="panel-body">
+          <label class="field"><span>SMILES</span>
+            <input class="input mono" id="lia-smiles" placeholder="CC(=O)Oc1ccccc1C(=O)O" autocomplete="off"></label>
+          <div class="ex-row" style="margin-top:9px">
+            <button class="chip" data-ex="CC(=O)Oc1ccccc1C(=O)O">Aspirin</button>
+            <button class="chip" data-ex="Oc1ccccc1O">Catechol</button>
+            <button class="chip" data-ex="CC(C)Cc1ccc(cc1)C(C)C(=O)O">Ibuprofen</button>
+            <button class="chip" data-ex="O=[N+]([O-])c1ccc(cc1)N=Nc1ccccc1">Azo nitro</button>
+          </div>
+          <button class="btn btn-primary" id="lia-go" style="width:100%;margin-top:12px">Check</button>
+          <div id="lia-msg" class="hidden" style="margin-top:12px"></div>
+        </div></div>
+        <div id="lia-depict" style="margin-top:14px">
+          <p class="muted" style="font-size:.85rem;margin:0">The molecule appears here.</p>
+        </div>
+      </div>
+
+      <div>
+        <div id="lia-verdict"></div>
+        <div class="panel hidden" id="lia-scores-panel">
+          <div class="panel-head"><h3 style="margin:0;font-size:.95rem">Tractability</h3></div>
+          <div class="panel-body"><div class="score-grid" id="lia-scores"></div>
+            <p class="muted" style="font-size:.77rem;margin:12px 0 0;line-height:1.6" id="lia-sa-note"></p>
+          </div>
+        </div>
+        <div class="panel hidden" id="lia-alerts-panel" style="margin-top:14px">
+          <div class="panel-head"><h3 style="margin:0;font-size:.95rem">Structural alerts</h3>
+            <span class="muted" style="font-size:.78rem" id="lia-alert-count"></span></div>
+          <div class="panel-body"><div id="lia-alerts"></div></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="notice info" style="margin-top:22px">
+      <b>These are screening heuristics, not verdicts on a molecule.</b> PAINS flags compounds
+      that interfere frequently in assays, Brenk flags groups the authors advise against in
+      lead series, and NIH flags reactive groups. Plenty of marketed drugs trigger one. Treat
+      a red light as a reason to look closer, not a reason to discard. Sources are on the
+      <a href="credits">credits page</a>.
+    </div>
+  </main>
+  <div id="site-footer"></div>
+</body>
+</html>

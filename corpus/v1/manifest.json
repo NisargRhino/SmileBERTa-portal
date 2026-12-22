@@ -17,7 +17,7 @@
     "crashed_during_processing": 12
   },
   "distinct_proteins": 8121,
-  "distinct_ligands": 25043,
+  "distinct_ligands": 25042,
   "interactions_total": 359304,
   "interactions_by_type": {
     "Hydrophobic": 95926,

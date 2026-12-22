@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <!-- BEGIN GENERATED META (scripts/sync_meta.py; edit config/site.py) -->
+  <title>Similarity Search | SmileBERTa</title>
+  <meta name="description" content="Morgan fingerprint similarity and SMARTS substructure search over a labelled set of 8,336 compounds with their therapeutic classes, so a hit tells you what…">
+  <link rel="canonical" href="https://smileberta.com/search">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="SmileBERTa">
+  <meta property="og:title" content="Similarity Search | SmileBERTa">
+  <meta property="og:description" content="Morgan fingerprint similarity and SMARTS substructure search over a labelled set of 8,336 compounds with their therapeutic classes, so a hit tells you what…">
+  <meta property="og:url" content="https://smileberta.com/search">
+  <meta property="og:image" content="https://smileberta.com/assets/img/og-cover.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="SmileBERTa">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Similarity Search | SmileBERTa">
+  <meta name="twitter:description" content="Morgan fingerprint similarity and SMARTS substructure search over a labelled set of 8,336 compounds with their therapeutic classes, so a hit tells you what…">
+  <meta name="twitter:image" content="https://smileberta.com/assets/img/og-cover.png">
+  <!-- END GENERATED META -->
+  <link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="assets/css/styles.css">
+  <style>
+    .hit-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(208px, 1fr)); gap: 13px; }
+    .hit-card { background: var(--panel-2); border: 1px solid var(--border); border-radius: var(--radius);
+      padding: 11px; display: flex; flex-direction: column; gap: 8px; }
+    .hit-card .pic { background: var(--bg-2); border-radius: 8px; min-height: 134px;
+      display: grid; place-items: center; overflow: hidden; }
+    .hit-card .pic svg { max-width: 100%; height: auto; }
+    .hit-card .sim { font-family: var(--mono); font-size: .8rem; color: var(--cyan); }
+    .hit-card .cls { font-size: .74rem; color: var(--muted); text-transform: capitalize; }
+    .hit-card .smi { font-family: var(--mono); font-size: .68rem; color: var(--muted);
+      word-break: break-all; line-height: 1.4; }
+    .hit-card .acts { display: flex; gap: 6px; margin-top: auto; }
+    .mode-tabs { display: flex; gap: 6px; margin-bottom: 14px; }
+    @media (max-width: 640px) { .hit-grid { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); } }
+  </style>
+  <script src="assets/js/core.js" defer></script>
+  <script src="assets/js/search.js" defer></script>
+</head>
+<body>
+  <div id="site-nav"></div>
+  <main class="container">
+    <div class="page-head">
+      <div class="crumbs"><a href="./">Home</a><span>/</span><span>Similarity Search</span></div>
+      <div class="eyebrow">Search · Fingerprints and SMARTS</div>
+      <h1>Similarity Search</h1>
+      <p class="lead">Find molecules shaped like yours, or every molecule containing a
+        substructure. Hits carry their therapeutic class, so a neighbour tells you something.</p>
+    </div>
+
+    <div class="panel"><div class="panel-body">
+      <div class="mode-tabs">
+        <button class="chip active" data-mode="similar">Similarity</button>
+        <button class="chip" data-mode="substructure">Substructure</button>
+      </div>
+
+      <div id="pane-similar">
+        <label class="field"><span>SMILES</span>
+          <input class="input mono" id="sr-smiles" placeholder="CC(=O)Oc1ccccc1C(=O)O" autocomplete="off"></label>
+        <div class="ex-row" style="margin-top:9px">
+          <button class="chip" data-ex="CC(=O)Oc1ccccc1C(=O)O">Aspirin</button>
+          <button class="chip" data-ex="CN1C=NC2=C1C(=O)N(C)C(=O)N2C">Caffeine</button>
+          <button class="chip" data-ex="CC(C)Cc1ccc(cc1)C(C)C(=O)O">Ibuprofen</button>
+        </div>
+        <div class="row" style="margin-top:12px;gap:16px;align-items:flex-end;flex-wrap:wrap">
+          <label class="field" style="margin:0;max-width:180px"><span>Minimum similarity</span>
+            <input class="input" id="sr-thresh" type="number" min="0.1" max="1" step="0.05" value="0.3"></label>
+          <label class="field" style="margin:0;max-width:140px"><span>Max hits</span>
+            <input class="input" id="sr-top" type="number" min="1" max="100" step="1" value="20"></label>
+        </div>
+      </div>
+
+      <div id="pane-substructure" hidden>
+        <label class="field"><span>SMARTS pattern</span>
+          <input class="input mono" id="sr-smarts" placeholder="c1ccccc1C(=O)O" autocomplete="off"></label>
+        <div class="ex-row" style="margin-top:9px">
+          <button class="chip" data-sx="c1ccccc1C(=O)O">Benzoic acid</button>
+          <button class="chip" data-sx="[NX3][CX3](=[OX1])">Amide</button>
+          <button class="chip" data-sx="c1ccc2c(c1)cccn2">Quinoline</button>
+          <button class="chip" data-sx="[F,Cl,Br,I]">Any halogen</button>
+        </div>
+      </div>
+
+      <button class="btn btn-primary" id="sr-go" style="margin-top:14px">Search</button>
+      <div id="sr-msg" class="hidden" style="margin-top:12px"></div>
+    </div></div>
+
+    <div class="panel hidden" id="sr-results" style="margin-top:18px">
+      <div class="panel-head">
+        <h3 style="margin:0;font-size:.95rem">Hits</h3>
+        <span class="muted" style="font-size:.78rem" id="sr-count"></span>
+      </div>
+      <div class="panel-body"><div class="hit-grid" id="sr-hits"></div></div>
+    </div>
+
+    <div class="notice info" style="margin-top:22px">
+      <b>This searches a small labelled set, not a chemical database.</b> 8,336 compounds with
+      their therapeutic classes, shipped with this project. It is useful for finding a known
+      neighbour quickly, and it is not a substitute for ChEMBL, PubChem or a commercial
+      catalogue. The response always reports how many structures were actually searched.
+    </div>
+  </main>
+  <div id="site-footer"></div>
+</body>
+</html>

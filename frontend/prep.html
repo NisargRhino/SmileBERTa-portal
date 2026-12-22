@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <!-- BEGIN GENERATED META (scripts/sync_meta.py; edit config/site.py) -->
+  <title>Structure Prep | SmileBERTa</title>
+  <meta name="description" content="Clean a structure before anything else touches it: strip salts, neutralise charges, canonicalise the tautomer, then convert between SMILES, InChI, molblock…">
+  <link rel="canonical" href="https://smileberta.com/prep">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="SmileBERTa">
+  <meta property="og:title" content="Structure Prep | SmileBERTa">
+  <meta property="og:description" content="Clean a structure before anything else touches it: strip salts, neutralise charges, canonicalise the tautomer, then convert between SMILES, InChI, molblock…">
+  <meta property="og:url" content="https://smileberta.com/prep">
+  <meta property="og:image" content="https://smileberta.com/assets/img/og-cover.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="SmileBERTa">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Structure Prep | SmileBERTa">
+  <meta name="twitter:description" content="Clean a structure before anything else touches it: strip salts, neutralise charges, canonicalise the tautomer, then convert between SMILES, InChI, molblock…">
+  <meta name="twitter:image" content="https://smileberta.com/assets/img/og-cover.png">
+  <!-- END GENERATED META -->
+  <link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="assets/css/styles.css">
+  <style>
+    .prep-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 20px; align-items: start; }
+    .step { display: grid; grid-template-columns: 22px 1fr; gap: 11px; padding: 11px 0;
+      border-bottom: 1px dashed var(--border); }
+    .step:last-child { border-bottom: 0; }
+    .step .mark { font-size: 1rem; line-height: 1.3; }
+    .step .nm { font-weight: 600; font-size: .87rem; }
+    .step .de { font-size: .79rem; color: var(--muted); margin-top: 2px; line-height: 1.5; }
+    .step .sm { font-family: var(--mono); font-size: .74rem; color: var(--cyan);
+      margin-top: 5px; word-break: break-all; }
+    .step.unchanged .nm { color: var(--muted); font-weight: 500; }
+    .io { font-family: var(--mono); font-size: .8rem; word-break: break-all; line-height: 1.6;
+      background: var(--bg-2); border: 1px solid var(--border); border-radius: var(--radius); padding: 11px 13px; }
+    .fmt-row { display: flex; flex-wrap: wrap; gap: 7px; margin-bottom: 11px; }
+    #prep-out { white-space: pre-wrap; font-family: var(--mono); font-size: .76rem; line-height: 1.5;
+      max-height: 340px; overflow: auto; background: var(--bg-2); border: 1px solid var(--border);
+      border-radius: var(--radius); padding: 12px 14px; }
+    @media (max-width: 980px) { .prep-grid { grid-template-columns: 1fr; } }
+  </style>
+  <script src="assets/js/core.js" defer></script>
+  <script src="assets/js/prep.js" defer></script>
+</head>
+<body>
+  <div id="site-nav"></div>
+  <main class="container">
+    <div class="page-head">
+      <div class="crumbs"><a href="./">Home</a><span>/</span><span>Structure Prep</span></div>
+      <div class="eyebrow">Prepare · Standardisation</div>
+      <h1>Structure Prep</h1>
+      <p class="lead">Clean a structure before anything else touches it, and see exactly what
+        each step changed. Then convert it to whatever format the next tool wants.</p>
+    </div>
+
+    <div class="panel"><div class="panel-body">
+      <label class="field"><span>SMILES</span>
+        <input class="input mono" id="prep-smiles" placeholder="CC(=O)Oc1ccccc1C(=O)[O-].[Na+]" autocomplete="off"></label>
+      <div class="ex-row" style="margin-top:9px">
+        <button class="chip" data-ex="CC(=O)Oc1ccccc1C(=O)[O-].[Na+]">Sodium salt</button>
+        <button class="chip" data-ex="CC(C)NCC(O)COc1cccc2ccccc12.Cl">Hydrochloride</button>
+        <button class="chip" data-ex="Oc1ccccc1/C=N/O">Tautomer</button>
+        <button class="chip" data-ex="C[NH+](C)C.[Cl-]">Charged amine</button>
+      </div>
+      <div class="row" style="margin-top:12px;flex-wrap:wrap;gap:14px">
+        <label class="check"><input type="checkbox" id="st-salts" checked><span>Strip salts</span></label>
+        <label class="check"><input type="checkbox" id="st-charges" checked><span>Neutralise charges</span></label>
+        <label class="check"><input type="checkbox" id="st-taut" checked><span>Canonical tautomer</span></label>
+      </div>
+      <button class="btn btn-primary" id="prep-go" style="margin-top:14px">Standardise</button>
+      <div id="prep-msg" class="hidden" style="margin-top:12px"></div>
+    </div></div>
+
+    <div class="prep-grid hidden" id="prep-results" style="margin-top:18px">
+      <div class="panel">
+        <div class="panel-head"><h3 style="margin:0;font-size:.95rem">What changed</h3>
+          <span class="badge" id="prep-changed"></span></div>
+        <div class="panel-body">
+          <div style="margin-bottom:13px"><div class="muted" style="font-size:.74rem;margin-bottom:5px">INPUT</div>
+            <div class="io" id="prep-in"></div></div>
+          <div style="margin-bottom:16px"><div class="muted" style="font-size:.74rem;margin-bottom:5px">OUTPUT</div>
+            <div class="io" id="prep-result" style="border-color:rgba(34,211,238,.35)"></div></div>
+          <div id="prep-steps"></div>
+          <div class="row" style="margin-top:14px;gap:8px;flex-wrap:wrap">
+            <button class="btn btn-sm" id="prep-copy">Copy SMILES</button>
+            <button class="btn btn-sm" id="prep-save">Save to workspace</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-head"><h3 style="margin:0;font-size:.95rem">Convert</h3></div>
+        <div class="panel-body">
+          <div class="fmt-row">
+            <button class="chip" data-fmt="smiles">SMILES</button>
+            <button class="chip" data-fmt="inchi">InChI</button>
+            <button class="chip" data-fmt="inchikey">InChIKey</button>
+            <button class="chip" data-fmt="molblock">Molblock</button>
+            <button class="chip" data-fmt="pdb">PDB</button>
+            <button class="chip" data-fmt="xyz">XYZ</button>
+          </div>
+          <div id="prep-out">Pick a format. Molblock, PDB and XYZ generate 3D coordinates with ETKDG and minimise with MMFF94.</div>
+          <div class="row" style="margin-top:12px;gap:8px">
+            <button class="btn btn-sm" id="prep-copy-out">Copy</button>
+            <a class="btn btn-sm" id="prep-dl" download hidden>Download</a>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="notice info" style="margin-top:22px">
+      <b>Every step reports what it changed.</b> A standardiser that silently drops the active
+      component of a salt is how a molecule gets lost without anyone noticing, so nothing here
+      changes a structure without saying so. If a step made no difference, it says that too.
+    </div>
+  </main>
+  <div id="site-footer"></div>
+</body>
+</html>

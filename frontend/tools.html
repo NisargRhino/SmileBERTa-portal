@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <!-- BEGIN GENERATED META (scripts/sync_meta.py; edit config/site.py) -->
+  <title>Tools | SmileBERTa</title>
+  <meta name="description" content="Every tool on SmileBERTa, searchable by name, tag or what it does. Prediction, docking, building, analysis, search and structure preparation, all running on…">
+  <link rel="canonical" href="https://smileberta.com/tools">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="SmileBERTa">
+  <meta property="og:title" content="Tools | SmileBERTa">
+  <meta property="og:description" content="Every tool on SmileBERTa, searchable by name, tag or what it does. Prediction, docking, building, analysis, search and structure preparation, all running on…">
+  <meta property="og:url" content="https://smileberta.com/tools">
+  <meta property="og:image" content="https://smileberta.com/assets/img/og-cover.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="SmileBERTa">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Tools | SmileBERTa">
+  <meta name="twitter:description" content="Every tool on SmileBERTa, searchable by name, tag or what it does. Prediction, docking, building, analysis, search and structure preparation, all running on…">
+  <meta name="twitter:image" content="https://smileberta.com/assets/img/og-cover.png">
+  <!-- END GENERATED META -->
+  <link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="assets/css/styles.css">
+  <style>
+    .tk-bar { position: sticky; top: 64px; z-index: 20; background: var(--bg);
+      padding: 14px 0 12px; border-bottom: 1px solid var(--border); margin-bottom: 22px; }
+    .tk-search { position: relative; }
+    .tk-search input { width: 100%; padding-left: 40px; padding-right: 64px; }
+    .tk-search .mag { position: absolute; left: 13px; top: 50%; transform: translateY(-50%);
+      width: 16px; height: 16px; color: var(--muted); pointer-events: none; }
+    .tk-search .mag svg { width: 100%; height: 100%; }
+    .tk-search kbd { position: absolute; right: 11px; top: 50%; transform: translateY(-50%);
+      font-family: var(--mono); font-size: .7rem; color: var(--muted);
+      border: 1px solid var(--border); border-radius: 5px; padding: 2px 6px; pointer-events: none; }
+    .tk-cats { display: flex; flex-wrap: wrap; gap: 7px; margin-top: 11px; }
+    .tk-count { font-size: .8rem; color: var(--muted); margin-bottom: 14px; }
+    .tk-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(282px, 1fr)); gap: 15px; }
+    .tk-card { display: flex; flex-direction: column; gap: 9px; padding: 17px; position: relative;
+      background: var(--panel); border: 1px solid var(--border); border-radius: var(--radius-lg);
+      color: var(--text); text-decoration: none; transition: border-color .15s, transform .15s; }
+    .tk-card:hover { border-color: rgba(34,211,238,.45); transform: translateY(-2px); }
+    .tk-card h3 { margin: 0; font-size: 1rem; }
+    .tk-card p { margin: 0; font-size: .83rem; color: var(--muted); line-height: 1.55; }
+    .tk-card .tk-tags { display: flex; flex-wrap: wrap; gap: 5px; margin-top: auto; padding-top: 6px; }
+    .tk-card .tk-tags span { font-size: .68rem; color: var(--faint); border: 1px solid var(--border);
+      border-radius: 99px; padding: 2px 8px; }
+    .tk-card .tk-head { display: flex; align-items: center; gap: 10px; }
+    .tk-card .icon-tile { width: 34px; height: 34px; flex: none; }
+    .tk-card.locked { opacity: .72; }
+    .tk-card .lock { position: absolute; top: 13px; right: 13px; font-size: .68rem;
+      color: var(--amber); border: 1px solid rgba(245,158,11,.4); border-radius: 99px; padding: 2px 8px; }
+    .tk-empty { padding: 44px 20px; text-align: center; }
+    mark { background: rgba(34,211,238,.22); color: var(--text); border-radius: 3px; padding: 0 2px; }
+    @media (max-width: 720px) { .tk-bar { top: 58px; } }
+  </style>
+  <script src="assets/js/core.js" defer></script>
+  <script src="assets/js/tools.js" defer></script>
+</head>
+<body>
+  <div id="site-nav"></div>
+  <main class="container">
+    <div class="page-head">
+      <div class="crumbs"><a href="./">Home</a><span>/</span><span>Tools</span></div>
+      <div class="eyebrow">Every tool on SmileBERTa</div>
+      <h1 id="tk-title">Tools</h1>
+      <p class="lead">Search by name, what it does, or a tag. Everything here runs on CPU or a
+        free public API, so nothing is held back behind compute you have to pay for.</p>
+    </div>
+
+    <div class="tk-bar">
+      <div class="tk-search">
+        <span class="mag" id="tk-mag"></span>
+        <input class="input" id="tk-q" type="search" placeholder="Search tools: docking, tautomer, pLDDT, PAINS…"
+               autocomplete="off" aria-label="Search tools">
+        <kbd>/</kbd>
+      </div>
+      <div class="tk-cats" id="tk-cats"></div>
+    </div>
+
+    <div class="tk-count" id="tk-count"></div>
+    <div class="tk-grid" id="tk-grid"></div>
+    <div class="tk-empty hidden" id="tk-empty">
+      <p class="muted" style="margin:0 0 12px">Nothing matched that search.</p>
+      <button class="btn btn-sm" id="tk-clear">Clear filters</button>
+    </div>
+
+    <div class="notice info" style="margin-top:30px">
+      <b>Bert is not in this list.</b> He is the way to drive these tools, not another one of
+      them. Ask him in plain language and he plans the work and runs them in order.
+      <a href="bert">Open Bert</a>.
+    </div>
+  </main>
+  <div id="site-footer"></div>
+</body>
+</html>

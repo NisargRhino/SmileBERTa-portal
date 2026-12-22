@@ -175,6 +175,14 @@ def audit_page(name):
             # An anchor with a data hook is wired by script, which is fine.
             if any(k.startswith('data-') for k in a['attrs']):
                 continue
+            # So is a hidden anchor whose id the page's script actually uses.
+            # A hidden element cannot be clicked, so it is not a dead control;
+            # the script reveals it once it has a real href. The id must be
+            # referenced, otherwise an anchor that stays hidden forever would
+            # pass unnoticed.
+            anchor_id = a['attrs'].get('id')
+            if 'hidden' in a['attrs'] and anchor_id and anchor_id in js:
+                continue
             add('anchor-no-href', a['line'], 'anchor with no href')
         elif href.strip() in ('#', ''):
             hooked = any(k.startswith('data-') or k == 'id' for k in a['attrs'])

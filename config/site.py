@@ -65,6 +65,53 @@ STATIC_PAGES = {
             'pharmacophores and fragments, classify compounds, build molecules in 3D and '
             'dock them into protein targets. Free, no install.'),
     },
+    'library': {
+        'title': 'Library',
+        'description': (
+            'Every conversation with Bert, every saved prompt and every project, kept and '
+            'searchable. Export a conversation as Markdown, or rerun a saved prompt with '
+            'new values.'),
+    },
+    'tools': {
+        'title': 'Tools',
+        'description': (
+            'Every tool on SmileBERTa, searchable by name, tag or what it does. '
+            'Prediction, docking, building, analysis, search and structure preparation, '
+            'all running on CPU or a free public API.'),
+    },
+    'alphafold': {
+        'title': 'AlphaFold Structures',
+        'description': (
+            'Look up any protein by gene name or UniProt accession and get its AlphaFold '
+            'structure, coloured by per-residue confidence. Free, no GPU, no wait.'),
+    },
+    'liabilities': {
+        'title': 'Liability Filters',
+        'description': (
+            'PAINS, Brenk and NIH structural alerts in one verdict, with synthetic '
+            'accessibility and drug-likeness, and the offending substructure highlighted '
+            'on the molecule.'),
+    },
+    'prep': {
+        'title': 'Structure Prep',
+        'description': (
+            'Strip salts, neutralise charges and canonicalise tautomers, then convert '
+            'between SMILES, InChI, molblock, PDB and XYZ. Every step reports what it '
+            'changed.'),
+    },
+    'search': {
+        'title': 'Similarity Search',
+        'description': (
+            'Find molecules shaped like yours by Morgan fingerprint, or every molecule '
+            'containing a SMARTS substructure, across a labelled set of 8,336 compounds '
+            'with their therapeutic classes.'),
+    },
+    'conformers': {
+        'title': 'Conformer Generator',
+        'description': (
+            'Generate 3D conformers with ETKDG, minimise them with MMFF94 or UFF and '
+            'cluster by RMSD so you get distinct shapes. Export the set as SDF.'),
+    },
     'bert': {
         'title': 'Bert, the research agent',
         'description': (

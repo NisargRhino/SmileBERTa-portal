@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <!-- BEGIN GENERATED META (scripts/sync_meta.py; edit config/site.py) -->
+  <title>Library | SmileBERTa</title>
+  <meta name="description" content="Every conversation with Bert, every saved prompt and every project, kept and searchable. Export a conversation as Markdown, or rerun a saved prompt with new…">
+  <link rel="canonical" href="https://smileberta.com/library">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="SmileBERTa">
+  <meta property="og:title" content="Library | SmileBERTa">
+  <meta property="og:description" content="Every conversation with Bert, every saved prompt and every project, kept and searchable. Export a conversation as Markdown, or rerun a saved prompt with new…">
+  <meta property="og:url" content="https://smileberta.com/library">
+  <meta property="og:image" content="https://smileberta.com/assets/img/og-cover.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="SmileBERTa">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Library | SmileBERTa">
+  <meta name="twitter:description" content="Every conversation with Bert, every saved prompt and every project, kept and searchable. Export a conversation as Markdown, or rerun a saved prompt with new…">
+  <meta name="twitter:image" content="https://smileberta.com/assets/img/og-cover.png">
+  <!-- END GENERATED META -->
+  <link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="assets/css/styles.css">
+  <style>
+    .lb-tabs { display: flex; gap: 6px; margin-bottom: 20px; flex-wrap: wrap; }
+    .lb-row { display: grid; grid-template-columns: 1fr auto; gap: 14px; align-items: center;
+      padding: 13px 15px; border: 1px solid var(--border); border-radius: var(--radius);
+      background: var(--panel); margin-bottom: 9px; }
+    .lb-row:hover { border-color: rgba(34,211,238,.4); }
+    .lb-row .t { font-weight: 600; font-size: .93rem; }
+    .lb-row .m { font-size: .77rem; color: var(--muted); margin-top: 3px; }
+    .lb-row .acts { display: flex; gap: 6px; flex-wrap: wrap; }
+    .lb-row.locked { opacity: .6; }
+    .lb-row.locked .t::after { content: ' · read-only'; color: var(--amber); font-weight: 500; font-size: .77rem; }
+    .meter { height: 8px; border-radius: 4px; background: var(--bg-2); overflow: hidden;
+      border: 1px solid var(--border); }
+    .meter i { display: block; height: 100%; background: linear-gradient(90deg, var(--cyan), #6366f1); }
+    .meter.warn i { background: linear-gradient(90deg, #f59e0b, #ef4444); }
+    .meter.over i { background: #ef4444; }
+    .pr-card { border: 1px solid var(--border); border-radius: var(--radius); padding: 14px 16px;
+      background: var(--panel); margin-bottom: 10px; }
+    .pr-card .tpl { font-family: var(--mono); font-size: .78rem; color: var(--text-2);
+      line-height: 1.6; margin: 7px 0 10px; }
+    .pr-card .tpl var { color: var(--cyan); font-style: normal; }
+    .var-row { display: grid; grid-template-columns: auto 1fr; gap: 8px 11px; align-items: center;
+      margin-bottom: 9px; font-size: .82rem; }
+    .lb-search { max-width: 420px; margin-bottom: 16px; }
+  </style>
+  <script src="assets/js/core.js" defer></script>
+  <script src="assets/js/library.js" defer></script>
+</head>
+<body>
+  <div id="site-nav"></div>
+  <main class="container">
+    <div class="page-head">
+      <div class="crumbs"><a href="./">Home</a><span>/</span><span>Library</span></div>
+      <div class="eyebrow">Your work, kept</div>
+      <h1>Library</h1>
+      <p class="lead">Every conversation with Bert, every saved prompt and every project.
+        Conversations used to vanish when you closed the tab; they do not any more.</p>
+    </div>
+
+    <div id="lb-signin" class="notice info hidden">
+      <b>Sign in to see your library.</b> <a href="login">Sign in or create an account</a>.
+    </div>
+
+    <div id="lb-main" class="hidden">
+      <div class="panel" style="margin-bottom:20px"><div class="panel-body">
+        <div class="row" style="justify-content:space-between;align-items:baseline;margin-bottom:9px">
+          <strong style="font-size:.88rem">Storage</strong>
+          <span class="muted" style="font-size:.8rem" id="lb-storage-text"></span>
+        </div>
+        <div class="meter" id="lb-meter"><i style="width:0%"></i></div>
+        <p class="muted" style="font-size:.78rem;margin:10px 0 0;line-height:1.6" id="lb-storage-note"></p>
+      </div></div>
+
+      <div class="lb-tabs">
+        <button class="chip active" data-tab="conversations">Conversations</button>
+        <button class="chip" data-tab="prompts">Saved prompts</button>
+        <button class="chip" data-tab="projects">Projects</button>
+      </div>
+
+      <section id="tab-conversations">
+        <input class="input lb-search" id="lb-q" type="search" placeholder="Search conversations and their messages…" aria-label="Search conversations">
+        <div id="lb-convs"></div>
+      </section>
+
+      <section id="tab-prompts" hidden>
+        <div class="row" style="gap:8px;margin-bottom:16px;flex-wrap:wrap">
+          <button class="btn btn-primary btn-sm" id="lb-new-prompt">New prompt</button>
+          <button class="btn btn-sm" id="lb-show-starters">Starter prompts</button>
+          <span class="muted" style="font-size:.8rem;align-self:center" id="lb-prompt-count"></span>
+        </div>
+        <div id="lb-prompts"></div>
+        <div id="lb-starters" hidden style="margin-top:22px">
+          <h3 style="font-size:.95rem;margin:0 0 11px">Starters</h3>
+          <p class="muted" style="font-size:.82rem;margin:0 0 13px">Common workflows. Save one to keep it, or run it straight away.</p>
+          <div id="lb-starter-list"></div>
+        </div>
+      </section>
+
+      <section id="tab-projects" hidden>
+        <div class="row" style="gap:8px;margin-bottom:16px">
+          <button class="btn btn-primary btn-sm" id="lb-new-project">New project</button>
+        </div>
+        <div id="lb-projects"></div>
+      </section>
+    </div>
+  </main>
+  <div id="site-footer"></div>
+</body>
+</html>

@@ -172,6 +172,8 @@ TIERS = {
         'ligands_per_batch': 1,
         'prediction_tools_per_day': 50,
         'saved_sessions': 3,
+        'conversations': 3,          # Phase 8.1: history kept
+        'saved_prompts': 3,          # Phase 8.2
         'storage_mb': 100,
         'api_calls_per_month': 0,
         'docking_queue': 'standard',
@@ -188,6 +190,8 @@ TIERS = {
         'ligands_per_batch': 10,
         'prediction_tools_per_day': 1000,
         'saved_sessions': None,
+        'conversations': None,
+        'saved_prompts': 25,
         'storage_mb': 2048,
         'api_calls_per_month': 500,
         'docking_queue': 'priority',
@@ -204,6 +208,8 @@ TIERS = {
         'ligands_per_batch': 100,
         'prediction_tools_per_day': 1000,      # per seat
         'saved_sessions': None,
+        'conversations': None,
+        'saved_prompts': None,       # and shareable across the org
         'storage_mb': 20480,
         'api_calls_per_month': 5000,
         'docking_queue': 'priority',

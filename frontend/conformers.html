@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <!-- BEGIN GENERATED META (scripts/sync_meta.py; edit config/site.py) -->
+  <title>Conformer Generator | SmileBERTa</title>
+  <meta name="description" content="ETKDG embedding followed by MMFF94 or UFF minimisation, then clustering by RMSD so the set holds distinct shapes, not fifty copies of one.">
+  <link rel="canonical" href="https://smileberta.com/conformers">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="SmileBERTa">
+  <meta property="og:title" content="Conformer Generator | SmileBERTa">
+  <meta property="og:description" content="ETKDG embedding followed by MMFF94 or UFF minimisation, then clustering by RMSD so the set holds distinct shapes, not fifty copies of one.">
+  <meta property="og:url" content="https://smileberta.com/conformers">
+  <meta property="og:image" content="https://smileberta.com/assets/img/og-cover.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="SmileBERTa">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Conformer Generator | SmileBERTa">
+  <meta name="twitter:description" content="ETKDG embedding followed by MMFF94 or UFF minimisation, then clustering by RMSD so the set holds distinct shapes, not fifty copies of one.">
+  <meta name="twitter:image" content="https://smileberta.com/assets/img/og-cover.png">
+  <!-- END GENERATED META -->
+  <link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="assets/css/styles.css">
+  <style>
+    .cf-grid { display: grid; grid-template-columns: minmax(0, 340px) minmax(0, 1fr); gap: 20px; align-items: start; }
+    #cf-view { height: 520px; border-radius: var(--radius-lg); border: 1px solid var(--border);
+      background: var(--bg-2); position: relative; overflow: hidden; }
+    .conf-row { display: grid; grid-template-columns: 34px 1fr auto; gap: 11px; align-items: center;
+      padding: 9px 11px; border-radius: var(--radius); cursor: pointer; border: 1px solid transparent; }
+    .conf-row:hover { background: var(--panel-2); }
+    .conf-row.active { background: var(--panel-2); border-color: rgba(34,211,238,.45); }
+    .conf-row .idx { font-family: var(--mono); font-size: .76rem; color: var(--muted); }
+    .conf-row .bar { height: 6px; border-radius: 3px; background: var(--border); overflow: hidden; }
+    .conf-row .bar i { display: block; height: 100%; background: linear-gradient(90deg, var(--cyan), #6366f1); }
+    .conf-row .en { font-family: var(--mono); font-size: .76rem; white-space: nowrap; }
+    @media (max-width: 1000px) { .cf-grid { grid-template-columns: 1fr; } #cf-view { height: 400px; } }
+  </style>
+  <script src="assets/js/core.js" defer></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/3Dmol/2.5.2/3Dmol-min.js" defer></script>
+  <script src="assets/js/conformers.js" defer></script>
+</head>
+<body>
+  <div id="site-nav"></div>
+  <main class="container">
+    <div class="page-head">
+      <div class="crumbs"><a href="./">Home</a><span>/</span><span>Conformer Generator</span></div>
+      <div class="eyebrow">Build · ETKDG and MMFF94</div>
+      <h1>Conformer Generator</h1>
+      <p class="lead">Generate distinct 3D shapes for a molecule, minimise them, and keep the
+        ones that differ. Export the set as SDF or send the lowest-energy shape to docking.</p>
+    </div>
+
+    <div class="cf-grid">
+      <div>
+        <div class="panel"><div class="panel-body">
+          <label class="field"><span>SMILES</span>
+            <input class="input mono" id="cf-smiles" placeholder="CC(C)Cc1ccc(cc1)C(C)C(=O)O" autocomplete="off"></label>
+          <div class="ex-row" style="margin-top:9px">
+            <button class="chip" data-ex="CC(C)Cc1ccc(cc1)C(C)C(=O)O">Ibuprofen</button>
+            <button class="chip" data-ex="CC(=O)Oc1ccccc1C(=O)O">Aspirin</button>
+            <button class="chip" data-ex="CCCCCCCC(=O)NCCO">Flexible chain</button>
+          </div>
+          <div class="row" style="margin-top:12px;gap:14px;align-items:flex-end;flex-wrap:wrap">
+            <label class="field" style="margin:0;max-width:150px"><span>Conformers</span>
+              <input class="input" id="cf-n" type="number" min="1" max="50" step="1" value="10"></label>
+            <label class="field" style="margin:0;max-width:170px"><span>Force field</span>
+              <select class="input" id="cf-ff"><option>MMFF94</option><option>UFF</option></select></label>
+          </div>
+          <button class="btn btn-primary" id="cf-go" style="width:100%;margin-top:14px">Generate</button>
+          <div id="cf-msg" class="hidden" style="margin-top:12px"></div>
+        </div></div>
+
+        <div class="panel hidden" id="cf-list-panel" style="margin-top:14px">
+          <div class="panel-head"><h3 style="margin:0;font-size:.95rem">Conformers</h3>
+            <span class="muted" style="font-size:.78rem" id="cf-count"></span></div>
+          <div class="panel-body" style="padding:8px"><div id="cf-list"></div></div>
+        </div>
+      </div>
+
+      <div>
+        <div id="cf-view"><div id="cf-empty" style="position:absolute;inset:0;display:grid;place-items:center;text-align:center;padding:30px">
+          <p class="muted" style="margin:0">Generate conformers to see them here.</p></div></div>
+        <div class="panel hidden" id="cf-acts" style="margin-top:14px"><div class="panel-body">
+          <div class="row" style="gap:8px;flex-wrap:wrap">
+            <a class="btn btn-sm" id="cf-dl" download hidden>Download SDF</a>
+            <button class="btn btn-sm" id="cf-save">Save to workspace</button>
+            <a class="btn btn-sm" id="cf-dock" hidden>Send to docking</a>
+          </div>
+          <p class="muted" style="font-size:.78rem;margin:13px 0 0;line-height:1.6" id="cf-note"></p>
+        </div></div>
+      </div>
+    </div>
+
+    <div class="notice info" style="margin-top:22px">
+      <b>Energies compare conformers of the same molecule, nothing more.</b> A force-field
+      energy in kcal/mol is meaningful against the other shapes listed here, and carries no
+      meaning against a different molecule or a different force field. The lowest-energy
+      conformer in a vacuum is also not necessarily the bound shape.
+    </div>
+  </main>
+  <div id="site-footer"></div>
+</body>
+</html>
