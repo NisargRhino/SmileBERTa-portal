@@ -69,27 +69,27 @@ the neighbours**. Selectivity is usually harder than potency.
 [
   {
     "q": "A drug that sits in a receptor's binding site without triggering the receptor's signal is called:",
-    "options": ["An agonist", "An antagonist", "An enzyme", "A substrate"],
+    "options": ["A substrate", "An antagonist", "An enzyme", "An agonist"],
     "answer": 1,
     "why": "An antagonist occupies the site and blocks the natural partner without activating the receptor. An agonist activates it."
   },
   {
     "q": "Which of these is NOT one of the chemical contacts that holds a drug in a binding pocket?",
-    "options": ["Hydrogen bonds", "Covalent bonds to the protein backbone", "Pi-stacking between aromatic rings", "Hydrophobic contact"],
-    "answer": 1,
+    "options": ["Hydrogen bonds between polar groups", "Pi-stacking between aromatic rings", "Hydrophobic contact between nonpolar surfaces", "Covalent bonds to the protein backbone"],
+    "answer": 3,
     "why": "Most drugs bind non-covalently and come off again. A handful of covalent drugs exist, such as aspirin and many antibiotics, but they are the exception and they target a specific side chain, not the backbone."
   },
   {
     "q": "Why is binding free energy hard to predict accurately?",
-    "options": ["Proteins are too small to model", "It is a small difference between several large energy terms, including the cost of displacing water and of the ligand losing flexibility", "Computers cannot represent decimals precisely", "Binding does not actually involve energy"],
-    "answer": 1,
-    "why": "Large terms that nearly cancel are the hardest thing to estimate. A few percent of error in each term can swamp the answer."
+    "options": ["It can be measured but never calculated", "Computers cannot represent the decimals", "A small difference between large terms", "Proteins are too large to simulate fully"],
+    "answer": 2,
+    "why": "Large terms that nearly cancel are the hardest thing to estimate: the cost of displacing ordered water, the entropy the ligand loses when it stops tumbling, and the contacts it gains are each far bigger than the few kcal/mol of difference between them. A few percent of error in each term can swamp the answer."
   },
   {
     "q": "Why does selectivity matter as much as potency?",
-    "options": ["Selective drugs are cheaper to make", "Many human proteins resemble each other, so a molecule can bind the target and dozens of relatives, causing side effects", "Potency cannot be measured", "Regulators only check selectivity"],
-    "answer": 1,
-    "why": "The kinase family alone has over 500 members with similar active sites. Hitting the neighbours is a common reason a potent compound fails."
+    "options": ["Many human proteins resemble each other closely", "Potency cannot be measured in a cell-based assay", "Regulators assess selectivity but ignore potency", "Selective drugs are cheaper to manufacture at scale"],
+    "answer": 0,
+    "why": "A molecule that fits the target often fits its relatives too, and those off-target hits are what show up as side effects. The kinase family alone has over 500 members with similar active sites, and hitting the neighbours is a common reason a potent compound fails."
   }
 ]
 ```

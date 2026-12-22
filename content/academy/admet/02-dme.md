@@ -80,33 +80,33 @@ method with a citation. Where it is not, the page says so.
 [
   {
     "q": "A drug is 99.5% bound to plasma protein. What follows?",
-    "options": ["It is very potent", "Only 0.5% is free to act, so the unbound fraction drives the effect", "It cannot be absorbed", "It will have a short half-life"],
-    "answer": 1,
+    "options": ["It cannot be absorbed from the gut", "It will have a very short half-life", "Only the unbound 0.5% can act", "It must be extremely potent"],
+    "answer": 2,
     "why": "Only the unbound fraction is available to the target. Heavy binding is another cost of high lipophilicity."
   },
   {
     "q": "Which enzyme family performs most Phase I drug metabolism?",
-    "options": ["Cytochrome P450", "DNA polymerase", "Carbonic anhydrase", "ATP synthase"],
-    "answer": 0,
+    "options": ["Carbonic anhydrase", "DNA polymerase", "Cytochrome P450", "ATP synthase"],
+    "answer": 2,
     "why": "CYP enzymes do most Phase I oxidation, with CYP3A4 alone handling roughly half of marketed drugs."
   },
   {
     "q": "Why can a drug with good absorption still fail when given orally?",
-    "options": ["Oral drugs are never absorbed", "First-pass metabolism can destroy most of it in the liver before it reaches the circulation", "The stomach has no blood supply", "Oral dosing cannot exceed 1 mg"],
-    "answer": 1,
+    "options": ["Oral doses cannot exceed one milligram", "The stomach has no blood supply at all", "First-pass metabolism can destroy most of it", "Oral drugs are never properly absorbed"],
+    "answer": 2,
     "why": "Everything absorbed from the gut passes through the liver first. Efficient metabolism there can leave very little circulating."
   },
   {
     "q": "Paracetamol in overdose damages the liver through NAPQI. What general point does this make?",
-    "options": ["All metabolites are toxic", "Metabolism does not always inactivate a drug, and the parent compound's properties do not reveal what its metabolites do", "Paracetamol is not metabolised", "Phase II metabolism creates toxins"],
-    "answer": 1,
-    "why": "Metabolites can be active, as with codeine to morphine, or toxic, as with NAPQI. Structure-only prediction of the parent says nothing about either."
+    "options": ["Phase II metabolism creates the toxins", "Every drug metabolite is toxic", "Paracetamol is not metabolised at all", "Metabolism does not always inactivate a drug"],
+    "answer": 3,
+    "why": "Metabolites can be active, as with codeine to morphine, or toxic, as with NAPQI. Structure-only prediction of the parent says nothing about either. The parent compound's properties do not reveal what its metabolites do."
   },
   {
     "q": "Why does this platform report CYP inhibition as unavailable rather than estimating it?",
-    "options": ["CYP inhibition does not matter", "Those endpoints need a model trained on measured data, and a plausible number with no basis is worse than a blank because it stops you looking for the real answer", "The calculation is too slow", "It is a paid feature"],
-    "answer": 1,
-    "why": "A blank prompts you to find the real answer. A fabricated decimal does not, and looks authoritative while being meaningless."
+    "options": ["The calculation would be far too slow", "It is reserved as a paid feature", "Those endpoints need a model trained on data", "CYP inhibition does not really matter"],
+    "answer": 2,
+    "why": "A blank prompts you to find the real answer. A fabricated decimal does not, and looks authoritative while being meaningless. A plausible number with no basis is worse than a blank, because it stops you looking for the real answer."
   }
 ]
 ```

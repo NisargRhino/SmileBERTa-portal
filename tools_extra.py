@@ -435,15 +435,23 @@ def liabilities(smiles):
 # Fingerprint search over a local set. The set is small and is named in the
 # response: calling a few thousand compounds "a database" would be a lie.
 
-_library = {'mols': None, 'fps': None, 'source': None}
+# Canonical SMILES strings and fingerprints, never the parsed molecules.
+#
+# Retaining 8,336 RDKit Mol objects measured at 246 MB resident, on a service
+# that idles near 404 MB against a 512 MB tier: the first similarity search in
+# production would have taken the whole API down. Strings plus fingerprints are
+# a few megabytes, and the handful of molecules a query actually needs are
+# parsed on demand and thrown away.
+_library = {'smiles': None, 'names': None, 'fps': None, 'source': None}
 
 
 def _load_library(path, limit=20000):
     """Build the searchable set once, from a CSV of SMILES already in the repo."""
-    if _library['mols'] is not None:
+    if _library['smiles'] is not None:
         return
     import csv
-    mols, names = [], []
+    smiles, names, fps = [], [], []
+    gen = AllChem.GetMorganGenerator(radius=2, fpSize=2048)
     try:
         with open(path, encoding='utf-8', errors='replace') as fh:
             reader = csv.reader(fh)
@@ -466,19 +474,41 @@ def _load_library(path, limit=20000):
                 m = Chem.MolFromSmiles(smi)
                 if m is None:
                     continue
-                mols.append(m)
+                # The fingerprint is taken here and the molecule released, so
+                # peak memory is one molecule rather than the whole set.
+                fps.append(gen.GetFingerprint(m))
+                smiles.append(Chem.MolToSmiles(m))
                 names.append(row[name_idx].strip() if name_idx is not None
                              and len(row) > name_idx else None)
-                if len(mols) >= limit:
+                if len(smiles) >= limit:
                     break
     except OSError as e:
         raise ToolError('The reference set could not be read: %s' % e) from e
-    if not mols:
+    if not smiles:
+        # Distinguish the two ways this fails. An empty read of a file that is
+        # plainly there happens on a contended network filesystem, and reporting
+        # it as "no readable SMILES" sends the reader looking at the chemistry
+        # instead of at the disk.
+        try:
+            size = os.path.getsize(path)
+        except OSError:
+            size = None
+        if size:
+            raise ToolError(
+                'The reference set at %s is %d bytes on disk but read as empty '
+                'or unparseable. If this is a network or synced filesystem, the '
+                'read may have failed rather than the data being bad.'
+                % (os.path.basename(path), size))
         raise ToolError('The reference set contained no readable SMILES.')
-    gen = AllChem.GetMorganGenerator(radius=2, fpSize=2048)
-    _library['mols'] = list(zip(mols, names))
-    _library['fps'] = [gen.GetFingerprint(m) for m in mols]
+    _library['smiles'] = smiles
+    _library['names'] = names
+    _library['fps'] = fps
     _library['source'] = os.path.basename(path)
+
+
+def _library_pairs():
+    """(canonical smiles, name) for every entry, in fingerprint order."""
+    return zip(_library['smiles'], _library['names'])
 
 
 def similarity_search(smiles, library_path, top=20, threshold=0.3):
@@ -491,10 +521,10 @@ def similarity_search(smiles, library_path, top=20, threshold=0.3):
     sims = DataStructs.BulkTanimotoSimilarity(qfp, _library['fps'])
 
     hits = []
-    for (mol, name), score in zip(_library['mols'], sims):
+    for (smi, name), score in zip(_library_pairs(), sims):
         if score < threshold:
             continue
-        hits.append({'smiles': Chem.MolToSmiles(mol), 'name': name,
+        hits.append({'smiles': smi, 'name': name,
                      'similarity': round(float(score), 3)})
     hits.sort(key=lambda h: -h['similarity'])
     return {
@@ -514,11 +544,14 @@ def substructure_search(smarts, library_path, top=50):
     if pattern is None:
         raise ToolError('That SMARTS pattern could not be parsed.')
     hits = []
-    for mol, name in _library['mols']:
-        if mol.HasSubstructMatch(pattern):
-            hits.append({'smiles': Chem.MolToSmiles(mol), 'name': name,
+    # Each molecule is parsed, tested and released. Keeping the whole set
+    # parsed is what made this tool a memory problem.
+    for smi, name in _library_pairs():
+        mol = Chem.MolFromSmiles(smi)
+        if mol is not None and mol.HasSubstructMatch(pattern):
+            hits.append({'smiles': smi, 'name': name,
                          'matches': len(mol.GetSubstructMatches(pattern))})
             if len(hits) >= max(1, min(int(top), 200)):
                 break
-    return {'pattern': smarts, 'hits': hits, 'searched': len(_library['mols']),
+    return {'pattern': smarts, 'hits': hits, 'searched': len(_library['smiles']),
             'source': _library['source']}

@@ -92,33 +92,33 @@ which is exactly the thing a single confident number hides.
 [
   {
     "q": "What is the characteristic way docking fails?",
-    "options": ["It crashes", "It returns an error code", "It returns a confident, well-formatted, entirely wrong answer", "It runs forever"],
+    "options": ["It crashes with a stack trace", "It runs forever without finishing", "It returns a confident, wrong answer", "It exits with a nonzero error code"],
     "answer": 2,
     "why": "Almost every failure mode in this unit produces normal-looking output. That is what makes validation necessary rather than optional."
   },
   {
     "q": "Why can docking an apo structure give misleadingly poor results?",
-    "options": ["Apo structures have no atoms", "Pockets can collapse without a bound ligand, so the site may be closed in the apo form", "Apo structures are always low resolution", "Vina cannot read apo structures"],
-    "answer": 1,
+    "options": ["Apo structures contain no atoms", "Apo structures are always low resolution", "Pockets can collapse without a bound ligand", "Vina cannot read an apo structure"],
+    "answer": 2,
     "why": "Induced fit works both ways. A site open in the holo form may simply not exist in the apo one."
   },
   {
     "q": "Why is ligand efficiency often used instead of the raw docking score?",
-    "options": ["It is faster to compute", "Raw scores correlate with molecular size, so dividing by heavy-atom count corrects for ranking by molecular weight", "It converts the score to nanomolar", "It removes the need for sampling"],
-    "answer": 1,
+    "options": ["It removes the need for conformational sampling", "It converts the score into nanomolar units", "Raw scores correlate with molecular size", "It is substantially faster to compute"],
+    "answer": 2,
     "why": "More atoms means more favourable contact terms. Without the correction, a diverse library ranks largely by size."
   },
   {
     "q": "Your redocking validation returns 3.4 Å. What is the correct action?",
-    "options": ["Rerun with a different seed until it passes", "Record the unreliable verdict and do not trust poses from this setup", "Report the poses with a caveat in the discussion", "Reduce the box size until the RMSD improves"],
+    "options": ["Report the poses with a written caveat", "Record it and distrust poses from this setup", "Rerun with a different seed until it passes", "Reduce the box size until the RMSD improves"],
     "answer": 1,
     "why": "Above 3 Å the setup is unreliable for this system. Retrying until it agrees with you is not validation."
   },
   {
     "q": "Two independently developed scoring functions place a ligand in the same pose. What does that add?",
-    "options": ["Nothing, they are both approximations", "Genuine evidence, because the two make different errors; disagreement would instead tell you the answer is not well determined", "It doubles the predicted affinity", "It proves the compound binds"],
-    "answer": 1,
-    "why": "Agreement between methods with different failure modes is worth more than one method's confidence. Disagreement is also informative, which is the point."
+    "options": ["Genuine evidence: the two err differently", "Proof that the compound really binds", "Nothing at all: both are approximations", "A doubling of the predicted affinity"],
+    "answer": 0,
+    "why": "Agreement between methods with different failure modes is worth more than one method's confidence. Disagreement is also informative, which is the point. Disagreement would instead tell you the answer is not well determined, which is equally useful."
   },
   {
     "kind": "practical",

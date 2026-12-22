@@ -30,6 +30,71 @@ class RealContent(unittest.TestCase):
         slugs = sorted(c['slug'] for c in self.courses)
         self.assertEqual(slugs, ['admet', 'docking', 'foundations'])
 
+    # ── Guessability ────────────────────────────────────────────────────
+    #
+    # The first draft of this content could be passed without reading it.
+    # 61 of 69 correct answers sat at index 1 and 62 of 69 were the longest
+    # option, because the explanation had been written into the correct
+    # choice. Always picking the second option passed 13 of 15 units against
+    # a pass mark of 80%. A certificate earned that way is worth nothing, so
+    # these two properties are now asserted rather than assumed.
+
+    def _choice_questions(self):
+        for c in self.courses:
+            for u in c['units']:
+                qs = [q for q in u['questions']
+                      if q.get('kind', 'choice') == 'choice']
+                if qs:
+                    yield '%s/%s' % (c['slug'], u['slug']), qs
+
+    def test_no_correct_option_is_visibly_the_longest(self):
+        """A learner who cannot read the material must not be able to see
+        the answer by its length. Small differences are unavoidable and
+        invisible; a clear margin over the runner-up is a tell."""
+        for name, qs in self._choice_questions():
+            for i, q in enumerate(qs):
+                lens = sorted(((len(o), j) for j, o in enumerate(q['options'])),
+                              reverse=True)
+                if lens[0][1] != q['answer']:
+                    continue
+                self.assertLess(
+                    lens[0][0] - lens[1][0], 8,
+                    '%s q%d: the correct option is %d characters longer than '
+                    'the next longest, which gives it away'
+                    % (name, i, lens[0][0] - lens[1][0]))
+
+    def test_no_fixed_position_passes_the_course(self):
+        """Answering every question with the same option number must fail.
+
+        One unit passing by coincidence is tolerable; a strategy that clears
+        most of the course means the answers are not really distributed.
+        """
+        units = list(self._choice_questions())
+        for pick in range(4):
+            passed = [name for name, qs in units
+                      if sum(1 for q in qs if q['answer'] == pick) / len(qs)
+                      >= academy.PASS_MARK]
+            self.assertLessEqual(
+                len(passed), len(units) // 4,
+                'always answering option %d passes %d of %d units: %s'
+                % (pick, len(passed), len(units), passed))
+
+    def test_answers_are_spread_across_the_positions(self):
+        counts = [0, 0, 0, 0]
+        for _, qs in self._choice_questions():
+            for q in qs:
+                counts[q['answer']] += 1
+        total = sum(counts)
+        for pos, n in enumerate(counts):
+            self.assertGreater(
+                n, total * 0.05,
+                'option %d is correct only %d of %d times, so it reads as a '
+                'decoy slot' % (pos, n, total))
+            self.assertLess(
+                n, total * 0.45,
+                'option %d is correct %d of %d times, which is a pattern a '
+                'learner can exploit' % (pos, n, total))
+
     def test_every_course_has_units_and_questions(self):
         for c in self.courses:
             self.assertGreaterEqual(len(c['units']), 4, c['slug'])
@@ -172,6 +237,29 @@ class Grading(unittest.TestCase):
         r = academy.grade(self.unit, {'0': 1, '1': 0, '2': 0, '3': 0, '4': 0})
         self.assertEqual(r['percent'], 100)
         self.assertTrue(r['passed'])
+
+    def test_a_list_of_answers_grades_the_same_as_an_object(self):
+        """The pages post an object, but a list is an equally natural shape
+        for a client to send and used to raise AttributeError inside the
+        grader, which Flask turned into a 500 on the live endpoint."""
+        as_list = academy.grade(self.unit, [1, 0, 0, 0, 0])
+        as_dict = academy.grade(self.unit, {'0': 1, '1': 0, '2': 0, '3': 0, '4': 0})
+        self.assertEqual(as_list['percent'], 100)
+        self.assertEqual(as_list['percent'], as_dict['percent'])
+
+    def test_junk_submissions_score_zero_instead_of_raising(self):
+        """Grading is the one place that touches untrusted input directly."""
+        for junk in (None, 'cheat', 7, 3.5, [], {}, True, [[1]], {'x': 'y'}):
+            with self.subTest(junk=junk):
+                r = academy.grade(self.unit, junk)
+                self.assertFalse(r['passed'])
+                self.assertEqual(len(r['results']), len(self.unit['questions']),
+                                 'every question still needs a verdict')
+
+    def test_a_partial_list_grades_the_answers_it_has(self):
+        r = academy.grade(self.unit, [1, 0])
+        self.assertEqual(r['percent'], 40)
+        self.assertFalse(r['passed'])
 
     def test_eighty_percent_is_the_pass_mark(self):
         r = academy.grade(self.unit, {'0': 1, '1': 0, '2': 0, '3': 0, '4': 1})

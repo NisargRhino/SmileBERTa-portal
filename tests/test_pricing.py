@@ -261,6 +261,79 @@ class Modes(unittest.TestCase):
                 self.assertIn(cfg['model'], P.MODEL_PRICES)
 
 
+class UnbuiltFeatures(unittest.TestCase):
+    """The pricing page must not sell anything that does not exist.
+
+    The brief is explicit: "Every row in that table must be real on the day it
+    ships." Three rows were not. Each was verified rather than assumed:
+    there is no organisation or invite flow behind `seats`, no route anywhere
+    accepts an API key behind `api_calls_per_month`, and although docking.py
+    really does run a priority queue, nothing reads a subscriber's plan to set
+    a job's priority, so a paying user queues exactly like a free one.
+
+    These tests fail if a key is declared unbuilt but presented as included, or
+    if it quietly disappears from the plan data altogether.
+    """
+
+    def test_unbuilt_keys_are_real_tier_keys(self):
+        for key in P.UNBUILT:
+            for name, tier in P.TIERS.items():
+                self.assertIn(key, tier,
+                              '%s claims %s is unbuilt but %s has no such key'
+                              % ('UNBUILT', key, name))
+
+    def test_every_unbuilt_key_says_why(self):
+        for key, reason in P.UNBUILT.items():
+            self.assertTrue(reason and len(reason) > 15,
+                            '%s needs a reason a reader can act on' % key)
+
+    def test_the_pricing_page_renders_them_apart(self):
+        """The three keys must appear in PLANNED, never in ROWS."""
+        js = _pricing_js()
+        rows = _js_block(js, 'const ROWS = [', ']')
+        planned = _js_block(js, 'const PLANNED = [', ']')
+        for key in P.UNBUILT:
+            self.assertNotIn("'%s'" % key, rows,
+                             '%s is unbuilt but the pricing table sells it as a '
+                             'feature' % key)
+            self.assertIn("'%s'" % key, planned,
+                          '%s is unbuilt and must be shown as planned' % key)
+
+    def test_planned_rows_are_visually_separated(self):
+        js = _pricing_js()
+        self.assertIn('planned-head', js,
+                      'planned rows need a divider a reader cannot miss')
+        self.assertIn('prow planned', js)
+
+    def test_storage_is_not_listed_as_unbuilt(self):
+        """Storage became real in Phase 8 and is enforced, so it is sold."""
+        self.assertNotIn('storage_mb', P.UNBUILT)
+        js = _pricing_js()
+        self.assertIn("'storage_mb'", _js_block(js, 'const ROWS = [', ']'))
+
+    def test_enforced_limits_are_never_marked_unbuilt(self):
+        """Anything the meter actually counts is a real feature."""
+        import entitlements
+        for _resource, (field, _window) in entitlements.LIMIT_FIELDS.items():
+            if field == 'api_calls_per_month':
+                continue        # the meter knows it, but no route uses it
+            self.assertNotIn(field, P.UNBUILT,
+                             '%s is metered and enforced, so it is not unbuilt'
+                             % field)
+
+
+def _pricing_js():
+    here = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+    with open(os.path.join(here, 'frontend', 'assets', 'js', 'pricing.js'),
+              encoding='utf-8') as fh:
+        return fh.read()
+
+
+def _js_block(js, opener, closer):
+    start = js.index(opener)
+    end = js.index('\n  ' + closer, start)
+    return js[start:end]
+
 
 if __name__ == '__main__':
     unittest.main(verbosity=2)

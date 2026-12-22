@@ -224,6 +224,77 @@ class Storage(Base):
         self.assertFalse(st['over'])
 
 
+class LockedConversations(Base):
+    """The library tells the user old conversations are read-only.
+
+    That sentence is a promise, so the server has to keep it. Before this was
+    enforced the API accepted an append to a locked conversation with a 200,
+    which also bumped updated_at and floated it back above the cap, making the
+    advertised limit meaningless.
+    """
+
+    def _fill(self, n):
+        ids = []
+        for i in range(n):
+            cid = library.create_conversation(self.conn, self.uid, 'c%d' % i)
+            # updated_at has one-second resolution in SQLite, so order by it
+            # explicitly rather than trusting insertion speed.
+            self.conn.execute(
+                "UPDATE conversations SET updated_at = ? WHERE id = ?",
+                ('2026-12-%02d 00:00:00' % (i + 1), cid))
+            ids.append(cid)
+        self.conn.commit()
+        return ids
+
+    def test_nothing_locked_inside_the_cap(self):
+        self._fill(3)
+        self.assertEqual(library.locked_conversations(self.conn, self.uid, 'free'),
+                         set())
+
+    def test_oldest_locks_once_over_the_cap(self):
+        ids = self._fill(5)
+        locked = library.locked_conversations(self.conn, self.uid, 'free')
+        self.assertEqual(locked, {ids[0], ids[1]},
+                         'the two oldest are past a cap of 3')
+
+    def test_locked_set_matches_what_the_list_marks(self):
+        self._fill(5)
+        rows = library.list_conversations(self.conn, self.uid)
+        keep = library.conversation_limit('free')
+        from_list = {r['id'] for r in rows[keep:]}
+        self.assertEqual(from_list,
+                         library.locked_conversations(self.conn, self.uid, 'free'),
+                         'the padlock and the refusal must agree')
+
+    def test_append_to_a_locked_conversation_is_refused(self):
+        ids = self._fill(5)
+        with self.assertRaises(library.ConversationLocked):
+            library.check_writable(self.conn, self.uid, ids[0], 'free')
+
+    def test_writable_inside_the_cap(self):
+        ids = self._fill(5)
+        library.check_writable(self.conn, self.uid, ids[-1], 'free')
+
+    def test_unlimited_plan_locks_nothing(self):
+        ids = self._fill(5)
+        self.assertEqual(
+            library.locked_conversations(self.conn, self.uid, 'researcher'), set())
+        library.check_writable(self.conn, self.uid, ids[0], 'researcher')
+
+    def test_the_refusal_says_nothing_was_deleted(self):
+        ids = self._fill(5)
+        try:
+            library.check_writable(self.conn, self.uid, ids[0], 'free')
+        except library.ConversationLocked as e:
+            self.assertIn('Nothing has been deleted', str(e))
+        before = self.conn.one('SELECT COUNT(*) AS n FROM conversations '
+                               'WHERE user_id = ?', (self.uid,))
+        self.assertEqual(before['n'], 5, 'a refusal must never remove a row')
+
+    def test_locked_is_a_library_error_so_routes_still_catch_it(self):
+        self.assertTrue(issubclass(library.ConversationLocked, library.LibraryError))
+
+
 class TierPromises(unittest.TestCase):
     """The pricing table must not promise a limit the code cannot read."""
 

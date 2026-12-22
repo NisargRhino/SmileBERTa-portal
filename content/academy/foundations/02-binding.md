@@ -82,26 +82,26 @@ predicts it well.
 [
   {
     "q": "A compound has a Kd of 5 nM. What does that mean?",
-    "options": ["Half the protein is occupied at 5 nM of compound", "The compound is 5% bound", "Five molecules bind each protein", "The reaction takes 5 nanoseconds"],
+    "options": ["Half the protein is occupied at 5 nM", "Binding reaches equilibrium in 5 nanoseconds", "The compound is 5% bound at equilibrium", "Five compound molecules bind each protein"],
     "answer": 0,
-    "why": "Kd is the concentration at which half the protein is occupied. Lower means tighter."
+    "why": "Kd is the concentration at which half the protein is occupied. Lower means tighter. It says nothing about how fast binding happens or how many copies bind."
   },
   {
     "q": "Which measurement is most dependent on the particular assay used?",
-    "options": ["Kd", "Molecular weight", "IC50", "Number of rotatable bonds"],
+    "options": ["Molecular weight", "Kd", "IC50", "Number of rotatable bonds"],
     "answer": 2,
     "why": "IC50 depends on substrate concentration, enzyme concentration, incubation time and readout. Quoted without those conditions it is not a property of the molecule."
   },
   {
     "q": "Roughly how much binding free energy corresponds to a ten-fold improvement in Kd at room temperature?",
-    "options": ["0.1 kcal/mol", "1.36 kcal/mol", "13.6 kcal/mol", "136 kcal/mol"],
-    "answer": 1,
+    "options": ["13.6 kcal/mol", "136 kcal/mol", "1.36 kcal/mol", "0.1 kcal/mol"],
+    "answer": 2,
     "why": "About 1.36 kcal/mol per order of magnitude. The entire useful affinity range is therefore only a few kcal/mol wide, which is why prediction is hard."
   },
   {
     "q": "Two compounds have the same Kd but one has a much longer residence time. What follows?",
-    "options": ["They must behave identically in a patient", "They can behave very differently in vivo, and residence time is poorly predicted by computational screening", "The one with longer residence time has a lower Kd by definition", "Residence time is another name for Kd"],
-    "answer": 1,
+    "options": ["They can behave very differently in vivo", "They will behave identically in a patient", "Residence time is another name for Kd", "The longer residence time implies a lower Kd"],
+    "answer": 0,
     "why": "Kd describes equilibrium, not kinetics. Residence time often predicts in vivo effect better, and almost nothing in routine computational screening predicts it well."
   }
 ]

@@ -20,6 +20,8 @@ import db
 import billing
 import entitlements
 import tools_extra
+import tools_chem
+import tools_bio
 import library
 import academy
 import metrics
@@ -326,6 +328,15 @@ def _persist_turn(stream, user, data, history, mode):
 
     try:
         with db.connect() as conn:
+            plan = _plan_of(user)
+            if conv_id:
+                # Resuming a conversation the plan now shows as read-only must
+                # not fail the turn: the answer still gets written, to a new
+                # conversation, and the SSE 'conversation' event moves the
+                # browser onto it. Dropping the reply would be the worse bug.
+                if int(conv_id) in library.locked_conversations(
+                        conn, user['id'], plan):
+                    conv_id = None
             if not conv_id:
                 conv_id = library.create_conversation(
                     conn, user['id'], library.title_from(last_user),
@@ -1281,9 +1292,26 @@ def _lib_error(e):
 
 
 def _plan_of(user):
+    """The plan name, for the Phase 8 caps and the Academy gate.
+
+    This asks get_entitlements, which is the documented single source of
+    truth. It used to call entitlements.state(user['id']), whose first
+    parameter is a resource rather than a user id: that raised TypeError on
+    every call and the except below turned it into 'free' for everybody,
+    paying subscribers included. A Researcher was silently held to free
+    storage, three conversations and the first unit of each course.
+
+    The fallback stays, because a lookup failure must not 500 a page, but it
+    is logged: returning 'free' for someone who paid is wrong, and a silent
+    wrong answer here is what hid the original bug.
+    """
+    if not user:
+        return 'free'
     try:
-        return entitlements.state(user['id'])['plan']
-    except Exception:
+        return entitlements.get_entitlements(user_id=user['id'])['plan'] or 'free'
+    except Exception as exc:                              # noqa: BLE001
+        app.logger.warning('plan lookup failed for user %s: %s',
+                           user.get('id'), exc)
         return 'free'
 
 
@@ -1356,10 +1384,14 @@ def conversations_append(user, conv_id):
     data = body()
     with db.connect() as conn:
         try:
+            library.check_writable(conn, user['id'], conv_id, _plan_of(user))
             library.append_message(conn, user['id'], conv_id,
                                    data.get('role', 'user'),
                                    data.get('content', ''),
                                    data.get('tool_calls'))
+        except library.ConversationLocked as e:
+            return jsonify({'error': str(e), 'locked': True,
+                            'plan': _plan_of(user), 'upgrade': '/pricing'}), 402
         except library.LibraryError as e:
             return _lib_error(e)
     return jsonify({'ok': True})
@@ -1539,6 +1571,106 @@ def liabilities_route():
     try:
         return jsonify(tools_extra.liabilities(body().get('smiles')))
     except tools_extra.ToolError as e:
+        return _tool_error(e)
+
+
+# ── Phase 7 part two: matched pairs, scaffolds, targets, sequences ──────────
+
+@app.route('/matched-pairs', methods=['POST'])
+@metered(entitlements.PREDICTION, tool='matched_pairs')
+def matched_pairs_route():
+    """Single-change analogues of a molecule, with computed property deltas."""
+    data = body()
+    try:
+        return jsonify(tools_chem.matched_pairs(
+            data.get('smiles'), _SEARCH_LIBRARY,
+            top=data.get('top', 25), max_cuts=data.get('max_cuts', 2)))
+    except tools_chem.ToolError as e:
+        return _tool_error(e)
+
+
+@app.route('/scaffolds', methods=['POST'])
+@metered(entitlements.PREDICTION, tool='scaffolds')
+def scaffolds_route():
+    data = body()
+    try:
+        return jsonify(tools_chem.scaffold_analysis(
+            data.get('smiles'), top=data.get('top', 50)))
+    except tools_chem.ToolError as e:
+        return _tool_error(e)
+
+
+@app.route('/scaffolds/rgroups', methods=['POST'])
+@metered(entitlements.PREDICTION, tool='rgroups')
+def rgroups_route():
+    data = body()
+    try:
+        return jsonify(tools_chem.r_groups(data.get('smiles'), data.get('core')))
+    except tools_chem.ToolError as e:
+        return _tool_error(e)
+
+
+@app.route('/targets/search', methods=['POST'])
+@metered(entitlements.PREDICTION, tool='target_search')
+def target_search_route():
+    data = body()
+    try:
+        return jsonify(tools_bio.find_targets(data.get('query'),
+                                              limit=data.get('limit', 10)))
+    except tools_bio.ToolError as e:
+        return _tool_error(e)
+
+
+@app.route('/targets/activities', methods=['POST'])
+@metered(entitlements.PREDICTION, tool='target_activities')
+def target_activities_route():
+    data = body()
+    try:
+        return jsonify(tools_bio.target_activities(
+            data.get('chembl_id'), limit=data.get('limit', 50)))
+    except tools_bio.ToolError as e:
+        return _tool_error(e)
+
+
+@app.route('/targets/drugs', methods=['POST'])
+@metered(entitlements.PREDICTION, tool='target_drugs')
+def target_drugs_route():
+    data = body()
+    try:
+        return jsonify(tools_bio.approved_drugs(data.get('chembl_id'),
+                                                limit=data.get('limit', 25)))
+    except tools_bio.ToolError as e:
+        return _tool_error(e)
+
+
+@app.route('/sequence', methods=['POST'])
+@metered(entitlements.PREDICTION, tool='sequence_fetch')
+def sequence_route():
+    data = body()
+    try:
+        entry = tools_bio.fetch_sequence(data.get('accession'))
+        entry['properties'] = tools_bio.sequence_properties(entry['sequence'])
+        return jsonify(entry)
+    except tools_bio.ToolError as e:
+        return _tool_error(e)
+
+
+@app.route('/sequence/properties', methods=['POST'])
+@metered(entitlements.PREDICTION, tool='sequence_properties')
+def sequence_properties_route():
+    try:
+        return jsonify(tools_bio.sequence_properties(body().get('sequence')))
+    except tools_bio.ToolError as e:
+        return _tool_error(e)
+
+
+@app.route('/sequence/align', methods=['POST'])
+@metered(entitlements.PREDICTION, tool='sequence_align')
+def sequence_align_route():
+    data = body()
+    try:
+        return jsonify(tools_bio.align_pair(data.get('a'), data.get('b')))
+    except tools_bio.ToolError as e:
         return _tool_error(e)
 
 

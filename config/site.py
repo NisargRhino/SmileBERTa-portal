@@ -68,9 +68,9 @@ STATIC_PAGES = {
     'for-labs': {
         'title': 'SmileBERTa for labs',
         'description': (
-            'A shared workspace for a research group or teaching lab: ten seats with '
-            'pooled usage, shared projects, Academy access, and invoicing for '
-            'departments that cannot pay by card.'),
+            'Pooled usage for a research group or teaching lab, with shared projects, '
+            'Academy access, and invoicing for departments that cannot pay by card. '
+            'Multi-user seats are planned and not built yet.'),
     },
     'metrics': {
         'title': 'Business metrics',
@@ -152,6 +152,27 @@ STATIC_PAGES = {
         'description': (
             'Generate 3D conformers with ETKDG, minimise them with MMFF94 or UFF and '
             'cluster by RMSD so you get distinct shapes. Export the set as SDF.'),
+    },
+    'matched-pairs': {
+        'title': 'Matched Molecular Pairs',
+        'description': (
+            'Find analogues that share a core with your molecule and differ in exactly '
+            'one substituent, and see how that single change moved weight, logP, polar '
+            'surface area and hydrogen bonding.'),
+    },
+    'scaffolds': {
+        'title': 'Scaffold Analysis',
+        'description': (
+            'Bemis-Murcko decomposition over a set of molecules: which ring systems '
+            'repeat, which appear once, which differ only by a heteroatom, plus R-group '
+            'tables against any core.'),
+    },
+    'targets': {
+        'title': 'Target Lookup',
+        'description': (
+            'Potencies reported against a target in the literature, each with its assay, '
+            'the drugs annotated to it, and its UniProt sequence, features and pairwise '
+            'alignment.'),
     },
     'bert': {
         'title': 'Bert, the research agent',

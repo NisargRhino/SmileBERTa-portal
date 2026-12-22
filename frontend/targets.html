@@ -1,0 +1,187 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <!-- BEGIN GENERATED META (scripts/sync_meta.py; edit config/site.py) -->
+  <title>Target Lookup | SmileBERTa</title>
+  <meta name="description" content="Search ChEMBL for a target and read the potencies actually reported against it in the literature, each with its assay, plus the drugs annotated to it.">
+  <link rel="canonical" href="https://smileberta.com/targets">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="SmileBERTa">
+  <meta property="og:title" content="Target Lookup | SmileBERTa">
+  <meta property="og:description" content="Search ChEMBL for a target and read the potencies actually reported against it in the literature, each with its assay, plus the drugs annotated to it.">
+  <meta property="og:url" content="https://smileberta.com/targets">
+  <meta property="og:image" content="https://smileberta.com/assets/img/og-cover.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="SmileBERTa">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Target Lookup | SmileBERTa">
+  <meta name="twitter:description" content="Search ChEMBL for a target and read the potencies actually reported against it in the literature, each with its assay, plus the drugs annotated to it.">
+  <meta name="twitter:image" content="https://smileberta.com/assets/img/og-cover.png">
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"Target Lookup","url":"https://smileberta.com/targets","description":"Known actives, measured affinities and sequences for a target","applicationCategory":"ScienceApplication","operatingSystem":"Any, runs in a web browser","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"publisher":{"@type":"Organization","name":"SmileBERTa","url":"https://smileberta.com"}}</script>
+  <!-- END GENERATED META -->
+  <link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="assets/css/styles.css">
+  <style>
+    .tabs { display: flex; gap: 6px; margin-bottom: 18px; flex-wrap: wrap; }
+    .tabs button { padding: 7px 14px; font-size: .84rem; border-radius: 7px;
+      border: 1px solid var(--border); background: var(--panel); color: var(--text-2);
+      cursor: pointer; }
+    .tabs button.active { background: var(--bg-2); color: var(--text);
+      border-color: var(--cyan); }
+    table.t { width: 100%; border-collapse: collapse; font-size: .84rem; }
+    table.t th, table.t td { text-align: left; padding: 9px 11px;
+      border-bottom: 1px solid var(--border); vertical-align: top; }
+    table.t th { color: var(--muted); font-weight: 600; font-size: .78rem; }
+    table.t td.mono { font-family: var(--mono); font-size: .78rem; }
+    table.t tr.target-row { cursor: pointer; }
+    table.t tr.target-row:hover { background: var(--bg-2); }
+    .flagged { color: #f59e0b; }
+    .flag-note { font-size: .7rem; color: #f59e0b; }
+    .seqbox { font-family: var(--mono); font-size: .72rem; line-height: 1.75;
+      word-break: break-all; background: var(--bg-2); border: 1px solid var(--border);
+      border-radius: var(--radius); padding: 12px; max-height: 240px; overflow-y: auto; }
+    .aln { font-family: var(--mono); font-size: .72rem; white-space: pre; overflow-x: auto;
+      background: var(--bg-2); border: 1px solid var(--border);
+      border-radius: var(--radius); padding: 12px; line-height: 1.5; }
+    .kv { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+      gap: 1px; background: var(--border); border: 1px solid var(--border);
+      border-radius: var(--radius-lg); overflow: hidden; margin-bottom: 16px; }
+    .kv > div { background: var(--panel); padding: 12px 14px; }
+    .kv .k { font-size: .72rem; color: var(--muted); }
+    .kv .v { font-family: var(--display); font-size: 1.15rem; font-weight: 700;
+      margin-top: 3px; }
+  </style>
+  <script src="assets/js/core.js" defer></script>
+  <script src="assets/js/targets.js" defer></script>
+</head>
+<body>
+  <div id="site-nav"></div>
+  <main class="container">
+    <div class="page-head">
+      <div class="crumbs"><a href="./">Home</a><span>/</span><a href="tools">Tools</a><span>/</span><span>Targets</span></div>
+      <div class="eyebrow">Search</div>
+      <h1>Target Lookup</h1>
+      <p class="lead">Potencies actually reported against a target in the literature, each
+        with its assay, plus the drugs annotated to it and its sequence. These are the only
+        measured affinities on this platform; everything else here is computed.</p>
+    </div>
+
+    <div class="tabs">
+      <button data-tab="target" class="active">Target and actives</button>
+      <button data-tab="sequence">Sequence</button>
+      <button data-tab="align">Align two sequences</button>
+    </div>
+
+    <section id="pane-target">
+      <div class="panel" style="margin-bottom:20px">
+        <div class="panel-body">
+          <label class="label" for="tg-q">Target name, gene symbol or ChEMBL ID</label>
+          <div class="row" style="gap:9px;align-items:end">
+            <input id="tg-q" class="input" type="text" spellcheck="false"
+                   placeholder="EGFR" value="EGFR">
+            <button id="tg-search" class="btn btn-primary">Search</button>
+          </div>
+        </div>
+      </div>
+      <div id="tg-msg" class="hidden"></div>
+      <div id="tg-results" class="panel hidden" style="margin-bottom:20px">
+        <div class="panel-head"><h3 style="margin:0;font-size:.95rem">Targets</h3>
+          <span class="muted" style="font-size:.78rem">Click a row for its actives</span></div>
+        <div class="panel-body" style="overflow-x:auto"><div id="tg-table"></div></div>
+      </div>
+      <div id="tg-acts" class="panel hidden">
+        <div class="panel-head"><h3 style="margin:0;font-size:.95rem">Reported potencies</h3>
+          <span id="tg-acts-n" class="muted" style="font-size:.78rem"></span></div>
+        <div class="panel-body" style="overflow-x:auto">
+          <div id="tg-acts-table"></div>
+          <p id="tg-acts-note" class="muted" style="font-size:.74rem;margin-top:12px"></p>
+        </div>
+      </div>
+      <div id="tg-drugs" class="panel hidden" style="margin-top:20px">
+        <div class="panel-head"><h3 style="margin:0;font-size:.95rem">Annotated drugs</h3></div>
+        <div class="panel-body" style="overflow-x:auto"><div id="tg-drugs-table"></div>
+          <p id="tg-drugs-note" class="muted" style="font-size:.74rem;margin-top:12px"></p></div>
+      </div>
+    </section>
+
+    <section id="pane-sequence" hidden>
+      <div class="panel" style="margin-bottom:20px">
+        <div class="panel-body">
+          <label class="label" for="sq-acc">UniProt accession</label>
+          <div class="row" style="gap:9px;align-items:end">
+            <input id="sq-acc" class="input" type="text" spellcheck="false"
+                   placeholder="P00533" value="P00533">
+            <button id="sq-fetch" class="btn btn-primary">Fetch</button>
+          </div>
+          <details style="margin-top:14px">
+            <summary class="muted" style="cursor:pointer;font-size:.84rem">
+              Or paste a sequence, with no accession</summary>
+            <label class="label" for="sq-raw" style="margin-top:11px">
+              Protein sequence or FASTA</label>
+            <textarea id="sq-raw" class="input" rows="4" spellcheck="false"
+              style="font-family:var(--mono);font-size:.76rem"
+              placeholder="GIVEQCCTSICSLYQLENYCN"></textarea>
+            <div class="row" style="margin-top:10px">
+              <button id="sq-props" class="btn">Compute properties</button>
+            </div>
+          </details>
+        </div>
+      </div>
+      <div id="sq-raw-out" class="panel hidden" style="margin-bottom:20px">
+        <div class="panel-head"><h3 style="margin:0;font-size:.95rem">Pasted sequence</h3>
+          <span id="sq-raw-n" class="muted" style="font-size:.78rem"></span></div>
+        <div class="panel-body">
+          <div class="kv" id="sq-raw-kv" style="margin-bottom:0"></div>
+          <p id="sq-raw-note" class="muted" style="font-size:.74rem;margin:13px 0 0"></p>
+        </div>
+      </div>
+      <div id="sq-msg" class="hidden"></div>
+      <div id="sq-out" class="hidden">
+        <div class="kv" id="sq-kv"></div>
+        <div class="panel" style="margin-bottom:16px">
+          <div class="panel-head"><h3 style="margin:0;font-size:.95rem">Sequence</h3>
+            <a id="sq-dl" class="btn btn-sm" download hidden>Download FASTA</a></div>
+          <div class="panel-body"><div id="sq-seq" class="seqbox"></div></div>
+        </div>
+        <div class="panel">
+          <div class="panel-head"><h3 style="margin:0;font-size:.95rem">Features</h3>
+            <span id="sq-feat-n" class="muted" style="font-size:.78rem"></span></div>
+          <div class="panel-body" style="overflow-x:auto"><div id="sq-feats"></div></div>
+        </div>
+        <p id="sq-basis" class="muted" style="font-size:.74rem;margin-top:14px"></p>
+      </div>
+    </section>
+
+    <section id="pane-align" hidden>
+      <div class="panel" style="margin-bottom:20px">
+        <div class="panel-body">
+          <label class="label" for="al-a">Sequence A</label>
+          <textarea id="al-a" class="input" rows="4" spellcheck="false"
+            style="font-family:var(--mono);font-size:.76rem"></textarea>
+          <label class="label" for="al-b" style="margin-top:12px">Sequence B</label>
+          <textarea id="al-b" class="input" rows="4" spellcheck="false"
+            style="font-family:var(--mono);font-size:.76rem"></textarea>
+          <div class="row" style="margin-top:12px">
+            <button id="al-run" class="btn btn-primary">Align</button>
+          </div>
+        </div>
+      </div>
+      <div id="al-msg" class="hidden"></div>
+      <div id="al-out" class="panel hidden">
+        <div class="panel-head"><h3 style="margin:0;font-size:.95rem">Alignment</h3>
+          <span id="al-summary" class="muted" style="font-size:.78rem"></span></div>
+        <div class="panel-body">
+          <div id="al-view" class="aln"></div>
+          <p id="al-caveat" class="muted" style="font-size:.74rem;margin-top:12px"></p>
+        </div>
+      </div>
+    </section>
+  </main>
+  <div id="site-footer"></div>
+</body>
+</html>

@@ -31,9 +31,17 @@
     ['Prediction tools', 'prediction_tools_per_day', (v) => num(v) + ' a day'],
     ['Saved sessions', 'saved_sessions', (v) => num(v)],
     ['Storage', 'storage_mb', (v) => (v >= 1024 ? (v / 1024) + ' GB' : v + ' MB')],
-    ['API calls', 'api_calls_per_month', (v) => (v ? num(v) + ' a month' : 'Not included')],
+  ];
+
+  // Rows that are planned but not built. They are listed apart from the table
+  // and never rendered as an included feature, because charging for something
+  // that does not exist is the one thing the pricing page must not do. The
+  // reasons come from config/pricing.py's UNBUILT, so this list cannot drift
+  // from the code that knows.
+  const PLANNED = [
     ['Seats', 'seats', (v) => num(v)],
-    ['Docking queue', 'docking_queue', (v) => v],
+    ['API calls', 'api_calls_per_month', (v) => (v ? num(v) + ' a month' : '–')],
+    ['Docking queue priority', 'docking_queue', (v) => v],
   ];
 
   const BLURB = {
@@ -71,6 +79,15 @@
         + `<span class="pv">${esc(String(fmt(value)))}</span></div>`;
     }).join('');
 
+    // Planned rows sit below a divider, greyed, and labelled. A reader must be
+    // able to tell at a glance that they are not paying for these yet.
+    const planned = PLANNED.map(([label, key, fmt]) => {
+      const raw = tier[key];
+      const value = raw === null ? null : raw;
+      return `<div class="prow planned"><span class="pl">${esc(label)}</span>`
+        + `<span class="pv">${esc(String(fmt(value)))}</span></div>`;
+    }).join('');
+
     let cta;
     if (!paid) {
       cta = `<a class="btn btn-lg" href="./#tools">Start using it</a>`;
@@ -90,7 +107,10 @@
         <span class="per">${esc(p.note)}</span></div>
       ${p.save ? `<div class="plan-save">${esc(p.save)} a year</div>` : '<div class="plan-save">&nbsp;</div>'}
       <div class="plan-cta">${cta}</div>
-      <div class="plan-rows">${rows}</div>
+      <div class="plan-rows">${rows}
+        <div class="planned-head">Planned, not included in this price</div>
+        ${planned}
+      </div>
     </div>`;
   }
 

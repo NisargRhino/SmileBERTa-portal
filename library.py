@@ -52,6 +52,42 @@ def conversation_limit(plan):
     return tier.get('conversations')
 
 
+class ConversationLocked(LibraryError):
+    """An append to a conversation past the plan's cap."""
+
+
+def locked_conversations(conn, user_id, plan):
+    """Ids past the plan's cap, which the library shows as read-only.
+
+    The ordering has to match list_conversations exactly, or the padlock in
+    the UI and the refusal from the API would disagree about which
+    conversation is which. Appending bumps updated_at, so without this check
+    writing to a locked conversation would float it back to the top and the
+    cap would mean nothing at all.
+    """
+    keep = conversation_limit(plan)
+    if keep is None:
+        return set()
+    rows = conn.all('SELECT id FROM conversations WHERE user_id = ? '
+                    'AND archived = 0 ORDER BY updated_at DESC', (user_id,))
+    return {r['id'] for r in rows[keep:]}
+
+
+def check_writable(conn, user_id, conv_id, plan):
+    """Raise if this conversation is read-only on this plan.
+
+    The pricing table sells a conversation count and the library tells the
+    user older ones are read-only. Both are claims, so the server has to be
+    the thing that enforces them.
+    """
+    if int(conv_id) in locked_conversations(conn, user_id, plan):
+        keep = conversation_limit(plan)
+        raise ConversationLocked(
+            'The %s plan keeps %d conversations. This one is older than that, '
+            'so it is read-only. Nothing has been deleted: rename or delete a '
+            'newer conversation, or upgrade, to write here again.' % (plan, keep))
+
+
 def list_conversations(conn, user_id, query=None, limit=100):
     sql = ('SELECT id, title, mode, message_n, project_id, created_at, updated_at '
            'FROM conversations WHERE user_id = ? AND archived = 0')

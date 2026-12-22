@@ -81,33 +81,33 @@ None of this replaces an assay. It orders your attention cheaply.
 [
   {
     "q": "Why does hERG bind such a wide range of compounds?",
-    "options": ["It has a small, highly specific pocket", "It has a large, greasy, accommodating pocket that suits lipophilic basic amines, a very common medicinal chemistry motif", "It binds only peptides", "It has no binding site"],
-    "answer": 1,
-    "why": "The promiscuity of the hERG pocket is exactly why it catches so many programmes."
+    "options": ["It has a large, greasy, accommodating pocket", "It binds only short peptide sequences", "It has a small, highly specific pocket", "It has no recognisable binding site"],
+    "answer": 0,
+    "why": "The promiscuity of the hERG pocket is exactly why it catches so many programmes. It suits lipophilic basic amines, a very common medicinal chemistry motif."
   },
   {
     "q": "A compound contains a nitroaromatic group. What is the concern?",
-    "options": ["It cannot be absorbed", "It may be metabolised into a reactive electrophile that binds protein or DNA covalently", "It will not dissolve", "Its molecular weight is too high"],
-    "answer": 1,
-    "why": "Nitroaromatics, anilines, furans, thiophenes and hydrazines are classic reactive-metabolite risks. The parent can be harmless."
+    "options": ["It will not dissolve in water at all", "Its molecular weight is far too high", "It cannot be absorbed from the gut", "It may become a reactive electrophile"],
+    "answer": 3,
+    "why": "Nitroaromatics, anilines, furans, thiophenes and hydrazines are classic reactive-metabolite risks. The parent can be harmless. The parent compound can be entirely harmless."
   },
   {
     "q": "Aspirin triggers a Brenk alert. What is the right conclusion?",
-    "options": ["Aspirin is unsafe", "Brenk alerts are advisory and marketed drugs match them routinely, so a single advisory match is not a verdict", "The alert set is broken", "Aspirin should be red-flagged"],
-    "answer": 1,
+    "options": ["Brenk alerts are advisory, not verdicts", "Aspirin is unsafe and should be avoided", "The alert catalogue must be broken", "Aspirin should be red-flagged after all"],
+    "answer": 0,
     "why": "Treating one advisory match as a red light would flag much of the pharmacopoeia and train people to ignore the panel."
   },
   {
     "q": "A molecule shows green on the structural alert panel. What does that establish about its safety?",
-    "options": ["It is safe", "Very little: nothing cheap and structural fired, while the expensive risks such as idiosyncratic hepatotoxicity are invisible to this kind of analysis", "It has passed preclinical toxicology", "It will not bind hERG"],
-    "answer": 1,
-    "why": "Green means no cheap structural flag. The failures that actually end programmes late are not visible to substructure matching."
+    "options": ["Very little: only cheap structural flags ran", "That it has passed preclinical toxicology", "That the molecule is safe to take forward", "That it will not bind the hERG channel"],
+    "answer": 0,
+    "why": "Green means no cheap structural flag. The failures that actually end programmes late are not visible to substructure matching. The expensive risks, such as idiosyncratic hepatotoxicity, are invisible to substructure matching."
   },
   {
     "q": "Why does SA_Score belong on a liabilities panel even though it is not a toxicity measure?",
-    "options": ["It predicts hERG binding", "It is the other common way a proposed molecule turns out useless: nobody can make it", "It is required by regulators", "It correlates with logP"],
+    "options": ["Regulators require it on every submission", "It catches the other way a molecule is useless", "It correlates closely with measured logP", "It is a good predictor of hERG binding"],
     "answer": 1,
-    "why": "A compound scoring 9 out of 10 for synthetic difficulty is not a candidate, however good its other numbers look."
+    "why": "A compound scoring 9 out of 10 for synthetic difficulty is not a candidate, however good its other numbers look. Nobody can make it: a compound scoring 9 out of 10 for synthetic difficulty is not a candidate, however good its other numbers look."
   }
 ]
 ```

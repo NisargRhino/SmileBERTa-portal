@@ -216,6 +216,34 @@ TIERS = {
     },
 }
 
+# Rows that the pricing table must not sell as included.
+#
+# The launch brief is explicit: "Every row in that table must be real on the
+# day it ships." These three are not, and each was checked rather than assumed:
+#
+#   seats           No organisation or membership exists. There is no way to
+#                   invite a second person to an account, so "10 seats" on the
+#                   Lab tier is a promise nothing can keep.
+#   api_calls       There is no public API. `entitlements.API_CALLS` exists as
+#                   a resource constant with a limit attached, but no route
+#                   accepts a key, so the limit governs nothing.
+#   docking_queue   docking.py does have a priority queue, and it is used, but
+#                   only to keep redocking validations out of the way. Nothing
+#                   anywhere reads the subscriber's plan to set a job's
+#                   priority, so a paying user queues exactly like a free one.
+#
+# They stay in TIERS because the intent is real and the numbers are the plan.
+# The pricing page reads this set and renders them as planned rather than
+# included, and `tests/test_pricing.py` fails if a key here is also presented
+# as a feature. Delete a key from this set on the day the feature is built,
+# not before.
+UNBUILT = {
+    'seats': 'No multi-user accounts yet: there is no way to invite anyone.',
+    'api_calls_per_month': 'There is no public API yet.',
+    'docking_queue': 'The queue does not read your plan yet; everyone is FIFO.',
+}
+
+
 OVERAGE_PACKS = {
     'bert_100': {'label': '100 extra Bert messages', 'price': 5.00, 'messages': 100},
     'docking_100': {'label': '100 extra docking jobs', 'price': 5.00, 'jobs': 100},

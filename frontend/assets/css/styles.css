@@ -679,6 +679,13 @@ kbd { font-family: var(--mono); font-size: .7rem; padding: 1px 5px; border-radiu
   font-size: .83rem; border-bottom: 1px dashed var(--border); }
 .prow:last-child { border-bottom: 0; }
 .prow .pl { color: var(--muted); } .prow .pv { color: var(--text-2); text-align: right; }
+/* Planned rows are deliberately dimmer than anything included in the price,
+   so nobody reads them as a feature they are buying today. */
+.planned-head { margin-top: 14px; padding-top: 11px; border-top: 1px dashed var(--border);
+  font-size: .68rem; text-transform: uppercase; letter-spacing: .06em;
+  color: var(--faint); }
+.prow.planned .pl, .prow.planned .pv { color: var(--faint); }
+.prow.planned .pv { text-decoration: line-through; text-decoration-thickness: 1px; }
 
 .packs { display: grid; gap: 10px; max-width: 620px; }
 .pack { display: flex; justify-content: space-between; align-items: center; gap: 16px;

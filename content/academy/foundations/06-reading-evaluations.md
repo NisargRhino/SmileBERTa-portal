@@ -85,32 +85,32 @@ not a benchmark.
 [
   {
     "q": "Why does a random split usually overstate performance on chemical data?",
-    "options": ["Random numbers are biased", "Datasets contain series of close analogues, so near-identical molecules land in both train and test", "Random splits use too much training data", "It does not; random splits are the gold standard"],
-    "answer": 1,
+    "options": ["Random number generators are biased", "Random splits use too much training data", "Close analogues land in both train and test", "It does not: random splits are the standard"],
+    "answer": 2,
     "why": "Chemical datasets are full of analogue series. A random split lets the model answer about molecules nearly identical to ones it memorised."
   },
   {
     "q": "A classifier reports 95% accuracy on a dataset that is 95% inactive. What should you ask?",
-    "options": ["Nothing, that is a strong result", "What a model that always predicts 'inactive' would score, since it would also reach 95%", "Whether the learning rate was tuned", "Whether the model is deep enough"],
+    "options": ["Nothing: that is a strong result", "What a majority-class baseline scores", "Whether the network is deep enough", "Whether the learning rate was tuned"],
     "answer": 1,
     "why": "The majority-class baseline scores 95% too. Without it the headline number is uninterpretable."
   },
   {
     "q": "Positives are rare in your dataset. Which metric is least forgiving and most informative?",
-    "options": ["Accuracy", "AUC-ROC", "AUC-PR", "Training loss"],
-    "answer": 2,
+    "options": ["Accuracy", "AUC-PR", "AUC-ROC", "Training loss"],
+    "answer": 1,
     "why": "AUC-ROC flatters on imbalanced data. AUC-PR focuses on the rare positive class and is much harder to look good on."
   },
   {
     "q": "A page reports a single accuracy figure with no confidence interval, on a 200-molecule test set. What is the problem?",
-    "options": ["200 molecules is too many", "A small difference on a set that size is within noise, and one number with no spread is a single unexamined draw", "Accuracy cannot be computed on 200 molecules", "The test set should be the training set"],
-    "answer": 1,
+    "options": ["200 molecules is far too many to trust", "The test set should match the training set", "A difference that size is within the noise", "Accuracy cannot be computed on 200 rows"],
+    "answer": 2,
     "why": "Look for repeated runs with different seeds, or confidence intervals. A lone number hides its own variance."
   },
   {
     "q": "What does the absence of any failure cases on an evaluation page tell you?",
-    "options": ["The model has no failure cases", "The page has probably not been written honestly, since every real model has a domain where it fails", "The model is production ready", "The evaluation used a scaffold split"],
-    "answer": 1,
+    "options": ["The model genuinely has no failure cases", "The model is ready for production use", "The evaluation used a scaffold split", "The page has not been written honestly"],
+    "answer": 3,
     "why": "Real models have domains where they work and domains where they do not. A page that names neither has not done the work."
   }
 ]

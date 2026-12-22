@@ -245,16 +245,33 @@ def public_unit(u):
     }
 
 
+def _submitted(answers):
+    """Normalise a submission into {index: value}.
+
+    The pages send an object keyed by question index, but a list is just as
+    natural a thing for a client to send and used to raise AttributeError
+    inside the grader, which Flask turned into a 500. Grading is the one place
+    that handles untrusted input directly, so an unusable shape becomes an
+    empty submission, scored zero, rather than a crash.
+    """
+    if isinstance(answers, dict):
+        return answers
+    if isinstance(answers, (list, tuple)):
+        return {i: v for i, v in enumerate(answers)}
+    return {}
+
+
 def grade(u, answers):
     """Grade a submission. The answers never leave the server before this.
 
     Returns the score, whether it passed, and per-question feedback with the
     explanation, which is the part that actually teaches.
     """
+    answers = _submitted(answers)
     results = []
     correct = 0
     for i, q in enumerate(u['questions']):
-        given = (answers or {}).get(str(i), (answers or {}).get(i))
+        given = answers.get(str(i), answers.get(i))
         ok = False
         if q['kind'] == 'practical':
             try:

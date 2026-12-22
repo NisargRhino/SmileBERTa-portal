@@ -71,19 +71,19 @@ and move on rather than rerunning until it looks better.
 [
   {
     "q": "You set the search box too small for your ligand. What does Vina do?",
-    "options": ["Returns an error", "Automatically enlarges the box", "Returns normal-looking scored poses that are cramped and wrong, with no warning", "Refuses to run"],
-    "answer": 2,
+    "options": ["Returns normal-looking poses that are wrong", "Quietly enlarges the box to fit the ligand", "Refuses to run until the box is fixed", "Returns a clear out-of-bounds error"],
+    "answer": 0,
     "why": "This is the silent failure. The output has the right units and the usual range and sorts into a ranking that looks fine."
   },
   {
     "q": "Why is an unnecessarily large box also a problem?",
-    "options": ["Vina rejects boxes above a size limit", "Finite sampling effort spread over a larger volume covers the real site less thoroughly, and surface grooves start producing poses", "Large boxes always crash", "The score is divided by the box volume"],
+    "options": ["Vina rejects boxes above a hard size limit", "Finite sampling effort covers the site less well", "Large boxes reliably crash the search", "The reported score is divided by box volume"],
     "answer": 1,
-    "why": "Sampling is finite. A bigger box means less effort where it matters, plus poses in places that are not the site."
+    "why": "Sampling is finite. A bigger box means less effort where it matters, plus poses in places that are not the site. A bigger box means less effort where it matters, and surface grooves start producing poses of their own."
   },
   {
     "q": "The structure you are using has a co-crystallised ligand. Where should the box go?",
-    "options": ["At the protein's centre of mass", "Centred on the bound ligand's centroid", "Around the whole protein", "At the N-terminus"],
+    "options": ["At the protein's overall centre of mass", "Centred on the bound ligand's centroid", "At the N-terminus of the chain", "Around the whole protein surface"],
     "answer": 1,
     "why": "The bound ligand marks the site directly. This is why holo structures are preferred over apo ones."
   },

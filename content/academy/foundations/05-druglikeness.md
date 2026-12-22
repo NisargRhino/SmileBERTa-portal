@@ -93,32 +93,32 @@ filters remove obvious problems cheaply. That is their whole job.
 [
   {
     "q": "Lipinski's Rule of Five was derived to describe what?",
-    "options": ["Any drug", "Orally absorbed drugs", "Injected biologics", "Toxic compounds"],
-    "answer": 1,
+    "options": ["Injected protein biologics", "Drugs given by any route", "Orally absorbed drugs", "Compounds known to be toxic"],
+    "answer": 2,
     "why": "It describes oral absorption. It says nothing useful about an injected drug."
   },
   {
     "q": "How many Lipinski criteria must a compound violate before it is flagged?",
-    "options": ["One", "Two", "Three", "All four"],
-    "answer": 1,
+    "options": ["Two", "Three", "One", "All four"],
+    "answer": 0,
     "why": "Two or more. It was never a four-part checklist, and one violation is explicitly allowed."
   },
   {
     "q": "A screening hit matches a PAINS substructure. What does that suggest?",
-    "options": ["The compound is toxic", "The hit may be an artefact of the assay rather than real binding, so it should be confirmed by an orthogonal method", "The compound binds many proteins", "The compound cannot be synthesised"],
-    "answer": 1,
-    "why": "PAINS interfere with the assay itself, by absorbing at the readout wavelength, aggregating, generating peroxide or reacting. Confirm with a different method rather than discarding outright."
+    "options": ["The compound cannot be synthesised", "The compound is likely to be toxic", "The compound binds many proteins", "The hit may be an assay artefact"],
+    "answer": 3,
+    "why": "PAINS interfere with the assay itself, by absorbing at the readout wavelength, aggregating, generating peroxide or reacting. That is a reason to confirm with an orthogonal method, not a reason to discard the compound outright, and it is not the same thing as toxicity."
   },
   {
     "q": "Why can a genuinely novel chemotype score poorly on QED?",
-    "options": ["QED only works on small molecules", "QED measures resemblance to existing marketed oral drugs, so being unusual costs points", "QED requires 3D coordinates", "QED is randomly initialised"],
-    "answer": 1,
+    "options": ["QED measures resemblance to marketed drugs", "QED needs 3D coordinates to be computed", "QED only works on very small molecules", "QED is initialised with random weights"],
+    "answer": 0,
     "why": "QED is weighted by how marketed drugs are distributed. Novelty and badness look similar to it."
   },
   {
     "q": "Which of these do drug-likeness filters say nothing about?",
-    "options": ["Molecular weight", "Hydrogen bond donor count", "Whether the compound binds the intended target", "Polar surface area"],
-    "answer": 2,
+    "options": ["Molecular weight", "Polar surface area", "Hydrogen bond donor count", "Whether it binds the target"],
+    "answer": 3,
     "why": "Every filter here is computed from structure alone. None of them know anything about the target."
   }
 ]

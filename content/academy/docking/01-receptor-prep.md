@@ -81,27 +81,27 @@ looking at the pocket residues yourself.
 [
   {
     "q": "You are docking into a zinc metalloprotease. What should you do with the catalytic zinc?",
-    "options": ["Remove it along with the other heteroatoms", "Keep it; the pocket does not function without it", "Replace it with a water molecule", "Dock twice, once with and once without, and average"],
-    "answer": 1,
+    "options": ["Dock twice, once with and once without, and average", "Remove it along with the other heteroatoms", "Keep it; the pocket does not function without it", "Replace it with a water molecule"],
+    "answer": 2,
     "why": "Catalytic ions are part of the site. Removing the zinc gives a pocket that will accept things the real one would not."
   },
   {
     "q": "A buried water in the pocket makes three hydrogen bonds to the protein. What is the honest way to handle it?",
-    "options": ["Always delete it, since docking assumes a dry receptor", "Consider keeping it as part of the receptor, and note that the setup is non-standard", "Convert it to a sodium ion", "Delete the residues it binds to"],
+    "options": ["Convert it to a sodium ion of similar radius", "Consider keeping it as part of the receptor", "Always delete it: docking assumes a dry receptor", "Delete the residues it hydrogen bonds to"],
     "answer": 1,
     "why": "Some waters are structurally part of the pocket. Keeping one is defensible; doing so silently is not."
   },
   {
     "q": "Why does histidine protonation matter so much in a binding site?",
-    "options": ["Histidine is the largest residue", "Its pKa is near physiological pH, so it can be neutral on either nitrogen or positively charged, which changes whether it donates or accepts a hydrogen bond", "Histidine cannot be resolved by crystallography", "Histidine always carries a negative charge"],
+    "options": ["Histidine cannot be resolved crystallographically", "Its pKa sits near physiological pH", "Histidine is by far the largest residue", "Histidine always carries a negative charge"],
     "answer": 1,
-    "why": "Getting it wrong flips a donor into an acceptor and can invert the ranking of your compounds."
+    "why": "Getting it wrong flips a donor into an acceptor and can invert the ranking of your compounds. Histidine can be neutral on either nitrogen or positively charged, so the choice decides whether it donates or accepts a hydrogen bond."
   },
   {
     "q": "A crystal structure has an unresolved loop directly beside your pocket. What follows?",
-    "options": ["Nothing; missing residues are ignored by docking", "The pocket is open where the real one may be closed, so either find a better structure or model the loop and say so", "The structure is fraudulent", "Docking will automatically rebuild it"],
-    "answer": 1,
-    "why": "A missing loop at the pocket changes the pocket's shape. Docking will not tell you; it will just give you a confident wrong answer."
+    "options": ["The deposited structure must be fraudulent", "Docking rebuilds missing loops automatically", "The pocket is open where the real one may be closed", "Nothing: docking ignores missing residues"],
+    "answer": 2,
+    "why": "A missing loop at the pocket changes the pocket's shape. Docking will not tell you; it will just give you a confident wrong answer. Either find a better structure or model the loop and say that you did."
   }
 ]
 ```

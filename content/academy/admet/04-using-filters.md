@@ -78,33 +78,33 @@ it was split, and what it scores against a trivial baseline.
 [
   {
     "q": "What is the main risk of applying every drug-likeness rule as a hard gate on a virtual library?",
-    "options": ["It is computationally expensive", "Novel chemotypes look unusual to every one of these measures, so you discard the interesting chemistry before anyone looks at it", "The rules will crash the software", "Nothing; hard gates are best practice"],
-    "answer": 1,
-    "why": "These measures penalise novelty and badness identically. Rank rather than reject, and look at what you are discarding."
+    "options": ["The rules will crash the screening software", "It is computationally expensive to run", "Novel chemotypes look unusual to every measure", "Nothing: hard gates are good practice"],
+    "answer": 2,
+    "why": "These measures penalise novelty and badness identically. Rank rather than reject, and look at what you are discarding. You discard the interesting chemistry before anyone looks at it."
   },
   {
     "q": "At which stage does PAINS filtering earn its place most clearly?",
-    "options": ["On a lead series during optimisation", "On screening hits, where a match means confirm with an orthogonal assay before investing", "On the final clinical candidate", "On the receptor structure"],
-    "answer": 1,
-    "why": "PAINS predicts assay interference, so it is most useful exactly where assay hits are being triaged."
+    "options": ["On a lead series during optimisation", "On the final nominated clinical candidate", "On screening hits, where they are triaged", "On the prepared receptor structure"],
+    "answer": 2,
+    "why": "PAINS predicts assay interference, so it is most useful exactly where assay hits are being triaged. A match there means confirm with an orthogonal assay before investing."
   },
   {
     "q": "How does a rule like Lipinski differ from a regression like ESOL?",
-    "options": ["They are the same thing", "The rule is a threshold from a historical dataset with no error bar; the regression is fitted to measured data and is wrong by a predictable amount", "The rule is more accurate", "ESOL has no basis in data"],
-    "answer": 1,
-    "why": "Knowing which kind of number you have tells you how it will fail. A threshold does not degrade gracefully; a regression does."
+    "options": ["They are two names for the same thing", "ESOL has no grounding in measured data", "A threshold has no error bar; a fit does", "The rule is the more accurate of the two"],
+    "answer": 2,
+    "why": "Knowing which kind of number you have tells you how it will fail. A threshold does not degrade gracefully; a regression does. The regression is fitted to measured data and is wrong by a predictable amount; the threshold came from a historical set and carries no error bar."
   },
   {
     "q": "During lead optimisation you gain potency by adding a lipophilic group. What is the likely cost?",
-    "options": ["Nothing", "Solubility and promiscuity, since potency bought with lipophilicity is usually borrowed", "The compound becomes impossible to synthesise", "Molecular weight decreases"],
-    "answer": 1,
+    "options": ["The compound becomes impossible to make", "Nothing: potency is a free improvement", "The molecular weight goes down sharply", "Solubility and promiscuity, as it is borrowed"],
+    "answer": 3,
     "why": "This is why ligand efficiency and lipophilic efficiency are tracked rather than raw potency."
   },
   {
     "q": "An ADMET page reports hERG as 'unavailable'. How should you read that?",
-    "options": ["The page is broken", "The tool is working correctly: that endpoint needs a trained model, and the blank is an instruction to find a real prediction rather than a fabricated one", "hERG does not matter", "The compound does not bind hERG"],
-    "answer": 1,
-    "why": "A plausible number in that slot would quietly remove the prompt to go and get a real answer."
+    "options": ["That the compound does not bind hERG", "The page has failed to load properly", "The tool is working exactly as intended", "That hERG is not worth worrying about"],
+    "answer": 2,
+    "why": "A plausible number in that slot would quietly remove the prompt to go and get a real answer. The blank is an instruction to go and find a real prediction."
   }
 ]
 ```

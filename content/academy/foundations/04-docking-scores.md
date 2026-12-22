@@ -85,32 +85,32 @@ decoration.
 [
   {
     "q": "A compound docks at −9.2 kcal/mol. What can you conclude about its affinity?",
-    "options": ["It binds at roughly nanomolar affinity", "Very little; docking scores correlate weakly with measured affinity", "It does not bind", "Its Kd is 9.2 nM"],
-    "answer": 1,
+    "options": ["Very little: the correlation is weak", "It does not bind the target at all", "It binds at roughly nanomolar affinity", "Its dissociation constant is 9.2 nM"],
+    "answer": 0,
     "why": "Reported correlations are around R² = 0.4 or worse across diverse compounds. The score is a ranking heuristic presented in energy units."
   },
   {
     "q": "What is docking most reliable at?",
-    "options": ["Predicting binding free energy", "Predicting where a molecule sits in a pocket, given that it binds", "Predicting selectivity across a protein family", "Predicting residence time"],
-    "answer": 1,
+    "options": ["Predicting selectivity across a family", "Predicting binding free energy", "Predicting where a known binder sits", "Predicting how long a complex lasts"],
+    "answer": 2,
     "why": "Pose prediction is the strongest claim docking can make. Affinity, selectivity and kinetics are all much weaker."
   },
   {
     "q": "Why is ranking a diverse library by raw docking score misleading?",
-    "options": ["Scores are always negative", "Scores correlate with molecular size, so you largely rank by molecular weight", "Scores are reported in the wrong units", "Larger molecules always score worse"],
-    "answer": 1,
+    "options": ["Scores are reported in the wrong units", "Scores are always reported as negative", "Scores correlate strongly with molecular size", "Larger molecules always score worse"],
+    "answer": 2,
     "why": "More atoms means more favourable contact terms. Size-normalised measures such as ligand efficiency exist for this reason."
   },
   {
     "q": "In a redocking validation, why must the starting conformer be generated independently rather than taken from the crystal?",
-    "options": ["Crystal coordinates are usually wrong", "Otherwise you are only testing whether the pose stayed where you put it, not whether the method can find it", "It makes the calculation faster", "Vina rejects crystal coordinates"],
-    "answer": 1,
-    "why": "Starting from the answer is not a test. An independently embedded conformer is what makes the RMSD meaningful."
+    "options": ["Vina refuses to read crystal coordinates", "Generated conformers dock much faster", "Otherwise you test only whether it stayed put", "Crystal coordinates are usually wrong"],
+    "answer": 2,
+    "why": "Starting from the answer is not a test: you would be measuring whether the pose drifted, not whether the method can find it from scratch. An independently embedded conformer is what makes the RMSD meaningful, which is why the result records how far the start differed."
   },
   {
     "q": "A redocking run returns 4.1 Å RMSD. What is the right response?",
-    "options": ["Rerun with different settings until it drops below 2 Å", "Record it: the setup is unreliable for this system, and that is a successful, informative run", "Report the pose anyway", "Conclude the crystal structure is wrong"],
-    "answer": 1,
+    "options": ["Conclude the crystal structure is wrong", "Report the pose without the caveat", "Record it: the setup is unreliable here", "Rerun with new settings until it passes"],
+    "answer": 2,
     "why": "An unreliable verdict is a real result. Retrying until it passes turns a measurement into a decoration."
   }
 ]

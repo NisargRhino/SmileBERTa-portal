@@ -86,32 +86,32 @@ tell you it will be fine.
 [
   {
     "q": "A compound has cLogP of 6.5. What problems does that suggest?",
-    "options": ["It will not cross membranes", "Poor aqueous solubility, indiscriminate plasma protein binding, and a tendency toward metabolic and toxicity problems", "It cannot be synthesised", "It will be excreted too slowly to work"],
-    "answer": 1,
-    "why": "Very high lipophilicity causes solubility and promiscuity problems. Most oral drugs sit between 1 and 3."
+    "options": ["Poor solubility and indiscriminate binding", "It will not cross any cell membrane", "It cannot be synthesised at scale", "It will be excreted too slowly to work"],
+    "answer": 0,
+    "why": "Very high lipophilicity causes solubility and promiscuity problems. Most oral drugs sit between 1 and 3. Very high lipophilicity also tends toward metabolic and toxicity trouble."
   },
   {
     "q": "What TPSA threshold is usually quoted for a chance of crossing the blood-brain barrier?",
-    "options": ["Below 140 Å²", "Below 90 Å²", "Below 250 Å²", "Above 140 Å²"],
-    "answer": 1,
+    "options": ["Below 90 Å²", "Above 140 Å²", "Below 250 Å²", "Below 140 Å²"],
+    "answer": 0,
     "why": "Oral absorption uses the looser 140 Å² threshold; the blood-brain barrier needs under about 90 Å², which is why CNS programmes are harder."
   },
   {
     "q": "Why do solubility and permeability tend to pull against each other?",
-    "options": ["They are measured in different units", "The greasy molecule that crosses membranes easily is the one that dissolves poorly in water", "Permeability requires a charge and solubility forbids it", "They do not; improving one improves the other"],
-    "answer": 1,
+    "options": ["The greasy molecule that permeates dissolves poorly", "Permeability needs a charge, solubility forbids it", "They are measured in different units", "They do not: improving one improves the other"],
+    "answer": 0,
     "why": "Lipophilicity helps permeation and hurts dissolution. The whole job is finding the balance."
   },
   {
     "q": "Levodopa is absorbed by an amino-acid transporter. What does that illustrate?",
-    "options": ["That TPSA is calculated incorrectly for it", "That active transport puts a compound outside passive-permeability rules entirely", "That it is not really a drug", "That its logP must be very high"],
-    "answer": 1,
+    "options": ["That active transport sidesteps passive rules", "That its logP must be unusually high", "That its TPSA is calculated incorrectly", "That levodopa is not really a drug"],
+    "answer": 0,
     "why": "Every rule here models passive diffusion. Transporter substrates break them in both directions, and structure alone does not reveal it."
   },
   {
     "q": "A compound has excellent predicted passive permeability but does not reach the brain. What is a likely explanation the structural filters would miss?",
-    "options": ["Its molecular weight is too low", "It is a P-glycoprotein substrate and is actively pumped back out", "TPSA does not apply to it", "It has too few rotatable bonds"],
-    "answer": 1,
+    "options": ["It has too few rotatable bonds to pass", "Its molecular weight is far too low", "TPSA does not apply to this compound", "It is pumped back out by P-glycoprotein"],
+    "answer": 3,
     "why": "Efflux by P-gp is a common reason a compound with good passive properties fails to reach the CNS, and it is not visible in TPSA or logP."
   }
 ]

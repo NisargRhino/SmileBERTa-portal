@@ -37,6 +37,25 @@ REDOCK_INTEGRATION=1 python3 tests/test_redock.py # + real PDB fetches and real 
   flag, Brenk and NIH are advisory and marketed drugs match them routinely. Aspirin is
   amber, not red. Atom indices for highlighting come from `FilterMatch.atomPairs`, not
   `atomPairsMatched`, which does not exist in RDKit 2023.9.6.
+- `tools_chem.py` — Phase 7 part two, all native RDKit, no new dependency. Matched
+  molecular pairs (`rdMMPA`, the same Hussain-Rea fragmentation mmpdb is built on),
+  Bemis-Murcko scaffolds and R-group tables, and interaction fingerprints derived from
+  the docking service's own contacts. **A single cut reports an empty core with both
+  halves in `chains`**; reading only non-empty cores returns no pairs at all, which is how
+  this first shipped. Candidates are prefiltered by fingerprint similarity: a full
+  fragment index over the library measured 206 MB and would OOM the API. **`find_pockets`
+  is deliberately not registered as a tool** — validated at 6.5 to 11.2 Å from the true
+  site on 3PTB and 1M17, which is too far to place a docking box. Its numbers are in the
+  module docstring; a real pocket finder needs fpocket on the image.
+- `tools_bio.py` — Phase 7, free public APIs only. ChEMBL target search, measured
+  potencies with their assays, annotated drugs; UniProt entries, sequence properties and
+  Needleman-Wunsch pairwise alignment. **ChEMBL's own relevance order does not put the
+  obvious answer first** (searching EGFR returned a complex and the mouse entry above
+  human CHEMBL203), so results are re-ranked. Potencies are rendered with a unit that
+  preserves magnitude, because fixed decimals turned 0.0005 nM into "0.000 nM", and
+  records below a femtomolar are flagged as transcription errors rather than deleted.
+  **NCBI BLAST is deliberately absent**: a minutes-long submit-and-poll job against one
+  gunicorn worker would stall the service.
 - `library.py` — Phase 8. Conversations and their messages, saved prompts with {named}
   variables, projects, and storage accounting on `items.bytes`. **Deleting a project
   unlinks its contents and never deletes them.** Over the storage cap a new save is
@@ -69,6 +88,14 @@ REDOCK_INTEGRATION=1 python3 tests/test_redock.py # + real PDB fetches and real 
 `course.md`. Unit order comes from the filename prefix (`03-smiles.md`). A malformed
 question file raises at load rather than being skipped, because a course that silently
 loses its last unit is worse than one that fails loudly.
+
+**Pricing honesty:** `config/pricing.py` carries an `UNBUILT` set naming the tier keys
+that are planned but do not exist — currently `seats` (no organisation or invite flow),
+`api_calls_per_month` (no route accepts a key) and `docking_queue` (the queue is real but
+nothing reads a subscriber's plan to set priority). The pricing page renders these apart
+from the table, struck through, under "Planned, not included in this price", and
+`tests/test_pricing.py` fails if one is ever presented as an included feature. **Remove a
+key from `UNBUILT` on the day the feature is built, not before.**
 
 **Generators (single source of truth):** `scripts/sync_registry.py` writes the
 `TOOLS`/`LEARN`/`TIERS` block in `core.js` from `config/`; `scripts/sync_meta.py` writes

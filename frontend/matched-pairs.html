@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <!-- BEGIN GENERATED META (scripts/sync_meta.py; edit config/site.py) -->
+  <title>Matched Molecular Pairs | SmileBERTa</title>
+  <meta name="description" content="Find the molecules in the reference set that share a core with yours and differ in exactly one substituent, then see how that single change moved weight…">
+  <link rel="canonical" href="https://smileberta.com/matched-pairs">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="SmileBERTa">
+  <meta property="og:title" content="Matched Molecular Pairs | SmileBERTa">
+  <meta property="og:description" content="Find the molecules in the reference set that share a core with yours and differ in exactly one substituent, then see how that single change moved weight…">
+  <meta property="og:url" content="https://smileberta.com/matched-pairs">
+  <meta property="og:image" content="https://smileberta.com/assets/img/og-cover.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="SmileBERTa">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Matched Molecular Pairs | SmileBERTa">
+  <meta name="twitter:description" content="Find the molecules in the reference set that share a core with yours and differ in exactly one substituent, then see how that single change moved weight…">
+  <meta name="twitter:image" content="https://smileberta.com/assets/img/og-cover.png">
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"Matched Molecular Pairs","url":"https://smileberta.com/matched-pairs","description":"Analogues that differ by one change, and what it moved","applicationCategory":"ScienceApplication","operatingSystem":"Any, runs in a web browser","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"publisher":{"@type":"Organization","name":"SmileBERTa","url":"https://smileberta.com"}}</script>
+  <!-- END GENERATED META -->
+  <link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="assets/css/styles.css">
+  <style>
+    .mp-grid { display: grid; grid-template-columns: 1fr; gap: 1px; background: var(--border);
+      border: 1px solid var(--border); border-radius: var(--radius-lg); overflow: hidden; }
+    .mp-row { background: var(--panel); padding: 15px 17px; display: grid;
+      grid-template-columns: 148px 1fr 210px; gap: 15px; align-items: center; }
+    .mp-row .struct { background: var(--bg-2); border-radius: var(--radius);
+      border: 1px solid var(--border); display: flex; align-items: center;
+      justify-content: center; min-height: 110px; overflow: hidden; }
+    .mp-row .struct svg { max-width: 100%; height: auto; }
+    .mp-smiles { font-family: var(--mono); font-size: .78rem; word-break: break-all;
+      color: var(--text-2); }
+    .mp-tf { font-family: var(--mono); font-size: .76rem; margin-top: 7px;
+      padding: 6px 9px; background: var(--bg-2); border-radius: 5px;
+      border: 1px solid var(--border); word-break: break-all; }
+    .mp-tf b { color: var(--cyan); font-weight: 500; }
+    .mp-deltas { display: grid; grid-template-columns: repeat(2, 1fr); gap: 5px 11px;
+      font-size: .76rem; }
+    .mp-deltas .d { display: flex; justify-content: space-between; gap: 7px; }
+    .mp-deltas .k { color: var(--faint); }
+    .mp-deltas .v { font-family: var(--mono); }
+    .mp-deltas .up { color: #f59e0b; }
+    .mp-deltas .down { color: var(--cyan); }
+    .mp-deltas .flat { color: var(--faint); }
+    .mp-tag { font-size: .7rem; color: var(--faint); margin-top: 5px; }
+  </style>
+  <script src="assets/js/core.js" defer></script>
+  <script src="assets/js/matched-pairs.js" defer></script>
+</head>
+<body>
+  <div id="site-nav"></div>
+  <main class="container">
+    <div class="page-head">
+      <div class="crumbs"><a href="./">Home</a><span>/</span><a href="tools">Tools</a><span>/</span><span>Matched pairs</span></div>
+      <div class="eyebrow">Analyze</div>
+      <h1>Matched Molecular Pairs</h1>
+      <p class="lead">Molecules that share a core with yours and differ in exactly one
+        substituent, with the property change that single edit produced. This is how a
+        medicinal chemist reasons about a series.</p>
+    </div>
+
+    <div class="panel" style="margin-bottom:20px">
+      <div class="panel-body">
+        <label class="label" for="mp-smiles">Molecule</label>
+        <input id="mp-smiles" class="input" type="text" spellcheck="false"
+               placeholder="CC(=O)Oc1ccccc1C(=O)O" value="CC(=O)Oc1ccccc1C(=O)O">
+        <div class="row" style="margin-top:12px;gap:10px;align-items:end">
+          <div>
+            <label class="label" for="mp-cuts">Bonds cut</label>
+            <select id="mp-cuts" class="input" style="width:150px">
+              <option value="1">1 – one substituent</option>
+              <option value="2" selected>2 – core plus two</option>
+            </select>
+          </div>
+          <button id="mp-run" class="btn btn-primary">Find analogues</button>
+        </div>
+        <p class="muted" style="font-size:.78rem;margin:13px 0 0">
+          Property changes are computed from structure. There is no measured activity data
+          on this platform, so no activity change is reported.
+        </p>
+      </div>
+    </div>
+
+    <div id="mp-status"></div>
+
+    <div id="mp-out" class="hidden">
+      <div class="panel" style="margin-bottom:16px">
+        <div class="panel-head">
+          <h3 style="margin:0;font-size:.95rem">Query</h3>
+          <span id="mp-query-props" class="muted" style="font-size:.78rem"></span>
+        </div>
+        <div class="panel-body" style="display:flex;gap:16px;align-items:center">
+          <div id="mp-query-struct" class="struct"
+               style="width:150px;min-height:110px;display:flex;align-items:center;justify-content:center"></div>
+          <div id="mp-query-smiles" class="mp-smiles"></div>
+        </div>
+      </div>
+
+      <div class="panel-head" style="padding:0 2px 10px">
+        <h3 style="margin:0;font-size:.95rem">Analogues</h3>
+        <span id="mp-count" class="muted" style="font-size:.78rem"></span>
+      </div>
+      <div id="mp-pairs" class="mp-grid"></div>
+      <p id="mp-method" class="muted" style="font-size:.74rem;margin-top:14px"></p>
+    </div>
+  </main>
+  <div id="site-footer"></div>
+</body>
+</html>

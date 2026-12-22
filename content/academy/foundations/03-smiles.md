@@ -92,32 +92,32 @@ the XYZ block has no bonds, and the PDB block has both but no aromaticity.
 [
   {
     "q": "What does the SMILES string `c1ccccc1` represent?",
-    "options": ["Cyclohexane", "Benzene, written as an aromatic ring", "A chain of six carbons", "An invalid string"],
-    "answer": 1,
+    "options": ["Cyclohexane, a saturated ring", "An open chain of six carbons", "Nothing: the string is invalid", "Benzene, written as an aromatic ring"],
+    "answer": 3,
     "why": "Lower-case atoms mean aromatic. Cyclohexane, which is not aromatic, is C1CCCCC1."
   },
   {
     "q": "Why can the same molecule have two different canonical SMILES strings?",
-    "options": ["Canonical SMILES are random", "Canonicalisation is deterministic within one toolkit, but different toolkits can choose differently", "SMILES cannot represent most molecules", "Only charged molecules have canonical forms"],
-    "answer": 1,
+    "options": ["Different toolkits canonicalise differently", "Canonical SMILES are generated at random", "SMILES cannot represent most molecules", "Only charged molecules have canonical forms"],
+    "answer": 0,
     "why": "Canonical means reproducible within one implementation. Deduplicate a library with a single toolkit throughout."
   },
   {
     "q": "You need to dock a compound you have only as a SMILES string. What is missing?",
-    "options": ["Nothing, SMILES is enough", "3D coordinates, which must be generated rather than read from the string", "The molecular formula", "The element symbols"],
-    "answer": 1,
+    "options": ["The molecular formula and weight", "The element symbols for each atom", "Nothing: a SMILES string is enough", "3D coordinates, which must be generated"],
+    "answer": 3,
     "why": "SMILES records connectivity and stereochemistry but no coordinates. A conformer has to be generated, and it is a plausible guess rather than a measurement."
   },
   {
     "q": "Which format carries coordinates but no bond information at all?",
-    "options": ["SDF", "PDBQT", "XYZ", "InChI"],
-    "answer": 2,
+    "options": ["PDBQT", "SDF", "InChI", "XYZ"],
+    "answer": 3,
     "why": "XYZ is elements and coordinates only. Bonds have to be inferred from distances if you need them."
   },
   {
     "q": "What is an InChIKey most useful for?",
-    "options": ["Storing 3D coordinates", "As a fixed-length database key or search term that is the same across correct implementations", "Recording assay conditions", "Describing a binding pocket"],
-    "answer": 1,
+    "options": ["As a fixed-length database or search key", "Describing the shape of a binding pocket", "Storing a molecule's 3D coordinates", "Recording the assay conditions used"],
+    "answer": 0,
     "why": "InChI is standardised across implementations and the InChIKey hashes it to a fixed length, which makes it a good key and a good thing to paste into a search engine."
   }
 ]

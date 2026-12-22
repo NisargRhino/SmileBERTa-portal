@@ -298,6 +298,67 @@ TOOLS = [
         'bert_tool': 'predict_fragment',
         'enabled': True,
     },
+    {
+        'id': 'matched_pairs',
+        'name': 'Matched Molecular Pairs',
+        'slug': 'matched-pairs',
+        'category': 'analyze',
+        'tags': ['Analogues', 'MMP', 'SAR', 'transforms', 'medicinal chemistry'],
+        'badge_colour': 'violet',
+        'short': 'Analogues that differ by one change, and what it moved',
+        'long': (
+            'Find the molecules in the reference set that share a core with yours and '
+            'differ in exactly one substituent, then see how that single change moved '
+            'weight, logP, polar surface area and hydrogen bonding. This is how a '
+            'medicinal chemist actually reasons. The property changes are computed from '
+            'structure: there is no measured activity data here, so no activity change is '
+            'reported.'),
+        'tier': 'free',
+        'cost_class': 'free',
+        'icon': 'split',
+        'bert_tool': None,
+        'enabled': True,
+    },
+    {
+        'id': 'scaffolds',
+        'name': 'Scaffold Analysis',
+        'slug': 'scaffolds',
+        'category': 'analyze',
+        'tags': ['Scaffolds', 'Bemis-Murcko', 'R-groups', 'series', 'clustering'],
+        'badge_colour': 'cyan',
+        'short': 'Bemis-Murcko decomposition and R-group tables over a set',
+        'long': (
+            'Paste a list of molecules and see the ring systems underneath them: which '
+            'scaffolds repeat, which appear once, and which differ only by a ring '
+            'heteroatom. Decompose a series against a core to get the R-group table. '
+            'Molecules with no ring system have no Murcko scaffold, so they are counted '
+            'on their own line.'),
+        'tier': 'free',
+        'cost_class': 'free',
+        'icon': 'layers',
+        'bert_tool': None,
+        'enabled': True,
+    },
+    {
+        'id': 'targets',
+        'name': 'Target Lookup',
+        'slug': 'targets',
+        'category': 'search',
+        'tags': ['ChEMBL', 'UniProt', 'affinities', 'sequences', 'targets'],
+        'badge_colour': 'amber',
+        'short': 'Known actives, measured affinities and sequences for a target',
+        'long': (
+            'Search ChEMBL for a target and read the potencies actually reported against '
+            'it in the literature, each with its assay, plus the drugs annotated to it. '
+            'Fetch the UniProt sequence and its features, and align two sequences to see '
+            'how much they share. These are the only measured affinities on this '
+            'platform; everything else here is computed.'),
+        'tier': 'free',
+        'cost_class': 'free',
+        'icon': 'search',
+        'bert_tool': None,
+        'enabled': True,
+    },
 ]
 
 
