@@ -17,6 +17,8 @@ from werkzeug.security import check_password_hash, generate_password_hash
 import admet
 import bert
 import db
+from config import pricing
+from config import site as SITE
 import docking
 import models
 import notebooks
@@ -193,11 +195,14 @@ def bert_chat():
         return err('That conversation is too long. Start a new one.')
 
     user = current_user()
+    # The largest model is opt-in per request and is metered at a higher rate,
+    # so it cannot be the silent default again.
     stream = bert.run(history,
                        user_id=user['id'] if user else None,
                        client_id=docking.client_id(request),
                        ip=docking.client_ip(request),
-                       user_key=_bert_key())
+                       user_key=_bert_key(),
+                       want_large=bool(data.get('large')))
     return Response(stream, mimetype='text/event-stream', headers={
         'Cache-Control': 'no-cache, no-transform',
         'X-Accel-Buffering': 'no',       # tell any proxy not to buffer the stream
@@ -981,10 +986,15 @@ def notify_lab_inquiry(name, email, institution, group_size, message):
     INQUIRY_TO. With none of them set the row is still saved and the inquiry
     is visible at /admin/inquiries, so the form works on a fresh deploy.
     """
+    # Defaults to the founder address, so delivery needs only SMTP credentials
+    # rather than remembering to set the recipient too.
+    to = os.environ.get('INQUIRY_TO') or SITE.FOUNDER_EMAIL
     host = os.environ.get('SMTP_HOST')
-    to = os.environ.get('INQUIRY_TO')
     if not host or not to:
-        print('[inquiry] %s <%s> %s' % (name, email, institution or ''))
+        # No SMTP configured: the lead is already saved and is listed at
+        # /admin/inquiries, so this is a notice, not a failure.
+        print('[inquiry] saved (no SMTP configured) %s <%s> %s'
+              % (name, email, institution or ''))
         return
     try:
         import smtplib
@@ -1018,6 +1028,54 @@ def admin_inquiries(user):
     with db.connect() as conn:
         rows = conn.all('SELECT * FROM lab_inquiries ORDER BY id DESC LIMIT 500')
     return jsonify({'inquiries': [{**r, 'created_at': _iso(r['created_at'])} for r in rows]})
+
+
+@app.route('/admin/costs', methods=['GET'])
+@login_required
+def admin_costs(user):
+    """What a Bert message actually costs (Phase 3.4).
+
+    You cannot price what you cannot see. Every limit in Phase 4 is derived
+    from the average here, so it reports the measured number and says plainly
+    when there is not enough traffic to trust it.
+    """
+    if not is_admin_name(user['username']):
+        return err('Admins only', 403)
+    try:
+        summary = db.bert_cost_summary(days=int(request.args.get('days', 30)))
+    except db.DatabaseUnavailable as e:
+        return err(f'Database unavailable: {e}', 503)
+
+    overall = dict(summary['overall'] or {})
+    messages = overall.get('messages') or 0
+    total_cost = overall.get('cost') or 0.0
+    avg = (total_cost / messages) if messages else None
+
+    cache_read = overall.get('cache_read') or 0
+    billed_in = overall.get('in_tokens') or 0
+    # What share of input tokens were served from cache. The point of 3.2.
+    cache_hit_rate = (cache_read / (cache_read + billed_in)) if (cache_read + billed_in) else 0.0
+
+    return jsonify({
+        'messages': messages,
+        'total_cost_usd': round(total_cost, 4),
+        'avg_cost_per_message': round(avg, 4) if avg is not None else None,
+        'target_cost_per_message': pricing.TARGET_COST_PER_BERT_MESSAGE,
+        'configured_cost_per_message': pricing.OBSERVED_COST_PER_BERT_MESSAGE,
+        'enough_data': messages >= 25,
+        'cache_hit_rate': round(cache_hit_rate, 3),
+        'tokens': {'input': billed_in, 'output': overall.get('out_tokens') or 0,
+                   'cache_read': cache_read, 'cache_write': overall.get('cache_write') or 0},
+        'tool_calls': overall.get('tool_calls') or 0,
+        'by_day': [dict(r) for r in summary['by_day']],
+        'by_model': [dict(r) for r in summary['by_model']],
+        'by_user': [dict(r) for r in summary['by_user']],
+        'recent': [{**dict(r), 'created_at': _iso(r['created_at'])} for r in summary['recent']],
+        'prices': pricing.MODEL_PRICES,
+        'routing': {'simple': pricing.MODEL_SIMPLE, 'standard': pricing.MODEL_STANDARD,
+                    'complex': pricing.MODEL_COMPLEX},
+        'tier_violations': pricing.tier_violations(avg),
+    })
 
 
 @app.route('/admin/feedback', methods=['GET'])

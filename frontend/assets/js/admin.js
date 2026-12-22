@@ -38,7 +38,61 @@
     }));
   }
 
+  // ── Bert cost ledger ──────────────────────────────────────────────────────
+  const usd = (v) => (v == null ? '\u2013' : '$' + Number(v).toFixed(v < 1 ? 4 : 2));
+  const num = (v) => (v == null ? '\u2013' : Number(v).toLocaleString('en-US'));
+
+  async function loadCosts() {
+    let d;
+    try { d = await api('/admin/costs'); }
+    catch (e) {
+      $('#costs').innerHTML = `<p class="muted" style="font-size:.85rem;margin:0">${esc(e.message)}</p>`;
+      return;
+    }
+    const avg = d.avg_cost_per_message;
+    const target = d.target_cost_per_message;
+    const ok = avg != null && avg <= target;
+
+    // The headline number is useless without saying whether there is enough
+    // traffic behind it to mean anything.
+    $('#cost-note').textContent = d.enough_data
+      ? `${num(d.messages)} messages recorded`
+      : `${num(d.messages)} messages so far, too few to trust an average`;
+
+    const rows = d.by_model.map((m) => `<tr><td class="mono">${esc(m.model)}</td>`
+      + `<td>${num(m.messages)}</td><td>${usd(m.cost)}</td><td>${usd(m.avg_cost)}</td></tr>`).join('');
+
+    const warn = (d.tier_violations || []).map((v) =>
+      `<div class="notice err" style="margin-top:10px;font-size:.82rem">`
+      + `<b>${esc(v.tier)}</b> claims ${num(v.claimed)} messages a month, but `
+      + `$${v.price.toFixed(2)} at ${usd(v.cost_per_message)} per message supports `
+      + `${num(v.allowed)}. Cut the cap or raise the price.</div>`).join('');
+
+    $('#costs').innerHTML = `
+      <div class="kpis" style="margin-bottom:14px">
+        <div class="kpi"><div class="k">Avg cost / message</div>
+          <div class="v" style="color:${avg == null ? 'var(--muted)' : (ok ? 'var(--green)' : '#fca5a5')}">${usd(avg)}</div>
+          <div class="muted" style="font-size:.72rem">target ${usd(target)}</div></div>
+        <div class="kpi"><div class="k">Total spend</div><div class="v">${usd(d.total_cost_usd)}</div></div>
+        <div class="kpi"><div class="k">Cache hit rate</div>
+          <div class="v">${(d.cache_hit_rate * 100).toFixed(0)}%</div>
+          <div class="muted" style="font-size:.72rem">of input tokens</div></div>
+        <div class="kpi"><div class="k">Tool calls</div><div class="v">${num(d.tool_calls)}</div></div>
+      </div>
+      ${warn}
+      <div class="table-wrap"><table class="table"><thead><tr><th>Model</th><th>Messages</th>
+        <th>Cost</th><th>Avg</th></tr></thead><tbody>${rows
+          || '<tr><td colspan="4" class="muted">No messages recorded yet.</td></tr>'}</tbody></table></div>
+      <p class="muted" style="font-size:.76rem;margin:10px 0 0">
+        Routing: simple \u2192 ${esc(d.routing.simple)}, standard \u2192 ${esc(d.routing.standard)},
+        opt-in \u2192 ${esc(d.routing.complex)}.
+        ${d.configured_cost_per_message == null
+          ? 'config/pricing.py has no measured cost yet; limits are sized against the target.'
+          : 'Measured cost in config/pricing.py: ' + usd(d.configured_cost_per_message) + '.'}</p>`;
+  }
+
   $('#q').addEventListener('input', SB.debounce(renderUsers, 150));
-  $('#refresh').addEventListener('click', load);
+  $('#refresh').addEventListener('click', () => { load(); loadCosts(); });
   load();
+  loadCosts();
 })();

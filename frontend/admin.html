@@ -42,6 +42,15 @@
     <div id="gate" class="hidden card center" style="padding:56px 24px"><h2>Admin access required</h2><p class="text-2" id="gate-msg">Sign in with the admin account to view this page.</p></div>
     <div id="admin" class="hidden">
       <div id="persist"></div>
+      <!-- Bert cost ledger (Phase 3.4). You cannot price what you cannot see. -->
+      <section class="panel" style="margin-bottom:18px">
+        <div class="panel-head"><h3 style="margin:0">Bert cost</h3>
+          <span class="muted" style="font-size:.78rem" id="cost-note"></span></div>
+        <div class="panel-body" id="costs">
+          <p class="muted" style="font-size:.85rem;margin:0">Loading…</p>
+        </div>
+      </section>
+
       <div class="kpis" id="kpis"></div>
       <div class="two-col" style="align-items:start">
         <div class="card"><div class="row-between" style="margin-bottom:12px"><h3 style="margin:0">Users</h3><input class="input input-sm" id="q" placeholder="Search users…" style="max-width:200px"></div>

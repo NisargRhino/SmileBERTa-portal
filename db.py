@@ -404,6 +404,53 @@ def bert_record(idents, day, tool_calls=0, in_tokens=0, out_tokens=0):
 # it is computed once and shared. The cache is also what lets a first-time
 # visitor see a real number instead of waiting for Vina.
 
+def bert_message_record(ident, day, model, **kw):
+    """One row per Bert turn that reached the model. Never raises.
+
+    Cost accounting must not be able to break a reply that already happened,
+    so a failure here is swallowed by the caller.
+    """
+    with connect() as conn:
+        conn.execute(
+            'INSERT INTO bert_messages (ident, user_id, day, model, tier, large, byok, '
+            'tool_calls, in_tokens, out_tokens, cache_write, cache_read, cost_usd, seconds) '
+            'VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+            (ident, kw.get('user_id'), day, model, kw.get('tier'),
+             1 if kw.get('large') else 0, 1 if kw.get('byok') else 0,
+             kw.get('tool_calls', 0), kw.get('in_tokens', 0), kw.get('out_tokens', 0),
+             kw.get('cache_write', 0), kw.get('cache_read', 0),
+             kw.get('cost_usd'), kw.get('seconds')))
+        conn.commit()
+
+
+def bert_cost_summary(days=30):
+    """Totals, per-day and per-model cost, for /admin/costs."""
+    with connect() as conn:
+        overall = conn.one(
+            'SELECT COUNT(*) AS messages, SUM(cost_usd) AS cost, '
+            'SUM(in_tokens) AS in_tokens, SUM(out_tokens) AS out_tokens, '
+            'SUM(cache_read) AS cache_read, SUM(cache_write) AS cache_write, '
+            'SUM(tool_calls) AS tool_calls FROM bert_messages WHERE byok = 0')
+        by_day = conn.all(
+            'SELECT day, COUNT(*) AS messages, SUM(cost_usd) AS cost '
+            'FROM bert_messages WHERE byok = 0 GROUP BY day ORDER BY day DESC LIMIT ?',
+            (days,))
+        by_model = conn.all(
+            'SELECT model, COUNT(*) AS messages, SUM(cost_usd) AS cost, '
+            'AVG(cost_usd) AS avg_cost FROM bert_messages WHERE byok = 0 '
+            'GROUP BY model ORDER BY cost DESC')
+        by_user = conn.all(
+            'SELECT ident, COUNT(*) AS messages, SUM(cost_usd) AS cost '
+            'FROM bert_messages WHERE byok = 0 GROUP BY ident '
+            'ORDER BY cost DESC LIMIT 25')
+        recent = conn.all(
+            'SELECT model, tier, large, tool_calls, in_tokens, out_tokens, '
+            'cache_read, cost_usd, seconds, created_at FROM bert_messages '
+            'ORDER BY id DESC LIMIT 50')
+    return {'overall': overall, 'by_day': by_day, 'by_model': by_model,
+            'by_user': by_user, 'recent': recent}
+
+
 def redock_cache_get(key):
     with connect() as conn:
         return conn.one('SELECT cache_key, payload, created_at FROM redock_cache WHERE cache_key = ?',

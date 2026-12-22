@@ -33,9 +33,39 @@
     .ab-role { font-family: var(--display); font-weight: 600; color: var(--cyan); font-size: .95rem; }
     .ab-sub { color: var(--text-2); font-size: 1.02rem; max-width: 60ch; margin: 0; line-height: 1.65; }
 
-    .prose { max-width: 72ch; }
+    /* Left-aligned heads: the shared .section-head centres itself, which left
+       a wide empty gutter beside body copy that is capped at 72ch. */
+    .ab-sec .section-head { max-width: none; margin: 0 0 22px; text-align: left; }
+    .ab-sec { margin-bottom: 54px; }
+    .ab-grid { display: grid; grid-template-columns: minmax(0, 1.08fr) minmax(0, .92fr);
+      gap: 44px; align-items: start; }
+    .prose { max-width: 68ch; }
     .prose p { color: var(--text-2); font-size: .95rem; line-height: 1.75; margin: 0 0 14px; }
     .prose p:last-child { margin-bottom: 0; }
+
+    /* The right-hand column. Everything in it is a real figure or a real
+       quote from the site, never decoration invented to fill the space. */
+    .aside-card { padding: 22px 24px; border-radius: var(--radius-lg);
+      border: 1px solid var(--border); background: var(--bg-2); }
+    .aside-card + .aside-card { margin-top: 14px; }
+    .aside-card h6 { font-size: .7rem; letter-spacing: .12em; text-transform: uppercase;
+      color: var(--muted); margin: 0 0 12px; font-family: var(--display); }
+    .cat-row { display: flex; justify-content: space-between; align-items: baseline;
+      padding: 7px 0; border-bottom: 1px dashed var(--border); font-size: .88rem; }
+    .cat-row:last-child { border-bottom: 0; }
+    .cat-row .c { color: var(--text-2); text-transform: capitalize; }
+    .cat-row .n { font-family: var(--mono); color: var(--cyan); font-size: .82rem; }
+    .pull { font-size: 1.04rem; line-height: 1.6; color: #dce8f7; font-style: italic; margin: 0; }
+    .pull-who { display: block; font-style: normal; font-size: .78rem; color: var(--muted); margin-top: 12px; }
+    .mini-stat { display: flex; justify-content: space-between; align-items: baseline;
+      padding: 9px 0; border-bottom: 1px dashed var(--border); gap: 12px; }
+    .mini-stat:last-child { border-bottom: 0; }
+    .mini-stat .k { font-size: .83rem; color: var(--text-2); }
+    .mini-stat .v { font-family: var(--mono); font-size: .84rem; color: #fff; white-space: nowrap; }
+    .mini-stat .v.good { color: var(--green); }
+    .mini-stat .v.bad { color: #fca5a5; }
+
+    @media (max-width: 900px) { .ab-grid { grid-template-columns: 1fr; gap: 26px; } }
 
     .stat-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 1px;
       background: var(--border); border: 1px solid var(--border); border-radius: var(--radius-lg); overflow: hidden; }
@@ -84,9 +114,10 @@
     <div id="backers-strip" style="margin-bottom:26px"></div>
 
     <!-- ── What it is ──────────────────────────────────────────────────── -->
-    <section class="section-sm" style="padding-top:6px">
+    <section class="section-sm ab-sec" style="padding-top:6px">
       <div class="section-head"><div class="eyebrow">What it is</div>
         <h2 style="margin:0">Computational chemistry without the licence fee.</h2></div>
+      <div class="ab-grid">
       <div class="prose">
         <p>SmileBERTa is a workspace for drug discovery. You give it a molecule or a protein
           structure and it predicts which atoms matter for binding, classifies the compound,
@@ -102,12 +133,27 @@
           free to use today, and the paid tiers that are coming are about compute and scale,
           not about access to the science.</p>
       </div>
+      <div>
+        <div class="aside-card">
+          <h6>What is in the toolkit</h6>
+          <div id="cat-breakdown"></div>
+        </div>
+        <div class="aside-card">
+          <h6>What it costs you</h6>
+          <div class="mini-stat"><span class="k">Every tool, today</span><span class="v good">Free</span></div>
+          <div class="mini-stat"><span class="k">Install</span><span class="v good">None</span></div>
+          <div class="mini-stat"><span class="k">Account to try a tool</span><span class="v good">Not needed</span></div>
+          <div class="mini-stat"><span class="k">Model weights</span><span class="v">MIT on Hugging Face</span></div>
+        </div>
+      </div>
+      </div>
     </section>
 
     <!-- ── Why ─────────────────────────────────────────────────────────── -->
-    <section class="section-sm">
+    <section class="section-sm ab-sec">
       <div class="section-head"><div class="eyebrow">Why I built it</div>
         <h2 style="margin:0">I kept working around software we could not afford.</h2></div>
+      <div class="ab-grid">
       <div class="prose">
         <p>I started in Dr. Harman Brah's lab at UCLA in high school and stayed four years. The
           science was not the hard part. The hard part was that the tools everyone published
@@ -121,6 +167,20 @@
           Intelligence and Philosophy. This is a research project that grew, and it is honest
           about what it cannot do yet.</p>
       </div>
+      <div>
+        <div class="aside-card">
+          <p class="pull">The work was possible. The setup was the obstacle.</p>
+          <span class="pull-who">Four years in Dr. Harman Brah&rsquo;s lab at UCLA, from high school</span>
+        </div>
+        <div class="aside-card">
+          <h6>The gap this closes</h6>
+          <div class="mini-stat"><span class="k">Commercial suite, per seat</span><span class="v bad">Four figures a year</span></div>
+          <div class="mini-stat"><span class="k">Workstation and setup</span><span class="v bad">Required</span></div>
+          <div class="mini-stat"><span class="k">SmileBERTa, per seat</span><span class="v good">$0</span></div>
+          <div class="mini-stat"><span class="k">Setup</span><span class="v good">Open a browser</span></div>
+        </div>
+      </div>
+      </div>
     </section>
 
     <!-- ── Where it stands ─────────────────────────────────────────────── -->
@@ -132,9 +192,10 @@
     </section>
 
     <!-- ── The science ─────────────────────────────────────────────────── -->
-    <section class="section-sm">
+    <section class="section-sm ab-sec">
       <div class="section-head"><div class="eyebrow">The science</div>
         <h2 style="margin:0">Every model ships with the page that shows its limits.</h2></div>
+      <div class="ab-grid">
       <div class="prose">
         <p>The pharmacophore models are trained on interactions measured in solved crystal
           structures, not on docking scores. Both are published under MIT. The benchmark page
@@ -144,12 +205,30 @@
         <p>The fragment-prediction model is weak and the benchmark says so. A constant baseline
           answering "benzene" beats it on its own scaffold-split test. It is still on the site,
           labelled, because hiding it would be worse than showing it.</p>
-      </div>
       <div class="link-row">
         <a class="btn" href="benchmark">Benchmark numbers</a>
         <a class="btn" href="learn-pharmacophore">How the pharmacophore model works</a>
         <a class="btn" data-link="huggingface" target="_blank" rel="noopener">Models on Hugging Face</a>
         <a class="btn" data-link="github" target="_blank" rel="noopener">Source on GitHub</a>
+      </div>
+      </div>
+      <div>
+        <div class="aside-card">
+          <h6>Pharmacophore model, held out</h6>
+          <div class="mini-stat"><span class="k">Macro AUC, unseen protein</span><span class="v good">0.9912</span></div>
+          <div class="mini-stat"><span class="k">Zero-parameter rule baseline</span><span class="v">0.7615</span></div>
+          <div class="mini-stat"><span class="k">Gain from the pocket</span><span class="v">+0.0264</span></div>
+          <div class="mini-stat"><span class="k">Predicting nothing scores</span><span class="v">68%</span></div>
+        </div>
+        <div class="aside-card">
+          <h6>Where it fails</h6>
+          <div class="mini-stat"><span class="k">Pocket&rarr;fragment, novel target</span><span class="v bad">+0.0008</span></div>
+          <div class="mini-stat"><span class="k">Fragment model, substructures</span><span class="v bad">0.045</span></div>
+          <div class="mini-stat"><span class="k">Prospective validation</span><span class="v bad">None</span></div>
+        </div>
+        <p class="muted" style="font-size:.76rem;margin:12px 2px 0;line-height:1.6">
+          Read the baseline before the headline. Judge 0.9912 against 0.7615, not against 0.5.</p>
+      </div>
       </div>
     </section>
 

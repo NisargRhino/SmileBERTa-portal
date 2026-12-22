@@ -28,6 +28,17 @@
     return `<a class="btn" href="${esc(href)}"${external ? ' target="_blank" rel="noopener"' : ''}>${esc(label)}</a>`;
   }).join('');
 
+  // ── What is in the toolkit ────────────────────────────────────────────────
+  // Counted from the registry, so a new tool shows up here without an edit.
+  const byCat = {};
+  SB.TOOLS.forEach((t) => { byCat[t.category] = (byCat[t.category] || 0) + 1; });
+  $('#cat-breakdown').innerHTML = SB.TOOL_CATEGORIES
+    .filter((c) => byCat[c])
+    .map((c) => `<div class="cat-row"><span class="c">${esc(c)}</span>`
+      + `<span class="n">${byCat[c]} tool${byCat[c] === 1 ? '' : 's'}</span></div>`)
+    .join('') + `<div class="cat-row"><span class="c"><b>Total</b></span>`
+      + `<span class="n">${SB.TOOL_COUNT}</span></div>`;
+
   // ── Live numbers ──────────────────────────────────────────────────────────
   // The server omits a count rather than returning a small or zero one, so
   // whatever arrives is worth showing. Tool count is local and always shown.

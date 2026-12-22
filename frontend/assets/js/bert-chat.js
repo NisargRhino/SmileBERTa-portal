@@ -294,11 +294,30 @@
       try { state.status = await SB.api('/bert/status', { auth: true, timeout: 25000, retries: 2 }); }
       catch (e) { state.status = null; }
       renderQuota();
+      renderDeepToggle();
       renderGate();
       notify();
     }
 
-    function renderQuota() {
+    // ── Model opt-in (Phase 3.1) ──────────────────────────────────────────────
+  // Off by default. Every request used to go to the largest model, which is
+  // what made a Bert message the platform's biggest variable cost. Turning it
+  // on costs several messages from the daily allowance, and the UI says so.
+  const DEEP_KEY = 'sb_bert_deep';
+  function deepMode() { return SB.store.get(DEEP_KEY) === '1'; }
+  function setDeepMode(on) { SB.store.set(DEEP_KEY, on ? '1' : '0'); renderDeepToggle(); }
+
+  function renderDeepToggle() {
+    const host = document.querySelector('[data-deep-toggle]');
+    if (!host) return;
+    const on = deepMode();
+    host.innerHTML = `<button type="button" class="chip deep-chip${on ? ' active' : ''}"
+        title="Uses the most capable model. Slower, and counts as several messages.">
+      ${on ? 'Deep reasoning: on' : 'Deep reasoning: off'}</button>`;
+    host.querySelector('button').addEventListener('click', () => setDeepMode(!deepMode()));
+  }
+
+  function renderQuota() {
       if (!quotaEl) return;
       if (userKey()) {
         quotaEl.innerHTML = 'Using your own key · <a href="#" data-clearkey>remove</a>';
@@ -395,7 +414,7 @@
         if (key) headers['X-Anthropic-Key'] = key;
 
         const res = await fetch(SB.API + '/bert/chat', {
-          method: 'POST', headers, body: JSON.stringify({ messages: state.api }),
+          method: 'POST', headers, body: JSON.stringify({ messages: state.api, large: deepMode() }),
         });
         if (!res.ok || !res.body) {
           let m = `Request failed (${res.status})`;

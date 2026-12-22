@@ -368,7 +368,7 @@
   const LINKS = {
     "github": "https://github.com/NisargRhino/SmileBERTa-portal",
     "huggingface": "https://huggingface.co/NisargRhino",
-    "linkedin": null,
+    "linkedin": "https://www.linkedin.com/in/nisarg-shah-6b1772317/",
     "email": "nisarg.shah@emory.edu"
   };
   /* ── END GENERATED REGISTRY ─────────────────────────────────────────────── */

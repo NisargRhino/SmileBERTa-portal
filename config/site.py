@@ -36,9 +36,7 @@ FOUNDER_EMAIL = 'nisarg.shah@emory.edu'
 
 GITHUB_URL = 'https://github.com/NisargRhino/SmileBERTa-portal'
 HUGGINGFACE_URL = 'https://huggingface.co/NisargRhino'
-# Not published yet. The About page omits the link while this is None rather
-# than shipping a guessed profile URL.
-LINKEDIN_URL = None
+LINKEDIN_URL = 'https://www.linkedin.com/in/nisarg-shah-6b1772317/'
 
 # Exact wording for the backers strip, agreed in the launch brief. It names an
 # accelerator cohort and a centre. It does not claim investment, funding or

@@ -620,3 +620,16 @@ kbd { font-family: var(--mono); font-size: .7rem; padding: 1px 5px; border-radiu
 .backers.compact .backer-pill { font-size: .73rem; padding: 5px 11px; }
 .footer-backers { padding: 20px 0 0; margin-top: 8px; border-top: 1px solid var(--border); }
 @media (max-width: 620px) { .backers { gap: 10px; } .backers .backer-line { font-size: .82rem; } }
+
+/* Backers pinned to the top right of the homepage hero. Drops back into the
+   flow on narrow screens, where there is no room beside the nav. */
+.hero-backers { position: absolute; top: 18px; right: 24px; z-index: 5; }
+.hero-backers .backers { gap: 7px; }
+@media (max-width: 1100px) {
+  .hero-backers { position: static; margin: 0 0 18px; padding: 0 24px; }
+}
+
+/* Bert's model opt-in. Off by default: the largest model is slower and is
+   metered at several messages per turn. */
+.deep-chip { cursor: pointer; font-size: .78rem; }
+.deep-chip.active { border-color: rgba(34,211,238,.5); color: var(--cyan); background: rgba(34,211,238,.08); }

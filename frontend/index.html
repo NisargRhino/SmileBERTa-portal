@@ -159,6 +159,9 @@
 
   <header class="hero">
     <canvas id="hero-canvas" aria-hidden="true"></canvas>
+    <!-- Top right of the homepage. Rendered by core.js from config/site.py,
+         so the wording cannot drift into a funding claim. -->
+    <div class="hero-backers" data-backers="compact" data-backers-line="off"></div>
     <div class="container hero-grid">
       <div>
         <a class="pill-link reveal" href="bert"><span class="badge">New</span> Meet Bert, the agent that runs every tool for you →</a>
@@ -186,14 +189,6 @@
       </div>
     </div>
   </header>
-
-  <section class="section-sm" style="padding-top:4px;padding-bottom:4px">
-    <div class="container">
-      <!-- Text pills, no third-party logos. Rendered by core.js from
-           config/site.py so the wording cannot drift. -->
-      <div class="reveal" data-backers="compact" style="justify-content:center"></div>
-    </div>
-  </section>
 
   <section class="section-sm" style="padding-top:10px">
     <div class="container">

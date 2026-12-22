@@ -32,6 +32,7 @@ from rdkit import Chem
 
 import admet
 import db
+from config import pricing as PRICING
 from chem_tools import ChemError, analyze
 from combine_frag import combine_fragments
 from fragpred import calculate_properties, predict_fragment_detailed
@@ -53,11 +54,17 @@ def _anthropic():
 # ── Configuration ────────────────────────────────────────────────────────────
 
 SERVER_KEY = os.environ.get('ANTHROPIC_API_KEY', '').strip()
-# Opus 5.5 is the default. Bert's turns are short and tool-heavy, so most of the
-# spend is tool results rather than reasoning; if the bill needs cutting, set
-# BERT_MODEL=claude-sonnet-5-5 (half the price) or claude-haiku-5-5 (a twentieth).
-MODEL = os.environ.get('BERT_MODEL', 'claude-opus-5-5').strip()
-EFFORT = os.environ.get('BERT_EFFORT', 'medium').strip()
+
+# Every request used to go to the largest model at 24 tool calls a turn, which
+# is what made a Bert message the platform's largest variable cost. The model
+# is now chosen per request (see classify_request), the mid tier is the
+# default, and the largest model is opt-in and metered higher.
+#
+# BERT_MODEL still works as an override: set it and every request uses that
+# model, which is the escape hatch if routing ever misbehaves in production.
+MODEL_OVERRIDE = os.environ.get('BERT_MODEL', '').strip()
+EFFORT_OVERRIDE = os.environ.get('BERT_EFFORT', '').strip()
+MODEL = MODEL_OVERRIDE or PRICING.MODEL_STANDARD    # kept: other modules read it
 
 # Free allowance per day, per identity. A turn is one user message plus every
 # tool call and model round trip it takes to answer it.
@@ -65,9 +72,11 @@ EFFORT = os.environ.get('BERT_EFFORT', 'medium').strip()
 # variable expense, and the env var stays so it can be raised without a
 # deploy.
 FREE_TURNS_PER_DAY = int(os.environ.get('BERT_FREE_TURNS', '5'))
-MAX_TOOL_CALLS = int(os.environ.get('BERT_MAX_TOOL_CALLS', '24'))   # per turn
+# 24 tool calls a turn was the single biggest driver of a long turn's cost.
+# Twelve is still more than any real request has needed.
+MAX_TOOL_CALLS = int(os.environ.get('BERT_MAX_TOOL_CALLS', '12'))   # per turn
 MAX_DOCKS = int(os.environ.get('BERT_MAX_DOCKS', '4'))              # per turn
-MAX_HISTORY = 24                                                      # messages kept
+MAX_HISTORY = PRICING.MAX_HISTORY_MESSAGES                            # messages kept
 DOCK_API = os.environ.get('DOCK_API', 'https://5-161-192-134.sslip.io').rstrip('/')
 DOCK_TIMEOUT = int(os.environ.get('BERT_DOCK_TIMEOUT', '300'))
 USER_AGENT = 'SmileBERTa/2.0 (research platform; +https://smileberta-web.onrender.com)'
@@ -619,11 +628,140 @@ def _trim(history):
     return cut or messages[-2:]
 
 
+# ── Request routing (Phase 3.1) ──────────────────────────────────────────────
+# Classifying before dispatch, with no model call, so the routing itself is
+# free. The mid tier is the default and the fallbacks are deliberate: an
+# unrecognised request goes to standard, never to the most expensive model.
+
+# Asking for two things, or for a judgement between them, is what actually
+# makes a turn long. These are matched on the user's own words only.
+_COMPLEX_HINTS = (
+    'compare', 'comparison', 'versus', ' vs ', 'both of', 'each of', 'all three',
+    'rank', 'which is better', 'which one', 'better binder', 'then ', 'after that',
+    'and then', 'explain why', 'interpret', 'why does', 'why is', 'trade-off',
+    'tradeoff', 'recommend', 'suggest a', 'design a', 'optimise', 'optimize',
+    'step by step', 'walk me through', 'summarise the', 'summarize the',
+)
+# A single lookup that one tool answers outright.
+_SIMPLE_HINTS = (
+    'molecular weight', 'what is the logp', 'what class', 'classify',
+    'how many rings', 'molar mass', 'formula of', 'is it drug-like',
+    'what is the smiles', 'inchikey', 'tpsa', 'how many atoms',
+)
+
+
+def classify_request(text, history=None):
+    """'simple' | 'standard' | 'complex' for one user message.
+
+    Cheap and deliberately conservative. The cost of misreading a complex
+    request as simple is a worse answer, so anything ambiguous goes to the
+    standard tier rather than the cheapest one.
+    """
+    body = (text or '').strip().lower()
+    if not body:
+        return 'standard'
+
+    # A conversation already underway carries context the cheapest model
+    # handles badly, so it never routes to simple.
+    turns = len([m for m in (history or []) if m.get('role') == 'user'])
+
+    if any(h in body for h in _COMPLEX_HINTS):
+        return 'complex'
+    # Two or more molecules named at once is a comparison in practice.
+    if len(re.findall(r'\b[A-Za-z0-9@+\-\[\]()=#$]{12,}\b', text or '')) >= 2:
+        return 'complex'
+    if body.count('?') >= 2 or len(body) > 400:
+        return 'complex'
+
+    if turns <= 1 and len(body) < 120 and any(h in body for h in _SIMPLE_HINTS):
+        return 'simple'
+    return 'standard'
+
+
+def route(text, history=None, want_large=False):
+    """{'model', 'effort', 'tier', 'large'} for this request."""
+    tier = classify_request(text, history)
+    if want_large:
+        model = PRICING.MODEL_COMPLEX
+        tier = 'complex'
+    elif tier == 'simple':
+        model = PRICING.MODEL_SIMPLE
+    elif tier == 'complex':
+        # Complexity alone does not buy the most expensive model. That is
+        # opt-in, because it is the difference between a $0.02 turn and a
+        # $0.11 one, and the user is the one paying for it.
+        model = PRICING.MODEL_STANDARD
+    else:
+        model = PRICING.MODEL_STANDARD
+
+    if MODEL_OVERRIDE:
+        model = MODEL_OVERRIDE
+    effort = EFFORT_OVERRIDE or PRICING.EFFORT_BY_MODEL.get(model, 'medium')
+    return {'model': model, 'effort': effort, 'tier': tier,
+            'large': model == PRICING.MODEL_COMPLEX}
+
+
+# ── Prompt caching (Phase 3.2) ───────────────────────────────────────────────
+# Render order is tools -> system -> messages, and a cache hit is a prefix
+# match, so one breakpoint at the end of the system prompt covers the whole
+# fixed prefix: every tool definition plus the system text, resent identically
+# on every round trip of every turn.
+
+def _cached_system():
+    return [{'type': 'text', 'text': SYSTEM, 'cache_control': {'type': 'ephemeral'}}]
+
+
+def _set_rolling_cache(messages):
+    """Move the second breakpoint to the newest tool results.
+
+    Inside one turn the tool loop resends the whole conversation on every
+    round trip, so the growing part is worth caching too. Only the newest
+    marker is kept: the limit is four breakpoints per request, and a loop
+    that added one per iteration would blow through it.
+    """
+    for msg in messages:
+        content = msg.get('content')
+        if isinstance(content, list):
+            for block in content:
+                if isinstance(block, dict):
+                    block.pop('cache_control', None)
+    for msg in reversed(messages):
+        content = msg.get('content')
+        if isinstance(content, list) and content and isinstance(content[-1], dict):
+            content[-1]['cache_control'] = {'type': 'ephemeral'}
+            return
+
+
+def _summarise_tool_result(name, output):
+    """Shrink a tool result to what the model needs to choose the next step.
+
+    A docking run returns every pose with full geometry; none of it helps the
+    model decide anything, and all of it is resent on every later round trip.
+    The browser still receives the whole result over SSE and renders it, so
+    nothing is hidden from the user.
+    """
+    text = json.dumps(output, default=str)
+    if len(text) <= PRICING.MAX_TOOL_RESULT_CHARS:
+        return text
+    if isinstance(output, dict):
+        trimmed = {}
+        for key, value in output.items():
+            if isinstance(value, list) and len(value) > 3:
+                trimmed[key] = value[:3] + ['... %d more, shown in full in the UI'
+                                            % (len(value) - 3)]
+            elif isinstance(value, str) and len(value) > 400:
+                trimmed[key] = value[:400] + '...'
+            else:
+                trimmed[key] = value
+        text = json.dumps(trimmed, default=str)
+    return text[:PRICING.MAX_TOOL_RESULT_CHARS]
+
+
 def _sse(event, data):
     return f'event: {event}\ndata: {json.dumps(data)}\n\n'
 
 
-def run(history, user_id=None, client_id=None, ip=None, user_key=None):
+def run(history, user_id=None, client_id=None, ip=None, user_key=None, want_large=False):
     """Stream one turn as server-sent events."""
     byok = bool((user_key or '').strip())
     idents = identities(user_id, client_id, ip)
@@ -647,18 +785,32 @@ def run(history, user_id=None, client_id=None, ip=None, user_key=None):
     messages = _trim(history)
     ctx = {'docks': 0, 'client_id': client_id, 'user_id': user_id}
     tool_calls = in_tokens = out_tokens = 0
+    cache_write = cache_read = 0
     started = time.time()
+
+    # Pick the model from the newest user message, once per turn. Switching
+    # mid-turn would invalidate the cached prefix, which is the opposite of
+    # what Phase 3 is for.
+    last_user = ''
+    for msg in reversed(messages):
+        if msg.get('role') == 'user' and isinstance(msg.get('content'), str):
+            last_user = msg['content']
+            break
+    plan = route(last_user, messages, want_large=want_large)
+    yield _sse('model', {'model': plan['model'], 'tier': plan['tier'],
+                         'large': plan['large'], 'effort': plan['effort']})
 
     try:
         while True:
+            _set_rolling_cache(messages)
             request = {
-                'model': MODEL,
-                'max_tokens': 8000,
-                'system': SYSTEM,
+                'model': plan['model'],
+                'max_tokens': PRICING.MAX_OUTPUT_TOKENS,
+                'system': _cached_system(),
                 'messages': messages,
                 'tools': TOOLS,
                 'thinking': {'type': 'adaptive'},
-                'output_config': {'effort': EFFORT},
+                'output_config': {'effort': plan['effort']},
             }
             # Server-side refusal fallback: if a safety classifier declines, the
             # same request is retried on another model inside the same call.
@@ -686,6 +838,16 @@ def run(history, user_id=None, client_id=None, ip=None, user_key=None):
 
             in_tokens += getattr(final.usage, 'input_tokens', 0) or 0
             out_tokens += getattr(final.usage, 'output_tokens', 0) or 0
+            cache_write += getattr(final.usage, 'cache_creation_input_tokens', 0) or 0
+            cache_read += getattr(final.usage, 'cache_read_input_tokens', 0) or 0
+
+            # A ceiling on the whole turn, not just on tool calls. Without it
+            # a loop that keeps finding more to do has no bound on its bill.
+            if in_tokens + out_tokens + cache_read > PRICING.MAX_TOKENS_PER_TURN:
+                yield _sse('error', {
+                    'error': 'This answer grew too large to continue. Ask for one step at a time.',
+                    'code': 'turn_budget'})
+                break
 
             if final.stop_reason == 'refusal':
                 yield _sse('error', {'error': 'Bert declined to answer that request.', 'code': 'refusal'})
@@ -712,8 +874,9 @@ def run(history, user_id=None, client_id=None, ip=None, user_key=None):
                 yield _sse('tool_start', {'id': call.id, 'name': call.name, 'input': args})
                 try:
                     output = _run_tool(call.name, args, ctx)
+                    # The model gets a summary; the browser gets everything.
                     results.append({'type': 'tool_result', 'tool_use_id': call.id,
-                                    'content': json.dumps(output, default=str)[:20000]})
+                                    'content': _summarise_tool_result(call.name, output)})
                     yield _sse('tool_end', {'id': call.id, 'name': call.name, 'result': output})
                 except Exception as e:                       # a failed tool is data, not a crash
                     message = str(e) or e.__class__.__name__
@@ -730,14 +893,35 @@ def run(history, user_id=None, client_id=None, ip=None, user_key=None):
     # burns no tokens, and billing it would let a server-side fault eat somebody's
     # whole day of messages — and keep them locked out after the fault is fixed.
     billable = bool(in_tokens or out_tokens)
+    seconds = round(time.time() - started, 1)
+    cost = PRICING.message_cost(plan['model'], input_tokens=in_tokens,
+                                output_tokens=out_tokens,
+                                cache_write_tokens=cache_write,
+                                cache_read_tokens=cache_read)
     if not byok and billable:
         try:
-            db.bert_record(idents, _today(), tool_calls, in_tokens, out_tokens)
+            # A large-model turn spends several turns' worth, so it costs
+            # several against the allowance.
+            weight = PRICING.LARGE_MODEL_TURN_COST if plan['large'] else 1
+            for _ in range(weight):
+                db.bert_record(idents, _today(), tool_calls, in_tokens, out_tokens)
         except Exception:
             pass
+    if billable:
+        try:
+            db.bert_message_record(
+                idents[0] if idents else 'unknown', _today(), plan['model'],
+                user_id=user_id, tier=plan['tier'], large=plan['large'], byok=byok,
+                tool_calls=tool_calls, in_tokens=in_tokens, out_tokens=out_tokens,
+                cache_write=cache_write, cache_read=cache_read,
+                cost_usd=cost, seconds=seconds)
+        except Exception:
+            pass        # accounting must never break a reply that happened
     state = quota_state(user_id, client_id, ip) if not byok else {'remaining': None, 'limit': None}
-    yield _sse('done', {'tool_calls': tool_calls, 'seconds': round(time.time() - started, 1),
+    yield _sse('done', {'tool_calls': tool_calls, 'seconds': seconds,
                         'input_tokens': in_tokens, 'output_tokens': out_tokens,
+                        'cache_read_tokens': cache_read, 'cache_write_tokens': cache_write,
+                        'model': plan['model'], 'cost_usd': cost,
                         'remaining': state.get('remaining'), 'byok': byok})
 
 
