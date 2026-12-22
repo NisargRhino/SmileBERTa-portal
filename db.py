@@ -13,7 +13,12 @@ if DATABASE_URL.startswith('postgres://'):
     DATABASE_URL = 'postgresql://' + DATABASE_URL[len('postgres://'):]
 
 IS_POSTGRES = DATABASE_URL.startswith('postgresql://')
-SQLITE_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'smileberta.db')
+# Local dev only; production sets DATABASE_URL and uses Postgres. SB_SQLITE_PATH
+# exists so a test can point at a scratch file: without it, running the schema
+# or migration tests writes into the developer's own working database.
+SQLITE_PATH = os.environ.get(
+    'SB_SQLITE_PATH',
+    os.path.join(os.path.dirname(os.path.abspath(__file__)), 'smileberta.db'))
 
 if IS_POSTGRES:
     try:
@@ -287,7 +292,59 @@ def ensure_schema():
     with _schema_lock:
         if not _schema_ready:
             _create_schema()
+            run_migrations()
             _schema_ready = True
+
+
+# ── Migrations ──────────────────────────────────────────────────────────────
+# The tables above are created with CREATE TABLE IF NOT EXISTS, which cannot
+# express a change to a table that already exists. Anything after this point
+# is a numbered file in migrations/, applied once and recorded, so a schema
+# change ships with the code that needs it rather than being run by hand on a
+# database nobody can see.
+#
+# A migration file may use {PK} for an auto-incrementing primary key, which is
+# spelled differently in Postgres and SQLite.
+
+MIGRATIONS_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'migrations')
+
+
+def _applied_migrations(conn):
+    conn.execute('CREATE TABLE IF NOT EXISTS schema_migrations ('
+                 'name TEXT PRIMARY KEY, applied_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP)')
+    conn.commit()
+    return {r['name'] for r in conn.all('SELECT name FROM schema_migrations')}
+
+
+def pending_migrations(applied):
+    if not os.path.isdir(MIGRATIONS_DIR):
+        return []
+    names = sorted(f for f in os.listdir(MIGRATIONS_DIR) if f.endswith('.sql'))
+    return [n for n in names if n not in applied]
+
+
+def run_migrations():
+    """Apply every migration not yet recorded, in filename order."""
+    conn = _Conn()
+    try:
+        applied = _applied_migrations(conn)
+        todo = pending_migrations(applied)
+        for name in todo:
+            with open(os.path.join(MIGRATIONS_DIR, name), encoding='utf-8') as fh:
+                sql = fh.read()
+            sql = sql.replace('{PK}', 'SERIAL PRIMARY KEY' if IS_POSTGRES
+                              else 'INTEGER PRIMARY KEY AUTOINCREMENT')
+            for stmt in sql.split(';'):
+                # Strip comment-only fragments, which both drivers reject.
+                body = '\n'.join(l for l in stmt.splitlines()
+                                 if not l.strip().startswith('--'))
+                if body.strip():
+                    conn.execute(body)
+            conn.execute('INSERT INTO schema_migrations (name) VALUES (?)', (name,))
+            conn.commit()
+            print('[db] applied migration %s' % name)
+    finally:
+        conn.close()
 
 
 def connect():

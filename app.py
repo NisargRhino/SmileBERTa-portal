@@ -888,6 +888,138 @@ def set_consent(user):
     return jsonify({'train_consent': want})
 
 
+# ── Public stats and lab inquiries ───────────────────────────────────────────
+
+# Corpus figures come from the build's own manifest rather than being typed in,
+# so the About page cannot drift from what was actually built. The file is
+# small and committed (.gitignore un-ignores it), unlike corpus/v1/records.
+_MANIFEST = os.path.join(os.path.dirname(os.path.abspath(__file__)),
+                         'corpus', 'v1', 'manifest.json')
+
+# A count below this is not worth putting on a public page. The brief is
+# explicit: leave a number out rather than show a small or zero one. The
+# threshold also keeps exact account numbers private while they are low.
+STAT_MIN = 25
+
+
+@app.route('/stats/public', methods=['GET'])
+def public_stats():
+    """Numbers the About page may show. Anything too small is omitted.
+
+    Keys are absent, not zero, when a figure is not worth showing: the page
+    renders whatever it is given, so it cannot display an embarrassing count
+    by accident.
+    """
+    out = {'corpus': {}, 'live': {}}
+    try:
+        with open(_MANIFEST, encoding='utf-8') as fh:
+            m = json.load(fh)
+        out['corpus'] = {
+            'complexes': m.get('complexes_kept'),
+            'proteins': m.get('distinct_proteins'),
+            'ligands': m.get('distinct_ligands'),
+            'labelled_atoms': m.get('ligand_atoms_total'),
+        }
+    except Exception:
+        pass                       # corpus not present in this image
+
+    try:
+        with db.connect() as conn:
+            counts = {
+                'accounts': conn.one('SELECT COUNT(*) AS n FROM users')['n'],
+                'saved_items': conn.one('SELECT COUNT(*) AS n FROM items')['n'],
+                'fragments_saved': conn.one('SELECT COUNT(*) AS n FROM fragment_library')['n'],
+            }
+        out['live'] = {k: v for k, v in counts.items() if v and v >= STAT_MIN}
+    except Exception:
+        out['live'] = {}           # never fail the page over a stats query
+    return jsonify(out)
+
+
+@app.route('/lab-inquiry', methods=['POST'])
+def lab_inquiry():
+    """The "for labs" form on /about. A lead, so the row is the record.
+
+    The email is a notification and is allowed to fail: losing the database
+    row would lose the lead, losing the email only delays it.
+    """
+    data = body()
+    name = str(data.get('name') or '').strip()
+    email = str(data.get('email') or '').strip()
+    institution = str(data.get('institution') or '').strip()
+    group_size = str(data.get('group_size') or '').strip()
+    message = str(data.get('message') or '').strip()
+
+    if not name or not email:
+        return err('Name and email are required')
+    if '@' not in email or len(email) > 254 or ' ' in email:
+        return err('That email address does not look right')
+    for field, value, cap in (('name', name, 120), ('institution', institution, 200),
+                              ('group_size', group_size, 40), ('message', message, 4000)):
+        if len(value) > cap:
+            return err('%s is too long (max %d characters)' % (field.capitalize(), cap))
+
+    try:
+        with db.connect() as conn:
+            conn.execute(
+                'INSERT INTO lab_inquiries (name, email, institution, group_size, message, source) '
+                'VALUES (?, ?, ?, ?, ?, ?)',
+                (name[:120], email[:254], institution[:200] or None,
+                 group_size[:40] or None, message[:4000] or None,
+                 str(data.get('source') or 'about')[:40]))
+    except db.DatabaseUnavailable as e:
+        return err(f'Database unavailable, please email instead: {e}', 503)
+
+    notify_lab_inquiry(name, email, institution, group_size, message)
+    return jsonify({'ok': True})
+
+
+def notify_lab_inquiry(name, email, institution, group_size, message):
+    """Email the inquiry, when SMTP is configured. Never raises.
+
+    Configured with SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_PASSWORD and
+    INQUIRY_TO. With none of them set the row is still saved and the inquiry
+    is visible at /admin/inquiries, so the form works on a fresh deploy.
+    """
+    host = os.environ.get('SMTP_HOST')
+    to = os.environ.get('INQUIRY_TO')
+    if not host or not to:
+        print('[inquiry] %s <%s> %s' % (name, email, institution or ''))
+        return
+    try:
+        import smtplib
+        from email.message import EmailMessage
+        msg = EmailMessage()
+        msg['Subject'] = 'SmileBERTa lab inquiry: %s' % (institution or name)
+        msg['From'] = os.environ.get('SMTP_FROM', os.environ.get('SMTP_USER', to))
+        msg['To'] = to
+        msg['Reply-To'] = email
+        msg.set_content(
+            'Name: %s\nEmail: %s\nInstitution: %s\nGroup size: %s\n\n%s\n'
+            % (name, email, institution or '-', group_size or '-', message or '-'))
+        port = int(os.environ.get('SMTP_PORT', 587))
+        with smtplib.SMTP(host, port, timeout=15) as s:
+            s.starttls()
+            user = os.environ.get('SMTP_USER')
+            if user:
+                s.login(user, os.environ.get('SMTP_PASSWORD', ''))
+            s.send_message(msg)
+    except Exception as e:
+        # The lead is already saved; a failed notification must not 500.
+        print('[inquiry] email failed: %s' % e)
+
+
+@app.route('/admin/inquiries', methods=['GET'])
+@login_required
+def admin_inquiries(user):
+    """Lab inquiries, newest first. Without this the leads are invisible."""
+    if not is_admin_name(user['username']):
+        return err('Admins only', 403)
+    with db.connect() as conn:
+        rows = conn.all('SELECT * FROM lab_inquiries ORDER BY id DESC LIMIT 500')
+    return jsonify({'inquiries': [{**r, 'created_at': _iso(r['created_at'])} for r in rows]})
+
+
 @app.route('/admin/feedback', methods=['GET'])
 @login_required
 def admin_feedback(user):

@@ -49,7 +49,7 @@
       <article class="doc">
 
         <h2 id="fbdd">Why fragments?</h2>
-        <p><strong>Fragment-based drug discovery (FBDD)</strong> starts small. Instead of screening millions of large, drug-sized molecules, chemists look for small molecular <em>fragments</em>, usually under 300 Da, that bind weakly but efficiently to a "hot spot" on the target protein. Those fragments are then <strong>grown</strong>, <strong>linked</strong> or <strong>merged</strong> into potent leads. Several approved drugs began this way, including vemurafenib and venetoclax.</p>
+        <p><strong>Fragment-based drug discovery (FBDD)</strong> starts small. Chemists skip the screen of millions of large, drug-sized molecules and look for small molecular <em>fragments</em>, usually under 300 Da, that bind weakly but efficiently to a "hot spot" on the target protein. Those fragments are then <strong>grown</strong>, <strong>linked</strong> or <strong>merged</strong> into potent leads. Several approved drugs began this way, including vemurafenib and venetoclax.</p>
         <p>Fragments work because they sample chemical space efficiently. A small fragment that binds at all usually makes high-quality interactions, measured as <em>ligand efficiency</em>: binding energy per heavy atom. SmileBERTa's fragment model learns which part of a larger drug-like molecule is the fragment worth keeping.</p>
         <figure class="figure">
           <svg viewBox="0 0 760 230" role="img" aria-label="Fragment-based discovery: screen fragments, find binders, then grow or link them into a lead">
@@ -106,7 +106,7 @@
         </figure>
 
         <h2 id="tokens">Tokenization</h2>
-        <p>Before the model sees a molecule, the SMILES string is split into <strong>tokens</strong> using a byte-pair encoding (BPE) vocabulary of <strong>767 tokens</strong> learned from chemical data. Frequent substrings such as <code>CC</code>, <code>(=</code> or <code>ccccc</code> become single tokens, so the model works with meaningful chemical "words" rather than individual characters. Below is the actual tokenization SmileBERTa produces for aspirin, with each token's vocabulary ID:</p>
+        <p>Before the model sees a molecule, the SMILES string is split into <strong>tokens</strong> using a byte-pair encoding (BPE) vocabulary of <strong>767 tokens</strong> learned from chemical data. Frequent substrings such as <code>CC</code>, <code>(=</code> or <code>ccccc</code> become single tokens, so the model works with meaningful chemical "words" in place of individual characters. Below is the actual tokenization SmileBERTa produces for aspirin, with each token's vocabulary ID:</p>
         <figure class="figure">
           <svg viewBox="0 0 760 150" role="img" aria-label="Aspirin split into BPE tokens with IDs">
             <g id="tok-row"></g>
@@ -155,7 +155,7 @@
         <h2 id="training">Fine-tuning for fragments</h2>
         <p>Fragment training data in the SmileBERTa project pairs a drug molecule with its fragments. The fragments come from RDKit's <strong>BRICS</strong> rules, which cut molecules at chemically sensible, synthetically accessible bonds. During fine-tuning the encoder learns to emit, position by position, the tokens of the fragment associated with the input drug. The masked-language-model head that ChemBERTa used during pre-training is reused as the output layer.</p>
         <div class="eq">loss = − Σ<sub>positions t</sub> log p<sub>θ</sub>( fragment_token<sub>t</sub> | drug_tokens<sub>1..128</sub> )</div>
-        <p>Because the model rewrites the whole sequence at once rather than generating one token at a time, inference is a single forward pass. That makes it fast, but the output is not guaranteed to be a valid molecule, which is why the validation steps below exist.</p>
+        <p>The model rewrites the whole sequence at once, so inference is a single forward pass. That makes it fast, but the output is not guaranteed to be a valid molecule, which is why the validation steps below exist.</p>
 
         <h2 id="pipeline">The inference pipeline</h2>
         <p>Here is exactly what happens when you press <em>Predict fragment</em>:</p>
@@ -195,7 +195,7 @@
         <h2 id="reading">Reading your results</h2>
         <ul>
           <li><strong>Highlighted atoms</strong> in the input structure show where the fragment occurs in the parent molecule, when it is an exact substructure.</li>
-          <li><strong>“Direct model output”</strong> means the transformer's answer was valid as generated. <strong>“Corrected output”</strong> means it was repaired, so treat it as a suggestion rather than a strong prediction.</li>
+          <li><strong>“Direct model output”</strong> means the transformer's answer was valid as generated. <strong>“Corrected output”</strong> means it was repaired, so treat it as a suggestion and not a strong prediction.</li>
           <li><strong>The Rule-of-Three badges</strong> tell you whether the fragment is a good starting point for growing or linking.</li>
         </ul>
         <div class="callout warn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/><path d="M12 9v4M12 17h.01"/></svg><div><b>Limitations.</b> The target selector (KRAS, mTOR, AKT1, ERK2) is recorded with each run, but the current public checkpoint is a single shared fragment model, so predictions do not yet change with the target. The model has no 3D information about the protein. Validate promising fragments with docking and, ultimately, experiments.</div></div>

@@ -161,7 +161,7 @@
     <canvas id="hero-canvas" aria-hidden="true"></canvas>
     <div class="container hero-grid">
       <div>
-        <a class="pill-link reveal" href="bert"><span class="badge">New</span> Meet Bert — the agent that runs every tool for you →</a>
+        <a class="pill-link reveal" href="bert"><span class="badge">New</span> Meet Bert, the agent that runs every tool for you →</a>
         <h1 class="reveal" data-delay="1">Drug discovery,<br><span class="grad-text">accelerated by AI.</span></h1>
         <p class="lead reveal" data-delay="2">SmileBERTa brings transformer models, physics-based docking and interactive 3D chemistry together in one workspace. Predict fragments, classify compounds, build molecules and dock them into protein targets, all in your browser.</p>
         <div class="hero-ctas reveal" data-delay="3">
@@ -187,6 +187,14 @@
     </div>
   </header>
 
+  <section class="section-sm" style="padding-top:4px;padding-bottom:4px">
+    <div class="container">
+      <!-- Text pills, no third-party logos. Rendered by core.js from
+           config/site.py so the wording cannot drift. -->
+      <div class="reveal" data-backers="compact" style="justify-content:center"></div>
+    </div>
+  </section>
+
   <section class="section-sm" style="padding-top:10px">
     <div class="container">
       <p class="center muted reveal" style="font-size:.8rem;letter-spacing:.14em;text-transform:uppercase;margin-bottom:22px">Built on proven open science</p>
@@ -201,11 +209,11 @@
           <div class="eyebrow" id="promo-eyebrow">Built on Claude</div>
           <h2>Say hello to <span class="grad-text">Bert</span>.</h2>
           <p class="text-2">Bert is the agent that drives the whole toolkit. Ask for the work the way you'd
-            ask a colleague — <em>“dock both of these into COX-2, then fragment whichever binds better”</em> —
-            and he plans it, runs the tools in order, compares the numbers himself and reports back with the
+            ask a colleague: <em>“dock both of these into COX-2, then fragment whichever binds better”</em>.
+            He plans it, runs the tools in order, compares the numbers himself and reports back with the
             caveat that belongs to the method he just used.</p>
           <p class="text-2">Every number he gives you comes from a tool run in your conversation. He shows
-            each call as it happens, so you can check the work instead of taking his word for it.</p>
+            each call as it happens, so you can check the work yourself.</p>
           <div class="row" style="margin-top:26px;flex-wrap:wrap">
             <button class="btn btn-primary btn-lg" type="button" id="promo-ask">Ask Bert something</button>
             <a class="btn btn-lg" href="bert">Open the full page</a>
@@ -219,7 +227,7 @@
             <div class="demo-tool done"><span class="di" data-ic="zap"></span><span class="dn">Docked</span><span class="dv">aspirin → 5IKR</span><span class="ds">−7.1</span></div>
             <div class="demo-tool done"><span class="di" data-ic="zap"></span><span class="dn">Docked</span><span class="dv">ibuprofen → 5IKR</span><span class="ds">−8.4</span></div>
             <div class="demo-tool run"><span class="di" data-ic="sparkles"></span><span class="dn">Predicting fragment</span><span class="dv">ibuprofen</span><span class="ds">…</span></div>
-            <div class="demo-text">Ibuprofen binds more strongly in the same pocket — <b>−8.4</b> against aspirin's
+            <div class="demo-text">Ibuprofen binds more strongly in the same pocket: <b>−8.4</b> against aspirin's
               <b>−7.1 kcal/mol</b>. Both sit in the AGE site. Vina's error is about 2 kcal/mol, so treat this as
               a ranking, not a measurement.</div>
           </div>

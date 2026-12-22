@@ -92,7 +92,7 @@
       <div class="crumbs"><a href="./">Home</a><span>/</span><a href="./#tools">Tools</a><span>/</span><span>ADMET Profiler</span></div>
       <div class="eyebrow">Pharmacokinetics · Drug-likeness</div>
       <h1>ADMET Profiler</h1>
-      <p class="lead">Absorption, water solubility, blood–brain barrier crossing, seven drug-likeness filters and structural alerts — for one molecule or a few hundred. Every value says which published model produced it, so you can check the number against its paper.</p>
+      <p class="lead">Absorption, water solubility, blood–brain barrier crossing, seven drug-likeness filters and structural alerts, for one molecule or a few hundred. Every value says which published model produced it, so you can check the number against its paper.</p>
     </div>
 
     <div class="mode-row">
@@ -166,8 +166,8 @@
               </div>
               <p class="muted" style="font-size:.77rem;margin:6px 0 12px">
                 Click a filter to see every criterion and which ones this molecule misses.
-                These are screening heuristics built from marketed drugs, not pass/fail verdicts —
-                plenty of approved drugs break several.
+                These are screening heuristics built from marketed drugs, not pass/fail verdicts.
+                Plenty of approved drugs break several.
               </p>
               <div id="filters"></div>
             </div></div>
@@ -187,8 +187,8 @@
             <div class="panel"><div class="panel-body">
               <b>Not computed here</b>
               <p class="muted" style="font-size:.77rem;margin:6px 0 12px">
-                These endpoints need a trained model with a stated applicability domain. Rather than
-                show you a guess, SmileBERTa leaves them out — you can pull a published model for
+                These endpoints need a trained model with a stated applicability domain. SmileBERTa
+                leaves them out and will not show you a guess. You can pull a published model for
                 them from the <a href="models">Model Hub</a>.
               </p>
               <div id="unavailable"></div>
@@ -212,7 +212,7 @@
     <div id="mode-batch" hidden>
       <div class="panel" style="margin-bottom:18px"><div class="panel-body">
         <label class="field">
-          <span>SMILES — one per line</span>
+          <span>SMILES, one per line</span>
           <textarea class="input mono" id="bsmi" rows="7" spellcheck="false"
             placeholder="CC(=O)Oc1ccccc1C(=O)O&#10;Cn1cnc2c1c(=O)n(C)c(=O)n2C&#10;CC(C)Cc1ccc(C(C)C(=O)O)cc1"></textarea>
         </label>

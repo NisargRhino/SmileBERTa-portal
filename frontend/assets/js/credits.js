@@ -9,7 +9,7 @@
     {
       id: 'core',
       title: 'Core scientific software',
-      blurb: 'The tools that do the actual chemistry. If you publish work that used SmileBERTa, these are the ones to cite — SmileBERTa runs them, it does not replace them.',
+      blurb: 'The tools that do the actual chemistry. If you publish work that used SmileBERTa, these are the ones to cite, not just SmileBERTa runs them, it does not replace them.',
       items: [
         {
           name: 'RDKit', version: '2023.09.6', licence: 'BSD-3-Clause',
@@ -29,13 +29,13 @@
         },
         {
           name: 'Open Babel', version: '3.1.1', licence: 'GPL-2.0',
-          used: 'Receptor and ligand preparation — protonation, partial charges and conversion to PDBQT before docking.',
+          used: 'Receptor and ligand preparation: protonation, partial charges and conversion to PDBQT before docking.',
           cite: "O'Boyle, N. M.; Banck, M.; James, C. A.; Morley, C.; Vandermeersch, T.; Hutchison, G. R. Open Babel: An Open Chemical Toolbox. J. Cheminform. 2011, 3, 33.",
           doi: '10.1186/1758-2946-3-33',
         },
         {
           name: '3Dmol.js', version: '2.5.2', licence: 'BSD-3-Clause',
-          used: 'Every 3D molecular view in the browser — the builder, docking poses, Structure Studio and the homepage.',
+          used: 'Every 3D molecular view in the browser: the builder, docking poses, Structure Studio and the homepage.',
           cite: 'Rego, N.; Koes, D. 3Dmol.js: Molecular Visualization with WebGL. Bioinformatics 2015, 31, 1322–1324.',
           doi: '10.1093/bioinformatics/btu829',
         },
@@ -103,7 +103,7 @@
         },
         {
           name: 'Hugging Face Hub', licence: 'Per-model',
-          used: 'The Model Hub searches the public Hugging Face model API. Each model carries its own licence — check it before using a model in your own work.',
+          used: 'The Model Hub searches the public Hugging Face model API. Each model carries its own licence. Check it before using a model in your own work.',
           cite: 'Hugging Face Hub.', url: 'https://huggingface.co',
         },
       ],
@@ -147,20 +147,20 @@
     {
       id: 'infra',
       title: 'Infrastructure and supporting libraries',
-      blurb: 'Not chemistry, but they keep the site running. Listed for completeness and licence transparency.',
+      blurb: 'These do no chemistry. They keep the site running. Listed for completeness and licence transparency.',
       compact: true,
       items: [
         { name: 'NumPy 1.26.4 · BSD-3-Clause', cite: 'Harris, C. R.; et al. Array Programming with NumPy. Nature 2020, 585, 357–362.', doi: '10.1038/s41586-020-2649-2' },
         { name: 'pandas 2.2.2 · BSD-3-Clause', cite: 'McKinney, W. Data Structures for Statistical Computing in Python. Proc. 9th Python in Science Conf., 2010, 56–61.', doi: '10.25080/Majora-92bf1922-00a' },
         { name: 'Flask 3.0.3 · BSD-3-Clause', cite: 'Flask web framework.', url: 'https://flask.palletsprojects.com' },
-        { name: 'Werkzeug 3.0.3 · BSD-3-Clause', cite: 'Werkzeug WSGI library — also provides the PBKDF2 password hashing used for accounts.', url: 'https://werkzeug.palletsprojects.com' },
+        { name: 'Werkzeug 3.0.3 · BSD-3-Clause', cite: 'Werkzeug WSGI library. Also provides the PBKDF2 password hashing used for accounts.', url: 'https://werkzeug.palletsprojects.com' },
         { name: 'Gunicorn 23.0.0 · MIT', cite: 'Gunicorn WSGI server.', url: 'https://gunicorn.org' },
         { name: 'Flask-Cors 4.0.1 · MIT', cite: 'Flask-Cors.', url: 'https://github.com/corydolphin/flask-cors' },
-        { name: 'RapidFuzz 3.10.1 · MIT', cite: 'RapidFuzz — Levenshtein edit distance for fragment similarity and label matching.', url: 'https://github.com/rapidfuzz/RapidFuzz' },
+        { name: 'RapidFuzz 3.10.1 · MIT', cite: 'RapidFuzz: Levenshtein edit distance for fragment similarity and label matching.', url: 'https://github.com/rapidfuzz/RapidFuzz' },
         { name: 'Requests 2.32.3 · Apache-2.0', cite: 'Requests HTTP library.', url: 'https://requests.readthedocs.io' },
         { name: 'Pillow 10.3.0 · HPND', cite: 'Pillow imaging library.', url: 'https://python-pillow.org' },
         { name: 'psycopg2 2.9.9 · LGPL-3.0', cite: 'PostgreSQL adapter for Python.', url: 'https://www.psycopg.org' },
-        { name: 'Caddy · Apache-2.0', cite: 'Caddy web server — automatic HTTPS on the docking host.', url: 'https://caddyserver.com' },
+        { name: 'Caddy · Apache-2.0', cite: 'Caddy web server: automatic HTTPS on the docking host.', url: 'https://caddyserver.com' },
         { name: 'Inter and JetBrains Mono · SIL Open Font License 1.1', cite: 'Typefaces used across the site.', url: 'https://fonts.google.com' },
         { name: 'Space Grotesk · SIL Open Font License 1.1', cite: 'Display typeface.', url: 'https://fonts.google.com/specimen/Space+Grotesk' },
       ],
@@ -220,7 +220,7 @@
   // ── Export ────────────────────────────────────────────────────────────────
   function plainText() {
     const lines = [
-      'SmileBERTa — software, models and methods used',
+      'SmileBERTa: software, models and methods used',
       'Generated ' + new Date().toISOString().slice(0, 10),
       '',
       'SmileBERTa implements the published methods below. If this work contributed',

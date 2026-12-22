@@ -26,6 +26,34 @@ OG_IMAGE = 'assets/img/og-cover.png'
 TITLE_SUFFIX = ' | SmileBERTa'
 
 
+# ── Who and where ───────────────────────────────────────────────────────────
+# One place for the facts that appear on the About page, the press kit and the
+# footer, so a change to a link or a date lands everywhere at once.
+
+FOUNDER_NAME = 'Nisarg Shah'
+FOUNDER_ROLE = 'Founder, SmileBERTa'
+FOUNDER_EMAIL = 'nisarg.shah@emory.edu'
+
+GITHUB_URL = 'https://github.com/NisargRhino/SmileBERTa-portal'
+HUGGINGFACE_URL = 'https://huggingface.co/NisargRhino'
+# Not published yet. The About page omits the link while this is None rather
+# than shipping a guessed profile URL.
+LINKEDIN_URL = None
+
+# Exact wording for the backers strip, agreed in the launch brief. It names an
+# accelerator cohort and a centre. It does not claim investment, funding or
+# endorsement, and it must not be reworded into something that does.
+BACKERS_LINE = ('Backed by Techstars Emory Founder Catalyst and the '
+                'Emory Hatchery Center for Innovation.')
+BACKERS = [
+    {'name': 'Techstars', 'style': 'dark'},
+    {'name': 'Emory Hatchery Center for Innovation', 'style': 'light'},
+]
+PROGRAM_NAME = 'Techstars Emory Founder Catalyst'
+PROGRAM_WINDOW = 'January to April 2027'
+PROGRAM_DEMO_DAY = 'Demo Day in late April 2027'
+
+
 # Pages that are not tools. Tool pages are generated from the registry below.
 # Descriptions are one or two plain sentences, written for a person reading a
 # search result or a link preview.
@@ -122,6 +150,19 @@ STATIC_PAGES = {
         'description': (
             'Sign in to SmileBERTa, or create a free account to save molecules, docking '
             'runs and structures to your workspace.'),
+    },
+    'about': {
+        'title': 'About',
+        'description': (
+            'SmileBERTa gives students and small labs the computational chemistry tools that '
+            'usually need expensive software. Who built it, why, where it stands, and how to '
+            'get your lab set up.'),
+    },
+    'about-press': {
+        'title': 'Press kit',
+        'description': (
+            'Logo, descriptions, founder bio and headshot for SmileBERTa, ready to use. '
+            'Short and long versions of everything.'),
     },
     'admin': {
         'title': 'Admin',

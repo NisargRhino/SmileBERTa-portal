@@ -340,7 +340,7 @@
 
   const updateSmiles = SB.debounce(async () => {
     const s = mol.atoms.length ? await toSmiles() : null;
-    const el = $('#prop-smiles'); if (el) el.textContent = s || (mol.atoms.length ? '(invalid)' : '—');
+    const el = $('#prop-smiles'); if (el) el.textContent = s || (mol.atoms.length ? '(invalid)' : '–');
   }, 400);
   function updateInfo() {
     const counts = {}; let mass = 0, q = 0;
@@ -348,7 +348,7 @@
     const order = ['C', 'H', ...Object.keys(counts).filter((e) => e !== 'C' && e !== 'H').sort()];
     const formula = order.filter((e) => counts[e]).map((e) => e + (counts[e] > 1 ? counts[e] : '')).join('');
     $('#hud-info').innerHTML = mol.atoms.length ? `${esc(formula)} · ${mol.atoms.length} atoms · ${mol.bonds.length} bonds${q ? ` · charge ${q > 0 ? '+' : ''}${q}` : ''}` : 'Empty scene';
-    $('#props').innerHTML = `<div>Formula</div><div>${esc(formula || '—')}</div><div>Mol. weight</div><div>${mass ? fmt(mass, 2) + ' Da' : '—'}</div><div>Atoms / bonds</div><div>${mol.atoms.length} / ${mol.bonds.length}</div><div>Net charge</div><div>${q}</div><div>SMILES</div><div id="prop-smiles" style="word-break:break-all;max-width:180px;text-align:right">…</div>`;
+    $('#props').innerHTML = `<div>Formula</div><div>${esc(formula || '–')}</div><div>Mol. weight</div><div>${mass ? fmt(mass, 2) + ' Da' : '–'}</div><div>Atoms / bonds</div><div>${mol.atoms.length} / ${mol.bonds.length}</div><div>Net charge</div><div>${q}</div><div>SMILES</div><div id="prop-smiles" style="word-break:break-all;max-width:180px;text-align:right">…</div>`;
     updateSmiles();
     const bad = mol.atoms.some((_, i) => !isH(i) && overValent(i));
     $('#hud-energy').classList.toggle('hidden', lastEnergy === null && !bad);

@@ -1,0 +1,210 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <!-- BEGIN GENERATED META (scripts/sync_meta.py; edit config/site.py) -->
+  <title>About | SmileBERTa</title>
+  <meta name="description" content="SmileBERTa gives students and small labs the computational chemistry tools that usually need expensive software.">
+  <link rel="canonical" href="https://smileberta-web.onrender.com/about">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="SmileBERTa">
+  <meta property="og:title" content="About | SmileBERTa">
+  <meta property="og:description" content="SmileBERTa gives students and small labs the computational chemistry tools that usually need expensive software.">
+  <meta property="og:url" content="https://smileberta-web.onrender.com/about">
+  <meta property="og:image" content="https://smileberta-web.onrender.com/assets/img/og-cover.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="SmileBERTa">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="About | SmileBERTa">
+  <meta name="twitter:description" content="SmileBERTa gives students and small labs the computational chemistry tools that usually need expensive software.">
+  <meta name="twitter:image" content="https://smileberta-web.onrender.com/assets/img/og-cover.png">
+  <!-- END GENERATED META -->
+  <link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="assets/css/styles.css">
+  <style>
+    .ab-hero { display: grid; grid-template-columns: 220px minmax(0, 1fr); gap: 34px; align-items: center; }
+    .ab-shot { width: 200px; height: 200px; border-radius: 22px; object-fit: cover; display: block;
+      border: 1px solid var(--border-strong); box-shadow: 0 24px 60px -24px rgba(0,0,0,.8); background: var(--bg-2); }
+    .ab-hero h1 { margin: 10px 0 10px; }
+    .ab-role { font-family: var(--display); font-weight: 600; color: var(--cyan); font-size: .95rem; }
+    .ab-sub { color: var(--text-2); font-size: 1.02rem; max-width: 60ch; margin: 0; line-height: 1.65; }
+
+    .prose { max-width: 72ch; }
+    .prose p { color: var(--text-2); font-size: .95rem; line-height: 1.75; margin: 0 0 14px; }
+    .prose p:last-child { margin-bottom: 0; }
+
+    .stat-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 1px;
+      background: var(--border); border: 1px solid var(--border); border-radius: var(--radius-lg); overflow: hidden; }
+    .stat-grid > div { background: var(--bg-2); padding: 22px 20px; }
+    .stat-grid .n { font-family: var(--display); font-size: 1.9rem; font-weight: 700; letter-spacing: -.02em; line-height: 1; }
+    .stat-grid .l { color: var(--muted); font-size: .82rem; margin-top: 8px; line-height: 1.45; }
+
+    .link-row { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 18px; }
+
+    .lab-form { display: grid; grid-template-columns: 1fr 1fr; gap: 13px; }
+    .lab-form .wide { grid-column: 1 / -1; }
+    .lab-form label span { display: block; font-size: .8rem; color: var(--muted); margin-bottom: 5px; }
+    .lab-form textarea { min-height: 96px; resize: vertical; }
+    @media (max-width: 700px) { .lab-form { grid-template-columns: 1fr; } }
+
+    @media (max-width: 760px) {
+      .ab-hero { grid-template-columns: 1fr; gap: 20px; text-align: left; }
+      .ab-shot { width: 150px; height: 150px; }
+    }
+  </style>
+  <script src="assets/js/core.js" defer></script>
+  <script src="assets/js/about.js" defer></script>
+</head>
+<body>
+  <div id="site-nav"></div>
+  <main class="container">
+
+    <div class="page-head">
+      <div class="crumbs"><a href="./">Home</a><span>/</span><span>About</span></div>
+      <div class="ab-hero">
+        <picture>
+          <source srcset="assets/img/headshot.webp" type="image/webp">
+          <img class="ab-shot" src="assets/img/headshot.jpg" width="400" height="400" loading="lazy"
+               decoding="async" alt="Nisarg Shah">
+        </picture>
+        <div>
+          <div class="ab-role">Founder, SmileBERTa</div>
+          <h1>Nisarg Shah</h1>
+          <p class="ab-sub">SmileBERTa gives students and small labs the computational chemistry
+            tools that usually sit behind expensive licences. Everything runs in a browser, and
+            every model ships with the page that shows where it fails.</p>
+        </div>
+      </div>
+    </div>
+
+    <div id="backers-strip" style="margin-bottom:26px"></div>
+
+    <!-- ── What it is ──────────────────────────────────────────────────── -->
+    <section class="section-sm" style="padding-top:6px">
+      <div class="section-head"><div class="eyebrow">What it is</div>
+        <h2 style="margin:0">Computational chemistry without the licence fee.</h2></div>
+      <div class="prose">
+        <p>SmileBERTa is a workspace for drug discovery. You give it a molecule or a protein
+          structure and it predicts which atoms matter for binding, classifies the compound,
+          profiles absorption and toxicity flags, builds and relaxes 3D structures, and docks
+          ligands into a target. An agent called Bert runs any of it from a plain-language
+          request.</p>
+        <p>It is for people who do not have a site licence: undergraduates, high-school research
+          programmes, and academic groups where the software budget is already spent. The tools
+          it wraps are open source and have been for years. What was missing is somewhere to run
+          them without a workstation, an install or a sysadmin.</p>
+        <p>The price matters because the alternative is a four-figure annual licence per seat.
+          A teaching lab of ten students cannot justify that to try an idea. Everything here is
+          free to use today, and the paid tiers that are coming are about compute and scale,
+          not about access to the science.</p>
+      </div>
+    </section>
+
+    <!-- ── Why ─────────────────────────────────────────────────────────── -->
+    <section class="section-sm">
+      <div class="section-head"><div class="eyebrow">Why I built it</div>
+        <h2 style="margin:0">I kept working around software we could not afford.</h2></div>
+      <div class="prose">
+        <p>I started in Dr. Harman Brah's lab at UCLA in high school and stayed four years. The
+          science was not the hard part. The hard part was that the tools everyone published
+          with were tools we did not have, so I spent a lot of that time stitching together free
+          software, scripts and whatever ran on a laptop.</p>
+        <p>That is a normal experience in a small lab, and it is a bad one. The work was
+          possible. The setup was the obstacle. SmileBERTa is the thing I wanted to exist then:
+          one place where the standard methods already run, with the citation attached to every
+          number so you can check it and cite the right people.</p>
+        <p>I am a student at Emory University studying Biology, with minors in Artificial
+          Intelligence and Philosophy. This is a research project that grew, and it is honest
+          about what it cannot do yet.</p>
+      </div>
+    </section>
+
+    <!-- ── Where it stands ─────────────────────────────────────────────── -->
+    <section class="section-sm">
+      <div class="section-head"><div class="eyebrow">Where it stands</div>
+        <h2 style="margin:0">The numbers, as they actually are.</h2></div>
+      <div class="stat-grid" id="stat-grid"></div>
+      <p class="muted" style="font-size:.8rem;margin:12px 0 0;max-width:72ch" id="stat-note"></p>
+    </section>
+
+    <!-- ── The science ─────────────────────────────────────────────────── -->
+    <section class="section-sm">
+      <div class="section-head"><div class="eyebrow">The science</div>
+        <h2 style="margin:0">Every model ships with the page that shows its limits.</h2></div>
+      <div class="prose">
+        <p>The pharmacophore models are trained on interactions measured in solved crystal
+          structures, not on docking scores. Both are published under MIT. The benchmark page
+          reports the regimes where they work and the regimes where they do not, including a
+          retrieval model that beats a frequency prior by 0.0008 on genuinely novel targets,
+          which is to say not at all.</p>
+        <p>The fragment-prediction model is weak and the benchmark says so. A constant baseline
+          answering "benzene" beats it on its own scaffold-split test. It is still on the site,
+          labelled, because hiding it would be worse than showing it.</p>
+      </div>
+      <div class="link-row">
+        <a class="btn" href="benchmark">Benchmark numbers</a>
+        <a class="btn" href="learn-pharmacophore">How the pharmacophore model works</a>
+        <a class="btn" data-link="huggingface" target="_blank" rel="noopener">Models on Hugging Face</a>
+        <a class="btn" data-link="github" target="_blank" rel="noopener">Source on GitHub</a>
+      </div>
+    </section>
+
+    <!-- ── Backed by ───────────────────────────────────────────────────── -->
+    <section class="section-sm">
+      <div class="section-head"><div class="eyebrow">Backed by</div>
+        <h2 style="margin:0" id="program-name"></h2></div>
+      <div id="backers-strip-2" style="margin-bottom:14px"></div>
+      <p class="muted" style="font-size:.88rem;line-height:1.7;max-width:72ch" id="program-note"></p>
+    </section>
+
+    <!-- ── Contact ─────────────────────────────────────────────────────── -->
+    <section class="section-sm">
+      <div class="section-head"><div class="eyebrow">Contact</div>
+        <h2 style="margin:0">Get in touch.</h2></div>
+      <div class="link-row" id="contact-links" style="margin-top:0;margin-bottom:26px"></div>
+
+      <div class="card" style="padding:26px;max-width:760px">
+        <h3 style="margin:0 0 6px">For labs and teaching groups</h3>
+        <p class="muted" style="font-size:.88rem;line-height:1.65;margin:0 0 18px;max-width:66ch">
+          Tell me what your group works on and how many people need access. Shared libraries,
+          group accounts and invoicing are what the Lab tier is for, and they are easier to get
+          right with a real workflow in front of me.</p>
+        <form class="lab-form" id="lab-form" novalidate>
+          <label class="field"><span>Your name</span>
+            <input class="input" id="lf-name" name="name" autocomplete="name" maxlength="120" required></label>
+          <label class="field"><span>Email</span>
+            <input class="input" id="lf-email" name="email" type="email" autocomplete="email" maxlength="254" required></label>
+          <label class="field"><span>Institution or lab</span>
+            <input class="input" id="lf-inst" name="institution" autocomplete="organization" maxlength="200"></label>
+          <label class="field"><span>How many people</span>
+            <select class="input" id="lf-size" name="group_size">
+              <option value="">Select</option>
+              <option>Just me</option>
+              <option>2 to 5</option>
+              <option>6 to 15</option>
+              <option>16 to 50</option>
+              <option>More than 50</option>
+            </select></label>
+          <label class="field wide"><span>What does your group work on?</span>
+            <textarea class="input" id="lf-msg" name="message" maxlength="4000"></textarea></label>
+          <div class="wide row" style="justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px">
+            <span class="muted" style="font-size:.78rem">Goes to me directly. No mailing list.</span>
+            <button class="btn btn-primary" type="submit" id="lf-send">Send</button>
+          </div>
+        </form>
+        <div id="lf-result" class="hidden" style="margin-top:14px"></div>
+      </div>
+
+      <p class="muted" style="font-size:.82rem;margin-top:18px">
+        Press or programme staff: everything you need is on the
+        <a href="about-press">press kit</a> page.</p>
+    </section>
+
+  </main>
+  <div id="site-footer"></div>
+</body>
+</html>

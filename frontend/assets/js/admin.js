@@ -2,7 +2,7 @@
 (function () {
   const { $, $$, api, auth, esc, icon, toast, modal } = SB;
   let data = null;
-  const fmtDate = (iso) => (iso ? new Date(String(iso).replace(' ', 'T') + (/[Z+]/.test(iso) ? '' : 'Z')).toLocaleString() : '—');
+  const fmtDate = (iso) => (iso ? new Date(String(iso).replace(' ', 'T') + (/[Z+]/.test(iso) ? '' : 'Z')).toLocaleString() : '–');
   const fmtUp = (s) => (s > 3600 ? Math.floor(s / 3600) + 'h ' : '') + Math.floor((s % 3600) / 60) + 'm';
 
   function gate(msg) { $('#gate').classList.remove('hidden'); $('#admin').classList.add('hidden'); if (msg) $('#gate-msg').textContent = msg; }

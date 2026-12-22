@@ -203,8 +203,8 @@
   function showAtom(a) {
     $('#atom-panel').classList.remove('hidden');
     const bonds = (a.bonds || []).map((j, k) => { const b = byIndex.get(j) || atoms[j]; if (!b) return null; return { b, order: a.bondOrder ? a.bondOrder[k] : 1, d: Math.hypot(a.x - b.x, a.y - b.y, a.z - b.z) }; }).filter(Boolean);
-    $('#atom-info').innerHTML = `<div class="kv"><div>Atom</div><div>${esc(a.atom || a.elem)} (${esc(a.elem)})</div>${a.resn ? `<div>Residue</div><div>${esc(a.resn)} ${esc(a.chain)}${a.resi}</div>` : ''}<div>B-factor</div><div>${fmt(a.b, 2)}</div><div>Secondary str.</div><div>${{ h: 'Helix', s: 'Sheet', c: 'Coil' }[a.ss] || '—'}</div><div>Position</div><div>${fmt(a.x, 2)}, ${fmt(a.y, 2)}, ${fmt(a.z, 2)}</div></div>
-      <div class="label" style="margin-top:12px">Bonds (${bonds.length})</div>${bonds.map((x) => `<div class="meas-row"><span>${esc(a.atom || a.elem)} ${'—=≡'[Math.min(2, (x.order || 1) - 1)] || '—'} ${esc(x.b.atom || x.b.elem)} <span class="muted">${x.b.resi !== a.resi ? esc(x.b.resn + ' ' + x.b.resi) : ''}</span></span><span class="mono">${fmt(x.d, 3)} Å</span></div>`).join('') || '<p class="muted" style="font-size:.8rem">No bonds</p>'}`;
+    $('#atom-info').innerHTML = `<div class="kv"><div>Atom</div><div>${esc(a.atom || a.elem)} (${esc(a.elem)})</div>${a.resn ? `<div>Residue</div><div>${esc(a.resn)} ${esc(a.chain)}${a.resi}</div>` : ''}<div>B-factor</div><div>${fmt(a.b, 2)}</div><div>Secondary str.</div><div>${{ h: 'Helix', s: 'Sheet', c: 'Coil' }[a.ss] || '–'}</div><div>Position</div><div>${fmt(a.x, 2)}, ${fmt(a.y, 2)}, ${fmt(a.z, 2)}</div></div>
+      <div class="label" style="margin-top:12px">Bonds (${bonds.length})</div>${bonds.map((x) => `<div class="meas-row"><span>${esc(a.atom || a.elem)} ${'–=≡'[Math.min(2, (x.order || 1) - 1)] || '–'} ${esc(x.b.atom || x.b.elem)} <span class="muted">${x.b.resi !== a.resi ? esc(x.b.resn + ' ' + x.b.resi) : ''}</span></span><span class="mono">${fmt(x.d, 3)} Å</span></div>`).join('') || '<p class="muted" style="font-size:.8rem">No bonds</p>'}`;
   }
 
   function onClick(a) {

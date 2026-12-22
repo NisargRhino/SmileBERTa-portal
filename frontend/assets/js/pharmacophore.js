@@ -65,11 +65,11 @@
     const regime = a.regimes.unseen_protein || Object.values(a.regimes)[0];
     if (!regime) return;
 
-    const pct = (v) => (v == null ? '—' : `${(v * 100).toFixed(1)}%`);
+    const pct = (v) => (v == null ? '–' : `${(v * 100).toFixed(1)}%`);
     const cards = [
       { n: pct(regime.mean_topk_rate),
         l: 'of the truly interacting atoms found, taking as many atoms as that ligand really has',
-        vs: `chance ≈ ${pct(0.3)} — this metric cannot go below the base rate`,
+        vs: `chance ≈ ${pct(0.3)}, and this metric cannot go below the base rate`,
         weak: regime.mean_topk_rate != null && regime.mean_topk_rate < 0.45 },
       { n: pct(regime.at_least_half_right),
         l: 'of ligands where at least half the interacting atoms were found',
@@ -168,17 +168,17 @@
 
     $('#rev-summary').innerHTML = [
       ['Pocket residues', r.n_pocket_residues],
-      ['Pocket delimited by', r.pocket_defined_by || '—'],
+      ['Pocket delimited by', r.pocket_defined_by || '–'],
       ['Fragment vocabulary', r.vocabulary_size],
     ].map(([k, v]) => `<div class="kv-row"><span>${esc(k)}</span><b>${esc(String(v))}</b></div>`).join('');
 
     const bits = [];
     if (m.trained_on_complexes) bits.push(`Fitted on ${Number(m.trained_on_complexes).toLocaleString()} crystal complexes.`);
     if (m.recall_at_10 != null && m.prior_recall_at_10 != null) {
-      bits.push(`On held-out proteins, <code>${esc(String(m.recall_at_10))}</code> of a site's true fragments appear in the top 10. Ranking fragments by how common they are — ignoring the pocket entirely — scores <code>${esc(String(m.prior_recall_at_10))}</code>, so the pocket is worth about <code>${esc(String(m.beats_prior_by))}</code>.`);
+      bits.push(`On held-out proteins, <code>${esc(String(m.recall_at_10))}</code> of a site's true fragments appear in the top 10. Ranking fragments by how common they are, ignoring the pocket entirely, scores <code>${esc(String(m.prior_recall_at_10))}</code>, so the pocket is worth about <code>${esc(String(m.beats_prior_by))}</code>.`);
     }
     bits.push(`That margin is the honest measure here. Benzene is in a great many pockets, so a model can look strong while using nothing about the protein.`);
-    bits.push(`On sites whose protein <em>and</em> chemistry are both new, the pocket adds nothing measurable — this generalises to new members of familiar families, not to novel ones.`);
+    bits.push(`On sites whose protein <em>and</em> chemistry are both new, the pocket adds nothing measurable. It generalises to new members of familiar families, not to novel ones.`);
     $('#rev-provenance').innerHTML = bits.map((b) => `<div style="margin-bottom:7px">${b}</div>`).join('');
 
     $('#rev-count').textContent = `top ${r.fragments.length} of ${r.vocabulary_size}`;
@@ -240,7 +240,7 @@
       ? `<b>Site-specific prediction</b>Using the crystallised pose, so these
          interactions are predicted for this binding site in particular.`
       : `<b>Ligand-only prediction</b>No pocket was supplied, so this says which
-         atoms of this molecule tend to make interactions — not which atoms bind
+         atoms of this molecule tend to make interactions, not which atoms bind
          any particular protein. Add a PDB entry where this molecule is bound
          for a site-specific answer.`;
 
@@ -267,7 +267,7 @@
       bits.push(`Removing the pocket costs <code>${esc(String(m.ablation_delta))}</code> macro AUC against an identical control, which is how we check the protein is being used at all.`);
     }
     if (m.ligand_only_macro_auc != null) {
-      bits.push(`Without the pocket the same architecture reaches <code>${esc(String(m.ligand_only_macro_auc))}</code> — identical parameter count and schedule, so the difference is the conditioning and not capacity.`);
+      bits.push(`Without the pocket the same architecture reaches <code>${esc(String(m.ligand_only_macro_auc))}</code>, at identical parameter count and schedule, so the difference is the conditioning and not capacity.`);
     }
     bits.push(`Interactions are typed from crystal geometry, so a high score means "atoms like this one, in sites like this one, were observed making this contact".`);
     // Read from the checkpoint, never written here: a number typed into this
@@ -459,7 +459,7 @@
     toast(added
       ? `Added ${added} fragment${added === 1 ? '' : 's'}`
         + (skipped ? `, ${skipped} already there` : '')
-        + ' — open Fragment Linking to combine them'
+        + '. Open Fragment Linking to combine them'
       : 'All five were already in your library', 'ok');
   });
 

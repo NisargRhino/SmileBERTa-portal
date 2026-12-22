@@ -40,7 +40,7 @@
     const out = [];
     if (base && rand) {
       out.push(stat(`${fmt(rand.macro_f1, 2)} → ${fmt(base.macro_f1, 2)}`, 'Random → scaffold split',
-        'Macro-F1 of the same random forest. The drop is what honest splitting costs — and what a random split was hiding.'));
+        'Macro-F1 of the same random forest. The drop is what honest splitting costs, and what a random split was hiding.'));
     }
     if (shippedC) {
       out.push(stat(fmt(shippedC.macro_f1, 2), 'Shipped classifier, macro-F1',
@@ -90,11 +90,11 @@
       <div class="gap-bar"><span class="lbl">${esc(label)}</span>
         <span class="track"><span class="fill" style="width:${(r * 100).toFixed(0)}%;background:rgba(148,163,184,.55)"></span></span>
         <span class="num">${fmt(r, 3)}</span></div>
-      <div class="gap-bar"><span class="lbl" style="opacity:.6">— scaffold</span>
+      <div class="gap-bar"><span class="lbl" style="opacity:.6">– scaffold</span>
         <span class="track"><span class="fill" style="width:${(s * 100).toFixed(0)}%;background:var(--grad)"></span></span>
         <span class="num">${fmt(s, 3)}</span></div>
       <div style="font-size:.76rem;color:var(--muted);margin:2px 0 14px 128px">gap ${fmt(r - s, 3)}${
-        Math.abs(r - s) < 0.05 ? ' — a model with no gap has most likely seen the test molecules' : ''}</div>`);
+        Math.abs(r - s) < 0.05 ? ' (a model with no gap has most likely seen the test molecules)' : ''}</div>`);
     $('#gap-chart').innerHTML =
       `<div class="label">Macro-F1: random split vs scaffold split</div>${bars.join('')}`;
   }
@@ -137,7 +137,7 @@
       perClassSources.forEach(([, pc]) => {
         const f1 = pc[c] ? pc[c].f1 : null;
         const colour = f1 === null ? '' : f1 >= 0.7 ? 'color:#6ee7b7' : f1 >= 0.4 ? 'color:#fcd34d' : 'color:#fca5a5';
-        row.push(`<span style="${colour}">${f1 === null ? '—' : fmt(f1, 3)}</span>`);
+        row.push(`<span style="${colour}">${f1 === null ? '–' : fmt(f1, 3)}</span>`);
       });
       return row;
     });
@@ -174,7 +174,7 @@
         { label: 'Tanimoto', num: 1 }, { label: 'Is a substructure', num: 1 },
         { label: 'Rule of 3', num: 1 }], rows)
       + `<p style="font-size:.8rem;color:var(--muted);margin-top:8px">
-        Scaffold-split test set of 22 molecules — small, so read these as direction rather than precision.
+        Scaffold-split test set of 22 molecules. That is small, so read these as direction and not precision.
         <b>Is a substructure</b> is the fraction of returned fragments genuinely contained in the input molecule;
         anything else is a fragment of some other molecule. The control row was trained with the test set in its
         training data on purpose, to show what the recipe can do when it is allowed to memorise.</p>`;
@@ -193,8 +193,8 @@
         <div class="io">
           ${c.true_labels ? `<div>dataset label &nbsp;<b>${esc(c.true_labels.join(', '))}</b></div>` : ''}
           <div>raw output &nbsp;<b>${esc(c.raw_output)}</b>${
-            c.raw_was_a_valid_label ? '' : ' <span class="muted">— not a label; edit distance picked the nearest one</span>'}</div>
-          <div>prediction &nbsp;<b>${esc(c.predicted.join(', ') || '—')}</b></div>
+            c.raw_was_a_valid_label ? '' : ' <span class="muted">(not a label; edit distance picked the nearest one)</span>'}</div>
+          <div>prediction &nbsp;<b>${esc(c.predicted.join(', ') || '–')}</b></div>
           <div>fragment model &nbsp;<b>${esc(c.fragment.raw_output)}</b>
             <span class="muted">${c.fragment.valid_smiles ? 'valid SMILES' : 'does not parse'},
             ${c.fragment.is_substructure_of_input ? 'is part of the molecule' : 'not part of the molecule'}</span></div>
@@ -204,8 +204,8 @@
 
   function renderProvenance(d) {
     const rows = [
-      ['Generated', esc(d.generated || '—')],
-      ['Repository commit', `<code>${esc(d.commit || '—')}</code>`],
+      ['Generated', esc(d.generated || '–')],
+      ['Repository commit', `<code>${esc(d.commit || '–')}</code>`],
     ];
     if (d.datasets) {
       Object.entries(d.datasets).forEach(([k, v]) => {

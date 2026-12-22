@@ -19,6 +19,7 @@ import sys
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT)
 
+from config import site as S                                     # noqa: E402
 from config import tools as T                                    # noqa: E402
 
 CORE = os.path.join(ROOT, 'frontend', 'assets', 'js', 'core.js')
@@ -67,6 +68,16 @@ def block():
         '  const TOOL_COUNT_WORD = %s;' % json.dumps(T.spelled(n)),
         '  const AGENT_SKILLS = %s;' % js_literal(T.agent_skills(), 2),
         '  const TOOL_CATEGORIES = %s;' % js_literal(T.CATEGORIES, 2),
+        '  // Accelerator wording, fixed. It names a cohort and a centre; it does',
+        '  // not claim investment, funding or endorsement, and must not be reworded.',
+        '  const BACKERS = %s;' % js_literal(S.BACKERS, 2),
+        '  const BACKERS_LINE = %s;' % json.dumps(S.BACKERS_LINE),
+        '  const PROGRAM = %s;' % js_literal(
+            {'name': S.PROGRAM_NAME, 'window': S.PROGRAM_WINDOW,
+             'demo_day': S.PROGRAM_DEMO_DAY}, 2),
+        '  const LINKS = %s;' % js_literal(
+            {'github': S.GITHUB_URL, 'huggingface': S.HUGGINGFACE_URL,
+             'linkedin': S.LINKEDIN_URL, 'email': S.FOUNDER_EMAIL}, 2),
         END,
     ]
     return '\n'.join(lines)

@@ -66,14 +66,14 @@
       <div class="crumbs"><a href="./">Home</a><span>/</span><span>Credits &amp; Citations</span></div>
       <div class="eyebrow">Attribution · Licences</div>
       <h1>Credits &amp; Citations</h1>
-      <p class="lead">SmileBERTa is a front end for decades of other people's work. Every tool, model, dataset and published method it uses is listed here with a citation and a licence — so you can check any number the site gives you, and cite the right people when you publish.</p>
+      <p class="lead">SmileBERTa is a front end for decades of other people's work. Every tool, model, dataset and published method it uses is listed here with a citation and a licence, so you can check any number the site gives you, and cite the right people when you publish.</p>
     </div>
 
     <div class="panel" style="margin-bottom:18px"><div class="panel-body">
       <h2 class="sec-title">If you publish work that used SmileBERTa</h2>
       <p class="muted sec-blurb" style="margin-bottom:0">
-        Cite the primary sources for whatever you actually used — Vina if you docked, RDKit for
-        descriptors, Delaney for a solubility number — not only this site. SmileBERTa runs those
+        Cite the primary sources for whatever you actually used: Vina if you docked, RDKit for
+        descriptors, Delaney for a solubility number. Citing this site alone is not enough. SmileBERTa runs those
         methods; it is not a substitute for them. The sections below say exactly which method
         produced which result.
       </p>
@@ -96,7 +96,7 @@
       <h2 class="sec-title">Licensing</h2>
       <p class="muted sec-blurb">
         Most of the stack is permissive. Two components are copyleft, and they are called out here
-        rather than buried, because the distinction matters to anyone planning to redistribute this
+        in plain sight, because the distinction matters to anyone planning to redistribute this
         code or build a product on it.
       </p>
       <div class="lic-grid">
@@ -108,14 +108,14 @@
           <span><b>Open Babel</b>, used through its Python bindings for docking preparation, is GPL-2.0.
           GPL obligations are triggered by <i>distributing</i> the software, not by running it on a server
           and offering access over a network. SmileBERTa is hosted, so users receive results, not binaries.
-          If the Docker image or a desktop build were ever distributed, that calculus changes — and so
+          If the Docker image or a desktop build were ever distributed, that calculus changes, and so
           would the options, such as moving Open Babel behind a process boundary.</span></div>
         <div class="lic-row"><span class="badge violet">LGPL-3.0</span>
           <span><b>psycopg2</b>, the PostgreSQL driver, is LGPL-3.0 and is used as an unmodified
           library.</span></div>
         <div class="lic-row"><span class="badge">Per-model</span>
           <span>Models pulled from Hugging Face through the Model Hub each carry their own licence.
-          SmileBERTa does not redistribute them — it links to them, and generated notebooks download
+          SmileBERTa does not redistribute them. It links to them, and generated notebooks download
           them directly from Hugging Face at runtime. Check a model's card before using it.</span></div>
       </div>
       <p class="muted" style="font-size:.79rem;margin:18px 0 0;line-height:1.6">

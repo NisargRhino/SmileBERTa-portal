@@ -14,7 +14,7 @@
     ['gauge', 'ADMET', 'Absorption, solubility, alerts'],
     ['link', 'Fragment linking', 'Join fragments into leads'],
     ['cube', 'Properties', 'RDKit analysis and drug-likeness'],
-    ['file', 'Literature', 'Europe PMC — PubMed and preprints'],
+    ['file', 'Literature', 'Europe PMC: PubMed and preprints'],
   ];
 
   function start() {

@@ -53,7 +53,7 @@
       <div class="crumbs"><a href="./">Home</a><span>/</span><span>Terms &amp; Privacy</span></div>
       <div class="eyebrow">Legal</div>
       <h1>Terms &amp; Privacy</h1>
-      <p class="lead">Written in plain language, because you should be able to read it. The short version: SmileBERTa is a free research tool, its predictions are hypotheses rather than evidence, it is not for clinical use, and it collects as little about you as it can.</p>
+      <p class="lead">Written in plain language, because you should be able to read it. The short version: SmileBERTa is a free research tool, its predictions are hypotheses and not evidence, it is not for clinical use, and it collects as little about you as it can.</p>
     </div>
 
     <div class="toc">
@@ -107,7 +107,7 @@
       <h3>4. Availability and your data</h3>
       <p>This is a free service running on modest infrastructure. It may be slow, unavailable, or
       changed or discontinued without notice. Saved work is stored on a managed database and backed
-      up by that provider, but <b>no guarantee of durability is offered</b> — export anything you
+      up by that provider, but <b>no guarantee of durability is offered</b>. Export anything you
       cannot afford to lose. Docking jobs are held in server memory and are lost if the docking
       service restarts.</p>
 
@@ -125,8 +125,8 @@
           (see <a href="credits">Credits &amp; Citations</a>).</li>
       </ul>
       <p>Rate limits apply to docking so that one user cannot monopolise a shared queue. They are
-      deliberately generous; if you have a legitimate workload that exceeds them, get in touch
-      rather than working around them.</p>
+      deliberately generous. If you have a legitimate workload that exceeds them, get in touch.
+      Please do not work around them.</p>
 
       <h3>6. Your accounts and content</h3>
       <p>You are responsible for keeping your password confidential. Please use a password you do
@@ -136,7 +136,7 @@
       <p><b>Your work is not used to train anything unless you opt in.</b> There is an optional
       feature that lets you rate a model's prediction, or correct it, to help improve SmileBERTa's
       own models. It is off by default. If you turn it on, only the predictions you explicitly rate
-      are recorded — never your general use of the site — and you can turn it off at any time in
+      are recorded, never your general use of the site, and you can turn it off at any time in
       your Workspace. Please do not turn it on for unpublished or confidential structures.</p>
 
       <h3>7. Third-party tools and licences</h3>
@@ -167,7 +167,7 @@
       <h3 id="data">What is stored</h3>
       <div class="keytable">
         <div class="k">Account</div>
-        <div class="v">The username you register with — usually an email address — and your password,
+        <div class="v">The username you register with, usually an email address, and your password,
           stored only as a salted PBKDF2 hash. The plain password is never stored and cannot be
           recovered, only reset.</div>
         <div class="k">Saved work</div>
@@ -186,7 +186,7 @@
           off until you enable it. It is used to retrain and measure SmileBERTa's models.</div>
         <div class="k">Client identifier</div>
         <div class="v">A random string your browser generates and keeps in local storage, sent with
-          requests so that docking rate limits apply per person rather than per network — otherwise
+          requests so that docking rate limits apply per person, not per network. Otherwise
           everyone sharing a university connection would share one quota. It identifies a browser,
           not a person, contains no personal data, is never linked to your account, and clearing
           your browser storage resets it.</div>
@@ -239,7 +239,7 @@
       <h3>Security</h3>
       <p>Passwords are hashed with Werkzeug's PBKDF2 implementation. All traffic is served over
       HTTPS. That said, this is a research project run by one person, not a hardened commercial
-      platform — <b>do not store confidential or commercially sensitive structures here</b>. If your
+      platform. <b>Do not store confidential or commercially sensitive structures here</b>. If your
       work is proprietary, run the tools locally; the code is open.</p>
 
       <h3>Children</h3>

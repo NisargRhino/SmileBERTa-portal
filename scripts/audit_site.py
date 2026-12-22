@@ -271,8 +271,69 @@ class ProseScanner(HTMLParser):
             self.chunks.append((self.getpos()[0], data))
 
 
-# JS string literals, which is where every UI string in this codebase lives.
-JS_STRING = re.compile(r"""(?P<q>['"`])(?P<body>(?:\\.|(?!(?P=q))[\s\S])*)(?P=q)""")
+def js_strings(src):
+    """(line, body) for every string literal, comments already removed.
+
+    A regex cannot do this correctly. `"'"` in the HTML-escape map ends a
+    double-quoted string with a single quote inside it, and the codebase nests
+    template literals inside `${...}` substitutions. Both made a regex scan
+    run past the end of a literal and swallow the code after it, which hid
+    real strings from the audit. This walks the source instead.
+    """
+    out = []
+    i, n = 0, len(src)
+    line = 1
+    # Stack of open contexts: a quote character, or '{' for a substitution.
+    stack = []
+    start = start_line = 0
+
+    def body(a, b):
+        return src[a:b]
+
+    while i < n:
+        c = src[i]
+        if c == '\n':
+            line += 1
+            i += 1
+            continue
+        top = stack[-1] if stack else None
+        if top in ('"', "'", '`'):
+            if c == '\\':
+                i += 2
+                continue
+            if top == '`' and c == '$' and i + 1 < n and src[i + 1] == '{':
+                out.append((start_line, body(start, i)))
+                stack.append('{')
+                i += 2
+                continue
+            if c == top:
+                out.append((start_line, body(start, i)))
+                stack.pop()
+                i += 1
+                if stack and stack[-1] == '{':
+                    pass
+                continue
+            i += 1
+            continue
+        # In code (top is None or '{').
+        if c in '"\'`':
+            stack.append(c)
+            start, start_line = i + 1, line
+            i += 1
+            continue
+        if c == '{' and top == '{':
+            stack.append('{')
+            i += 1
+            continue
+        if c == '}' and top == '{':
+            stack.pop()
+            # Back inside the template literal that opened this substitution.
+            if stack and stack[-1] == '`':
+                start, start_line = i + 1, line
+            i += 1
+            continue
+        i += 1
+    return out
 # A literal that is plainly CSS or a selector, not prose.
 CSS_LIKE = re.compile(r'(?:^|[;{])\s*[a-z-]+\s*:\s*\S|^[.#][\w-]+$|^[\w-]+:\s*[\w.%()-]+;?$')
 
@@ -305,22 +366,271 @@ def dom_identifiers(src):
     return {m.group(2) for m in DOM_ARG.finditer(src)}
 
 
+# After one of these, a `/` begins a regular expression rather than a division.
+REGEX_PRECEDERS = set('(,=:[!&|?{};+-*%<>~^') | {'\n'}
+_WORD_BEFORE = {'return', 'typeof', 'case', 'in', 'of', 'delete', 'void', 'new'}
+
+
+def _regex_position(src, i):
+    """Does the `/` at `i` start a regex literal?
+
+    `/[&<>"\']/g` in core.js contains both quote characters. Treating them as
+    the start of strings misreads every literal after that point.
+    """
+    j = i - 1
+    while j >= 0 and src[j] in ' \t':
+        j -= 1
+    if j < 0:
+        return True
+    if src[j] in REGEX_PRECEDERS:
+        return True
+    word = re.search(r'(\w+)$', src[max(0, j - 12):j + 1])
+    return bool(word and word.group(1) in _WORD_BEFORE)
+
+
+def scan_js(src):
+    """Walk JavaScript once, returning (code_only_text, string_literals).
+
+    `code_only_text` has every comment, regex literal and string body blanked
+    to spaces, so offsets and line numbers are unchanged. `string_literals` is
+    a list of (line, body).
+
+    One pass does all of it because the three are not separable. A comment can
+    contain an apostrophe, a regex can contain a quote, and this codebase
+    nests template literals inside `${...}` substitutions, so a scanner that
+    handles any one of them alone desynchronises on the others and silently
+    stops seeing most of the file.
+    """
+    out = list(src)
+    strings = []
+    i, n = 0, len(src)
+    line = 1
+    stack = []                       # '"' | "'" | '`' | '{' (a substitution)
+    start = start_line = 0
+
+    def blank(a, b):
+        for k in range(a, b):
+            if out[k] != '\n':
+                out[k] = ' '
+
+    while i < n:
+        c = src[i]
+        if c == '\n':
+            line += 1
+            i += 1
+            continue
+        top = stack[-1] if stack else None
+
+        if top in ('"', "'", '`'):
+            if c == '\\':
+                i += 2
+                continue
+            if top == '`' and c == '$' and i + 1 < n and src[i + 1] == '{':
+                strings.append((start_line, src[start:i]))
+                blank(start, i)
+                stack.append('{')
+                i += 2
+                continue
+            if c == top:
+                strings.append((start_line, src[start:i]))
+                blank(start, i)
+                stack.pop()
+                i += 1
+                continue
+            i += 1
+            continue
+
+        # In code, or inside a ${...} substitution.
+        if c == '/' and i + 1 < n and src[i + 1] == '/':
+            j = src.find('\n', i)
+            j = n if j == -1 else j
+            blank(i, j)
+            i = j
+            continue
+        if c == '/' and i + 1 < n and src[i + 1] == '*':
+            j = src.find('*/', i + 2)
+            j = n if j == -1 else j + 2
+            for k in range(i, j):
+                if src[k] == '\n':
+                    line += 1
+            blank(i, j)
+            i = j
+            continue
+        if c == '/' and _regex_position(src, i):
+            j, in_class = i + 1, False
+            while j < n:
+                d = src[j]
+                if d == '\\':
+                    j += 2
+                    continue
+                if d == '\n':
+                    break
+                if d == '[':
+                    in_class = True
+                elif d == ']':
+                    in_class = False
+                elif d == '/' and not in_class:
+                    break
+                j += 1
+            if j < n and src[j] == '/':
+                blank(i, j + 1)
+                i = j + 1
+                continue
+        if c in '"\'`':
+            stack.append(c)
+            start, start_line = i + 1, line
+            i += 1
+            continue
+        if c == '{' and top == '{':
+            stack.append('{')
+            i += 1
+            continue
+        if c == '}' and top == '{':
+            stack.pop()
+            if stack and stack[-1] == '`':
+                start, start_line = i + 1, line
+            i += 1
+            continue
+        i += 1
+    return ''.join(out), strings
+
+
+def strip_js_comments(src):
+    """Comments, regex literals and string bodies blanked; lines preserved."""
+    return scan_js(src)[0]
+
+
+def js_strings(src):
+    """(line, body) for every string literal in the source."""
+    return scan_js(src)[1]
+
+
+def dom_identifiers(src):
+    return {m.group(2) for m in DOM_ARG.finditer(src)}
+
+
+# After one of these, a `/` begins a regular expression rather than a division.
+REGEX_PRECEDERS = set('(,=:[!&|?{};+-*%<>~^') | {'\n'}
+
+
+def _regex_position(src, i):
+    """Does the `/` at `i` start a regex literal?
+
+    `/[&<>"']/g` in core.js contains both quote characters. Without this, the
+    scanner treats them as the start of strings and every literal after that
+    point is misread, which silently hid most of the file from the audit.
+    """
+    j = i - 1
+    while j >= 0 and src[j] in ' \t':
+        j -= 1
+    if j < 0:
+        return True
+    c = src[j]
+    if c in REGEX_PRECEDERS:
+        return True
+    # `return /re/`, `typeof /re/` and friends.
+    word = re.search(r'(\w+)$', src[max(0, j - 12):j + 1])
+    return bool(word and word.group(1) in
+                {'return', 'typeof', 'case', 'in', 'of', 'delete', 'void', 'new'})
+
+
+def strip_js_comments(src):
+    """Blank out comments and regex literals, keeping lines and strings intact.
+
+    A comment is not UI text, and an apostrophe inside one ("the model's")
+    otherwise opens a bogus string literal that swallows the real code after
+    it. Characters are replaced with spaces so every later offset still maps
+    to the right line.
+    """
+    out = list(src)
+    i, n = 0, len(src)
+    state = None                                   # None | str quote | '//' | '/*'
+    while i < n:
+        c = src[i]
+        if state is None:
+            if c in '\'"`':
+                state = c
+            elif c == '/' and i + 1 < n and src[i + 1] == '/':
+                state = '//'
+                out[i] = out[i + 1] = ' '
+                i += 2
+                continue
+            elif c == '/' and i + 1 < n and src[i + 1] == '*':
+                state = '/*'
+                out[i] = out[i + 1] = ' '
+                i += 2
+                continue
+            elif c == '/' and _regex_position(src, i):
+                j, in_class = i + 1, False
+                while j < n:
+                    d = src[j]
+                    if d == '\\':
+                        j += 2
+                        continue
+                    if d == '\n':
+                        break                      # not a regex after all
+                    if d == '[':
+                        in_class = True
+                    elif d == ']':
+                        in_class = False
+                    elif d == '/' and not in_class:
+                        break
+                    j += 1
+                if j < n and src[j] == '/':
+                    for k in range(i, j + 1):
+                        out[k] = ' '
+                    i = j + 1
+                    continue
+        elif state == '//':
+            if c == '\n':
+                state = None
+            else:
+                out[i] = ' '
+        elif state == '/*':
+            if c == '*' and i + 1 < n and src[i + 1] == '/':
+                out[i] = out[i + 1] = ' '
+                state = None
+                i += 2
+                continue
+            if c != '\n':
+                out[i] = ' '
+        else:                                      # inside a string literal
+            if c == '\\':
+                i += 2
+                continue
+            if c == state:
+                state = None
+        i += 1
+    return ''.join(out)
+
+
 def js_prose(src, base_line):
     out = []
+    # One scan: the code-only text is what DOM lookups are read from, and the
+    # literals come back from the same pass.
+    code, literals = scan_js(src)
+    del code                      # scanned only to keep the literals in step
+    # Read from the original text: the scan blanks string bodies, which is
+    # exactly the part a DOM lookup's argument lives in.
     ids = dom_identifiers(src)
-    for m in JS_STRING.finditer(src):
-        body = m.group('body')
-        if not body.strip() or CSS_LIKE.search(body.strip()):
+    for rel_line, body in literals:
+        if not body.strip() or body in ids:
             continue
-        if body in ids:
-            continue
-        # Strip embedded markup so CSS inside a template literal is ignored.
+        # Strip embedded markup first. Testing the raw literal for CSS used to
+        # discard whole HTML templates: one inline style="a:1;b:2" matched the
+        # CSS pattern and the footer, the toasts and the API error messages
+        # were never scanned at all.
         text = re.sub(r'<style[\s\S]*?</style>', ' ', body, flags=re.I)
         text = re.sub(r'style="[^"]*"', ' ', text)
         text = re.sub(r'<[^>]+>', ' ', text)
+        text = re.sub(r'\$\{[^{}]*\}', ' ', text)
         if not text.strip():
             continue
-        out.append((base_line + src[:m.start()].count('\n'), text))
+        # A literal with no markup that is purely a CSS declaration or a
+        # selector is styling, not prose.
+        if '<' not in body and CSS_LIKE.search(body.strip()):
+            continue
+        out.append((base_line + rel_line - 1, text))
     return out
 
 

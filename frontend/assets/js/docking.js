@@ -286,7 +286,7 @@
   }
 
   function showValidation(v) {
-    const band = { reliable: 'Reliable', marginal: 'Marginal', unreliable: 'Unreliable' }[v.verdict] || '—';
+    const band = { reliable: 'Reliable', marginal: 'Marginal', unreliable: 'Unreliable' }[v.verdict] || '–';
     const lig = v.ligand || {};
     const s = v.settings || {};
     const best = v.best_pose || {};
@@ -327,7 +327,7 @@
       viewer.zoomTo({ within: { distance: 11, sel: { model: valCrystal } } }, 700);
     }
     $('#run-status').innerHTML = `<b style="color:#fff">Validation complete</b> <span class="muted">· top-pose RMSD ${fmt(v.top_pose.rmsd, 1)} Å (${band.toLowerCase()})${v.cached ? ', from cache' : ''}</span>`;
-    toast(`${receptor.pdbId}: ${band.toLowerCase()} — ${fmt(v.top_pose.rmsd, 1)} Å RMSD`,
+    toast(`${receptor.pdbId}: ${band.toLowerCase()}, ${fmt(v.top_pose.rmsd, 1)} Å RMSD`,
       v.verdict === 'reliable' ? 'ok' : v.verdict === 'marginal' ? 'info' : 'error');
   }
 

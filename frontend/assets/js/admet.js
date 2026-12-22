@@ -67,7 +67,7 @@
 
     $('#ids').innerHTML = [
       ['Canonical SMILES', p.smiles],
-      ['InChIKey', p.inchikey || '—'],
+      ['InChIKey', p.inchikey || '–'],
       ['Water solubility', `${fmt(sol.log_s, 2)} log S · ${sol.mg_per_ml} mg/mL`],
     ].map(([k, v]) => `<div>${esc(k)}</div><div style="word-break:break-all">${esc(v)}</div>`).join('');
 
@@ -125,7 +125,7 @@
 
     $('#refs').innerHTML = p.references.map((r) => `
       <div class="ref-item">
-        <span class="ref-what">${esc(r.what)}</span> —
+        <span class="ref-what">${esc(r.what)}</span>:
         <span class="ref-cite">${esc(r.cite)}${r.doi ? ` · <a href="https://doi.org/${esc(r.doi)}" target="_blank" rel="noopener">doi</a>` : ''}</span>
       </div>`).join('');
   }
@@ -135,7 +135,7 @@
       <div class="ep">
         <div class="ep-top">
           <span class="ep-label">${esc(r.label)}</span>
-          <span class="ep-val"><span class="dot ${esc(r.verdict || 'neutral')}"></span>${esc(String(r.value ?? '—'))}</span>
+          <span class="ep-val"><span class="dot ${esc(r.verdict || 'neutral')}"></span>${esc(String(r.value ?? '–'))}</span>
         </div>
         ${r.note ? `<div class="ep-note">${esc(r.note)}</div>` : ''}
         ${r.cite ? `<div class="ep-cite">${esc(r.cite)}</div>` : ''}
@@ -255,7 +255,7 @@
         ? `<tr class="bad"><td class="smi" title="${esc(r.input_smiles)}">${esc(r.input_smiles)}</td>
              <td colspan="${COLS.length - 1}">${esc(r.error)}</td></tr>`
         : `<tr data-i="${i}" style="cursor:pointer">${COLS.map(([k, , cls]) =>
-             `<td class="${cls || ''}"${cls === 'smi' ? ` title="${esc(r[k])}"` : ''}>${esc(String(r[k] ?? '—'))}</td>`).join('')}</tr>`
+             `<td class="${cls || ''}"${cls === 'smi' ? ` title="${esc(r[k])}"` : ''}>${esc(String(r[k] ?? '–'))}</td>`).join('')}</tr>`
       ).join('')}</tbody>`;
     $$('#btbl tr[data-i]').forEach((tr) => tr.addEventListener('click', () => {
       const r = batch[+tr.dataset.i];

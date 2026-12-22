@@ -5,6 +5,7 @@ Standard library only, and no network, so this runs anywhere.
 
     python3 tests/test_registry.py
 """
+import json
 import os
 import re
 import subprocess
@@ -187,6 +188,159 @@ class PageMetadata(unittest.TestCase):
                                  '%s is noindex but listed in the sitemap' % slug)
         robots = open(os.path.join(FRONTEND, 'robots.txt'), encoding='utf-8').read()
         self.assertIn('Sitemap: ' + self.S.SITE_URL + '/sitemap.xml', robots)
+
+
+class VoiceRules(unittest.TestCase):
+    """Phase 1.4: the writing rules from TEFC_LAUNCH_TASK.md, enforced.
+
+    `navigate` is reported by the auditor but not failed here: builder.js uses
+    it for the tool that rotates the 3D view, which is the literal sense the
+    brief allows.
+    """
+
+    def test_no_voice_violations(self):
+        r = subprocess.run([sys.executable, os.path.join(ROOT, 'scripts', 'audit_site.py'),
+                            '--strict'], capture_output=True, text=True, cwd=ROOT)
+        self.assertEqual(r.returncode, 0, r.stdout[-4000:])
+
+    def test_no_dead_controls(self):
+        r = subprocess.run([sys.executable, os.path.join(ROOT, 'scripts', 'audit_site.py'),
+                            '--json'], capture_output=True, text=True, cwd=ROOT)
+        data = json.loads(r.stdout)
+        self.assertEqual(data['controls'], [])
+
+    def test_em_dash_only_survives_where_it_is_not_prose(self):
+        """The bond-order glyph and the no-value placeholder must stay en dashes."""
+        studio = open(os.path.join(FRONTEND, 'assets', 'js', 'studio.js'),
+                      encoding='utf-8').read()
+        self.assertIn('\u2013=\u2261', studio,
+                      'the single/double/triple bond glyph set was altered')
+
+
+
+class AboutAndBackers(unittest.TestCase):
+    """Phase 2: the About page, the backers strip and the press kit."""
+
+    def setUp(self):
+        from config import site as S
+        self.S = S
+
+    def test_pages_exist(self):
+        for page in ('about.html', 'about-press.html'):
+            self.assertTrue(os.path.isfile(os.path.join(FRONTEND, page)), page)
+
+    def test_backers_wording_is_exact(self):
+        """The brief fixes this sentence. It must not drift into a funding claim."""
+        self.assertEqual(
+            self.S.BACKERS_LINE,
+            'Backed by Techstars Emory Founder Catalyst and the '
+            'Emory Hatchery Center for Innovation.')
+        for word in ('invest', 'funded', 'funding', 'endorse', 'sponsor'):
+            self.assertNotIn(word, self.S.BACKERS_LINE.lower(),
+                             'the backers line must not claim %s' % word)
+
+    def test_no_third_party_logo_files(self):
+        """Text pills only: no Techstars or Emory image may be committed."""
+        for root, _dirs, files in os.walk(os.path.join(FRONTEND, 'assets', 'img')):
+            for f in files:
+                low = f.lower()
+                self.assertNotIn('techstars', low, 'third-party logo committed: %s' % f)
+                self.assertNotIn('emory', low, 'third-party logo committed: %s' % f)
+
+    def test_backers_rendered_from_the_registry(self):
+        """The strip is generated, so its wording cannot be retyped in a page.
+
+        about-press.html is exempt from the name check and only from that: a
+        press kit exists to be copied verbatim, so its bio and its "what not
+        to say" disclaimer have to name the programme in plain text. It is
+        still forbidden, like every page, from restating the backers line
+        itself, which must come from config/site.py.
+        """
+        core = core_src()
+        self.assertIn('const BACKERS_LINE =', core)
+        self.assertIn('function backersStrip(', core)
+        for page in ('about.html', 'index.html'):
+            src = open(os.path.join(FRONTEND, page), encoding='utf-8').read()
+            self.assertNotIn('Techstars', src,
+                             '%s hardcodes the backer name; render it instead' % page)
+        for page in sorted(f for f in os.listdir(FRONTEND) if f.endswith('.html')):
+            src = open(os.path.join(FRONTEND, page), encoding='utf-8').read()
+            self.assertNotIn(self.S.BACKERS_LINE, src,
+                             '%s restates the backers line; render it instead' % page)
+
+    def test_press_kit_does_not_overclaim(self):
+        """The one page that names the programme must still disclaim it."""
+        src = open(os.path.join(FRONTEND, 'about-press.html'), encoding='utf-8').read()
+        self.assertIn('not funded or endorsed', src)
+        for claim in ('investor in', 'invested in', 'backed financially'):
+            self.assertNotIn(claim, src.lower())
+
+    def test_headshot_variants(self):
+        img = os.path.join(FRONTEND, 'assets', 'img')
+        for name in ('headshot.webp', 'headshot.jpg', 'headshot-full.png'):
+            path = os.path.join(img, name)
+            self.assertTrue(os.path.isfile(path), 'missing %s' % name)
+        # The page offers WebP first, so it must actually be smaller.
+        self.assertLess(os.path.getsize(os.path.join(img, 'headshot.webp')),
+                        os.path.getsize(os.path.join(img, 'headshot.jpg')))
+
+    def test_headshot_is_lazy_with_a_fallback(self):
+        src = open(os.path.join(FRONTEND, 'about.html'), encoding='utf-8').read()
+        self.assertIn('type="image/webp"', src)
+        self.assertIn('loading="lazy"', src)
+        self.assertIn('headshot.jpg', src)
+
+    def test_about_is_linked_from_nav_and_footer(self):
+        core = core_src()
+        self.assertIn('href="about"', core)
+        self.assertNotIn('href="./#about"', core,
+                         'the About link still points at a homepage anchor')
+
+    def test_linkedin_is_omitted_until_set(self):
+        """A guessed profile URL is worse than no link."""
+        if self.S.LINKEDIN_URL is None:
+            js = open(os.path.join(FRONTEND, 'assets', 'js', 'about.js'),
+                      encoding='utf-8').read()
+            self.assertIn('if (LINKS.linkedin)', js)
+
+
+class Migrations(unittest.TestCase):
+    """Phase 2 adds a table, so the schema change ships as a migration."""
+
+    def test_migration_files_are_numbered_and_unique(self):
+        import db
+        names = sorted(f for f in os.listdir(db.MIGRATIONS_DIR) if f.endswith('.sql'))
+        self.assertTrue(names, 'no migrations found')
+        prefixes = [n.split('_', 1)[0] for n in names]
+        self.assertEqual(len(prefixes), len(set(prefixes)), 'duplicate migration number')
+        for pre in prefixes:
+            self.assertTrue(pre.isdigit(), 'migration %s is not numbered' % pre)
+
+    def test_migration_applies_to_a_fresh_database(self):
+        import importlib
+        import tempfile
+        with tempfile.TemporaryDirectory() as d:
+            # Isolated file: without this the test writes into the developer's
+            # own smileberta.db, which is how four test rows once ended up in it.
+            os.environ['SB_SQLITE_PATH'] = os.path.join(d, 'migr.db')
+            os.environ.pop('DATABASE_URL', None)
+            import db
+            importlib.reload(db)
+            db.init_db()
+            with db.connect() as conn:
+                applied = {r['name'] for r in conn.all('SELECT name FROM schema_migrations')}
+                self.assertIn('0001_lab_inquiries.sql', applied)
+                conn.execute('INSERT INTO lab_inquiries (name, email) VALUES (?, ?)',
+                             ('A Person', 'a@example.edu'))
+                conn.commit()
+                row = conn.one('SELECT name, handled FROM lab_inquiries')
+                self.assertEqual(row['name'], 'A Person')
+                self.assertEqual(row['handled'], 0)
+                # Applying twice must be a no-op, not an error.
+                self.assertEqual(db.pending_migrations(applied), [])
+            os.environ.pop('SB_SQLITE_PATH', None)
+            importlib.reload(db)
+
 
 
 if __name__ == '__main__':

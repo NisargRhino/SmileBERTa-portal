@@ -145,7 +145,7 @@
         + (r.match_similarity != null ? ` · similarity ${SB.esc(String(r.match_similarity))}` : '');
     }
     if (name === 'admet_profile') {
-      return `Filters ${SB.esc(String(r.filters_passed || '—'))} · ${SB.esc(String(r.alert_count || 0))} structural alert(s)`;
+      return `Filters ${SB.esc(String(r.filters_passed || '–'))} · ${SB.esc(String(r.alert_count || 0))} structural alert(s)`;
     }
     if (name === 'analyze_molecule' && r.molecular_weight != null) {
       return `MW ${SB.esc(String(r.molecular_weight))} · cLogP ${SB.esc(String(r.log_p))} · QED ${SB.esc(String(r.qed))}`;
@@ -179,7 +179,7 @@
         <div class="bert-foot">
           <form class="bert-composer">
             <textarea rows="1" placeholder="${variant === 'page'
-              ? 'Ask for the work — e.g. dock aspirin and ibuprofen into 5IKR, then fragment the better one'
+              ? 'Ask for the work, e.g. dock aspirin and ibuprofen into 5IKR, then fragment the better one'
               : 'Ask Bert to run something…'}" autocomplete="off" spellcheck="false"></textarea>
             <button class="bert-send" type="submit" aria-label="Send">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
@@ -275,8 +275,8 @@
 
     function renderWelcome() {
       const body = bubble('assistant');
-      body.innerHTML = `<p>I'm <strong>Bert</strong>, built on Claude. I run SmileBERTa's own tools — docking,
-        fragment prediction, ADMET, classification, literature — and chain them together from one request.
+      body.innerHTML = `<p>I'm <strong>Bert</strong>, built on Claude. I run SmileBERTa's own tools: docking,
+        fragment prediction, ADMET, classification and literature. I chain them together from one request.
         Ask in plain language, or start here:</p><div class="bert-starters"></div>`;
       const box = body.querySelector('.bert-starters');
       STARTERS.forEach(([title, prompt]) => {
@@ -320,14 +320,14 @@
       if (!s || userKey()) return;
       let html = '';
       if (!s.sdk_installed) {
-        html = '<b>Bert is not installed on this server yet.</b> The Anthropic SDK is missing — deploy the latest build to enable him.';
+        html = '<b>Bert is not installed on this server yet.</b> The Anthropic SDK is missing. Deploy the latest build to enable him.';
       } else if (!s.available) {
         html = '<b>Bert needs an API key.</b> This server has no Anthropic key set, so you can use your own. '
-          + 'It stays in this browser and is sent only with your own requests — never stored on the server.'
+          + 'It stays in this browser and is sent only with your own requests. It is never stored on the server.'
           + keyRow();
       } else if (s.remaining === 0) {
         html = "<b>You've used today's free messages.</b> They reset at midnight UTC. To keep going now, "
-          + 'use your own Anthropic key — it stays in this browser.' + keyRow();
+          + 'use your own Anthropic key. It stays in this browser.' + keyRow();
       }
       if (!html) return;
       const n = noticeEl(s.sdk_installed ? 'warn' : 'err', html);

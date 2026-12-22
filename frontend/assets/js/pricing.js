@@ -16,7 +16,7 @@
       status: 'available',
       features: [
         [`All ${SB.TOOL_COUNT} tools`, true, SB.TOOLS.map((t) => t.title).join(', ') + '.'],
-        ['Protein–ligand docking', true, '2 jobs at a time, 40 an hour — enough for a full afternoon of work.'],
+        ['Protein–ligand docking', true, '2 jobs at a time, 40 an hour, enough for a full afternoon of work.'],
         ['ADMET screening', true, 'Up to 200 compounds in one batch.'],
         ['Save your work', true, 'Molecules, docking runs and structures in your workspace.'],
         ['Colab notebooks', true, 'Generated from any Hugging Face model.'],
@@ -63,7 +63,7 @@
   const FAQ = [
     ['Is anything paid right now?',
      'No. SmileBERTa is in beta and every feature on this site is free to use. The paid tiers above ' +
-     'describe where it is heading so you can see the shape of it — there is no checkout, no card ' +
+     'describe where it is heading so you can see the shape of it. There is no checkout, no card ' +
      'form and no trial that expires.'],
     ['Will the free tier survive?',
      'Yes. The free tier is meant to stay genuinely useful, not become a crippled demo. The things ' +
@@ -76,7 +76,7 @@
      'Only if you opt in, and only for predictions you explicitly rate. It is off by default. ' +
      'See the <a href="terms#privacy">privacy policy</a> for exactly what is stored.'],
     ['Can I run it myself instead?',
-     'Yes — the code is open and the tools it builds on are listed on the ' +
+     'Yes. The code is open and the tools it builds on are listed on the ' +
      '<a href="credits">credits page</a>. If your structures are confidential, running locally is ' +
      'the right answer.'],
   ];

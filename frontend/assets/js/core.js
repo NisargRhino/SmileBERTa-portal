@@ -347,6 +347,30 @@
     "search",
     "prepare"
   ];
+  // Accelerator wording, fixed. It names a cohort and a centre; it does
+  // not claim investment, funding or endorsement, and must not be reworded.
+  const BACKERS = [
+    {
+      "name": "Techstars",
+      "style": "dark"
+    },
+    {
+      "name": "Emory Hatchery Center for Innovation",
+      "style": "light"
+    }
+  ];
+  const BACKERS_LINE = "Backed by Techstars Emory Founder Catalyst and the Emory Hatchery Center for Innovation.";
+  const PROGRAM = {
+    "name": "Techstars Emory Founder Catalyst",
+    "window": "January to April 2027",
+    "demo_day": "Demo Day in late April 2027"
+  };
+  const LINKS = {
+    "github": "https://github.com/NisargRhino/SmileBERTa-portal",
+    "huggingface": "https://huggingface.co/NisargRhino",
+    "linkedin": null,
+    "email": "nisarg.shah@emory.edu"
+  };
   /* ── END GENERATED REGISTRY ─────────────────────────────────────────────── */
 
   // ── HTML helpers ──────────────────────────────────────────────────────────
@@ -354,7 +378,7 @@
   const $ = (sel, root = document) => root.querySelector(sel);
   const $$ = (sel, root = document) => Array.from(root.querySelectorAll(sel));
   const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-  const fmt = (v, d = 2) => (v === null || v === undefined || Number.isNaN(v) ? '—' : Number(v).toFixed(d));
+  const fmt = (v, d = 2) => (v === null || v === undefined || Number.isNaN(v) ? '–' : Number(v).toFixed(d));
   function h(html) { const t = document.createElement('template'); t.innerHTML = html.trim(); return t.content.firstElementChild; }
   function debounce(fn, ms = 250) { let t; return (...a) => { clearTimeout(t); t = setTimeout(() => fn(...a), ms); }; }
   function param(name) { return new URLSearchParams(location.search).get(name); }
@@ -413,8 +437,8 @@
       } catch (e) {
         clearTimeout(timer);
         if (attempt < retries) continue;
-        if (e.name === 'AbortError') throw new Error('The request timed out. The server may be waking up — please try again.');
-        throw new Error('Could not reach the SmileBERTa API. It may be waking up (free hosting sleeps when idle) — retry in a moment.');
+        if (e.name === 'AbortError') throw new Error('The request timed out. The server may be waking up, so please try again.');
+        throw new Error('Could not reach the SmileBERTa API. It may be waking up (free hosting sleeps when idle). Retry in a moment.');
       }
     }
     if (res.status === 401 && auth.loggedIn() && path !== '/login') {
@@ -475,7 +499,7 @@
         <a class="nav-link nav-bert ${page === 'bert' ? 'active' : ''}" href="bert">${icon('sparkles')} Bert</a>
         <a class="nav-link ${page === 'workspace' ? 'active' : ''}" href="workspace">Workspace</a>
         <a class="nav-link ${page === 'pricing' ? 'active' : ''}" href="pricing">Pricing</a>
-        <a class="nav-link" href="./#about">About</a>
+        <a class="nav-link" href="about">About</a>
       </div>
       <div class="nav-right">
         <span class="api-pill unknown" title="${esc(API)}"><span class="api-dot"></span><span class="api-label">Connecting…</span></span>
@@ -521,18 +545,40 @@
   }
   renderNav.refresh = renderNav;
 
+  // ── Backers strip ─────────────────────────────────────────────────────────
+  // Text pills, deliberately. The wording names an accelerator cohort and a
+  // centre and claims nothing more; a mentor who reads an overclaim discounts
+  // everything else on the page. No third-party logos are reproduced.
+  function backersStrip(opts) {
+    const o = opts || {};
+    const pills = BACKERS.map((b) =>
+      `<span class="backer-pill ${b.style === 'dark' ? 'dark' : 'light'}">${esc(b.name)}</span>`).join('');
+    const line = o.line === false ? '' : `<span class="backer-line">${esc(BACKERS_LINE)}</span>`;
+    return `<div class="backers ${o.compact ? 'compact' : ''}">${line}<span class="backer-pills">${pills}</span></div>`;
+  }
+
+  function renderBackers() {
+    $$('[data-backers]').forEach((el) => {
+      el.innerHTML = backersStrip({
+        compact: el.dataset.backers === 'compact',
+        line: el.dataset.backersLine !== 'off',
+      });
+    });
+  }
+
   function renderFooter() {
     const host = document.getElementById('site-footer');
     if (!host) return;
     host.outerHTML = `<footer class="footer"><div class="container">
       <div class="footer-grid">
         <div><a class="brand" href="./">${LOGO}<span>Smile<b>BERT</b>a</span></a>
-          <p class="muted" style="margin-top:14px;max-width:320px;font-size:.88rem">Open, AI-powered drug discovery tools — transformer models, physics-based docking and interactive 3D chemistry in the browser.</p></div>
+          <p class="muted" style="margin-top:14px;max-width:320px;font-size:.88rem">Open, AI-powered drug discovery tools: transformer models, physics-based docking and interactive 3D chemistry in the browser.</p></div>
         <div><h6>Tools</h6>${TOOLS.map((t) => `<a href="${t.href}">${t.title}</a>`).join('')}</div>
         <div><h6>Learn</h6>${LEARN.map((t) => `<a href="${t.href}">${t.title}</a>`).join('')}</div>
-        <div><h6>Platform</h6><a href="bert">Ask Bert</a><a href="workspace">Workspace</a><a href="pricing">Pricing</a><a href="login">Sign in</a><a href="./#about">About</a><a href="credits">Credits &amp; citations</a><a href="terms">Terms &amp; privacy</a><a href="https://huggingface.co/NisargRhino" target="_blank" rel="noopener">Models on Hugging Face</a></div>
+        <div><h6>Platform</h6><a href="bert">Ask Bert</a><a href="workspace">Workspace</a><a href="pricing">Pricing</a><a href="login">Sign in</a><a href="about">About</a><a href="credits">Credits &amp; citations</a><a href="terms">Terms &amp; privacy</a><a href="about-press">Press kit</a><a href="${LINKS.huggingface}" target="_blank" rel="noopener">Models on Hugging Face</a></div>
       </div>
-      <div class="footer-bottom"><span>© ${new Date().getFullYear()} SmileBERTa. <a href="terms">For research and education — not for clinical use.</a></span><span>Built with <a href="credits">RDKit · PyTorch · AutoDock Vina · 3Dmol.js</a></span></div>
+      <div class="footer-backers">${backersStrip({ compact: true })}</div>
+      <div class="footer-bottom"><span>© ${new Date().getFullYear()} SmileBERTa. <a href="terms">For research and education, not for clinical use.</a></span><span>Built with <a href="credits">RDKit · PyTorch · AutoDock Vina · 3Dmol.js</a></span></div>
     </div></footer>`;
   }
 
@@ -715,7 +761,7 @@
     if (!hasConsent() && !(await askConsent())) return false;
     try {
       await api('/feedback', { body: { ...payload, consent: true } });
-      toast('Thanks — that helps make the model better', 'ok');
+      toast('Thanks. That helps make the model better', 'ok');
       return true;
     } catch (e) {
       toast(e.message || 'Could not send feedback', 'error');
@@ -741,13 +787,13 @@
       const verdict = b.dataset.fb;
       const base = { tool, input_smiles, output_smiles, target };
       if (verdict !== 'edit') {
-        if (await sendFeedback({ ...base, verdict })) done('Thanks — feedback recorded.');
+        if (await sendFeedback({ ...base, verdict })) done('Thanks. Feedback recorded.');
         return;
       }
       const corrected = await modal({
         title: 'What should it have been?',
         body: `<p class="text-2" style="font-size:.86rem;margin:0 0 12px">A correction is worth far more
-          than a thumbs-down — it tells the model what the right answer looks like.</p>
+          than a thumbs-down. It tells the model what the right answer looks like.</p>
           <label class="field"><span>Correct fragment (SMILES)</span>
           <input class="input mono" id="fb-smi" value="${esc(output_smiles || '')}" spellcheck="false"></label>
           <label class="field" style="margin-bottom:0"><span>Anything worth knowing? (optional)</span>
@@ -767,7 +813,7 @@
         return;
       }
       if (await sendFeedback({ ...base, verdict: 'edit', corrected: corrected.smi, note: corrected.note })) {
-        done('Thanks — correction recorded.');
+        done('Thanks. Correction recorded.');
       }
     }));
   }
@@ -911,6 +957,7 @@
     addBackground();
     renderNav();
     renderFooter();
+    renderBackers();
     initReveal();
     pingHealth();
     loadBert();
@@ -922,6 +969,7 @@
   window.SB = {
     API, DOCK_API, api, auth, store, icon, LOGO, TOOLS, LEARN,
     TOOL_COUNT, TOOL_COUNT_WORD, AGENT_SKILLS, TOOL_CATEGORIES,
+    BACKERS, BACKERS_LINE, PROGRAM, LINKS, backersStrip,
     esc, $, $$, h, sleep, fmt, debounce, param,
     toast, modal, promptText, requireLoginModal, saveItem, loadItem, download, copy, readFile, parseCSV, toCSV, bindDropzone,
     library, handoff, takeHandoff, loadRDKit, depictSVG, depict, validSmiles, canonical, viewer3d, show3DFromSmiles, applyMolStyle,

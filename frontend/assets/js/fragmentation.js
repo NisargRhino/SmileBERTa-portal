@@ -38,8 +38,8 @@
     const pass = limit === null || fv === null ? null : fv <= limit;
     const delta = iv !== null && fv !== null ? fv - iv : null;
     return `<tr><td>${label}</td><td class="num">${fmt(iv, digits)}</td><td class="num" style="color:#fff">${fmt(fv, digits)}</td>
-      <td class="num" style="color:${delta < 0 ? 'var(--green)' : 'var(--muted)'}">${delta === null ? '—' : (delta > 0 ? '+' : '') + fmt(delta, digits)}</td>
-      <td class="num">${limit === null ? '—' : '≤ ' + limit}</td>
+      <td class="num" style="color:${delta < 0 ? 'var(--green)' : 'var(--muted)'}">${delta === null ? '–' : (delta > 0 ? '+' : '') + fmt(delta, digits)}</td>
+      <td class="num">${limit === null ? '–' : '≤ ' + limit}</td>
       <td>${pass === null ? '' : `<span class="badge ${pass ? 'green' : 'amber'}">${pass ? 'Pass' : 'Above'}</span>`}</td></tr>`;
   }
 
@@ -52,7 +52,7 @@
         <div class="card">
           <div class="row-between" style="margin-bottom:18px">
             <div class="row" style="gap:8px"><h3 style="margin:0">Prediction</h3>
-              <span class="badge blue">Target · ${esc(d.protein || '—')}</span>
+              <span class="badge blue">Target · ${esc(d.protein || '–')}</span>
               <span class="badge ${ro3Pass ? 'green' : 'amber'}">${ro3Pass ? 'Rule of Three ✓' : 'Outside Rule of Three'}</span>
               ${d.corrected ? `<span class="badge violet" title="The raw model output was not a valid molecule and was repaired">Corrected output</span>` : '<span class="badge cyan">Direct model output</span>'}
             </div>
@@ -98,10 +98,10 @@
           <h3>Provenance</h3>
           <div class="kv">
             <div>Model</div><div>NisargRhino/protein-models</div>
-            <div>Raw decoded output</div><div style="word-break:break-all;max-width:420px">${esc(d.raw_output || '—')}</div>
+            <div>Raw decoded output</div><div style="word-break:break-all;max-width:420px">${esc(d.raw_output || '–')}</div>
             <div>Validity</div><div>${d.corrected ? (d.correction === 'corrector-model' ? 'Repaired by SMILES corrector model' : 'Snapped to nearest reference fragment') : 'Valid as generated'}</div>
-            <div>Fragment formula</div><div>${esc(a.formula || '—')}</div>
-            <div>InChIKey</div><div>${esc(a.inchikey || '—')}</div>
+            <div>Fragment formula</div><div>${esc(a.formula || '–')}</div>
+            <div>InChIKey</div><div>${esc(a.inchikey || '–')}</div>
           </div>
           <div class="row" style="margin-top:16px">
             <button class="btn btn-sm" id="dl-sdf">${icon('download')} Fragment PDB</button>

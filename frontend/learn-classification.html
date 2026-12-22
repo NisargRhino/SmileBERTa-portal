@@ -53,7 +53,7 @@
         </figure>
 
         <h2 id="model">The model</h2>
-        <p>The classifier uses the same architecture as the fragment model: a 6-layer RoBERTa encoder initialised from <strong>ChemBERTa-zinc-base-v1</strong> (see <a href="learn-fragmentation#architecture">the architecture section</a> of the fragmentation guide). It is fine-tuned on a different objective. Instead of rewriting the input as a fragment, it writes out the <em>name of the class</em>, token by token, using the same 767-token vocabulary.</p>
+        <p>The classifier uses the same architecture as the fragment model: a 6-layer RoBERTa encoder initialised from <strong>ChemBERTa-zinc-base-v1</strong> (see <a href="learn-fragmentation#architecture">the architecture section</a> of the fragmentation guide). It is fine-tuned on a different objective. It does not rewrite the input as a fragment. It writes out the <em>name of the class</em>, token by token, using the same 767-token vocabulary.</p>
         <figure class="figure">
           <svg viewBox="0 0 760 170" role="img" aria-label="Classification as text generation">
             <defs><marker id="a3" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#22d3ee"/></marker></defs>
@@ -70,7 +70,7 @@
         <h2 id="matching">Snapping text to a label</h2>
         <p>Free-form text output is flexible, but it can come out garbled, especially for molecules unlike anything in training. SmileBERTa makes every answer valid by comparing the raw text with each of the 38 known labels using <strong>Levenshtein edit distance</strong>: the minimum number of single-character insertions, deletions or substitutions needed to turn one string into the other. The closest label wins.</p>
         <div class="eq">similarity(raw, label) = 1 − levenshtein(raw, label) / max(|raw|, |label|)</div>
-        <p>Here is a real example. For ibuprofen, the model's raw output is not a word, but it is clearly closest to the correct class:</p>
+        <p>Here is a real example. For ibuprofen, the model's raw output is no word at all, yet it sits closest to the correct class:</p>
         <figure class="figure">
           <svg viewBox="0 0 760 250" role="img" aria-label="Edit-distance matching of a garbled output to the label antiinflammatory">
             <text class="dg-s" x="20" y="30">Raw model output for ibuprofen</text>
@@ -93,7 +93,7 @@
         <h2 id="limits">Limitations</h2>
         <div class="callout warn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/><path d="M12 9v4M12 17h.01"/></svg><div>The classifier learns statistical associations, not mechanisms. It can be confidently wrong, and rare classes (urological, lipid-regulating) are predicted least reliably. Use predictions for prioritisation and hypothesis generation, never as a substitute for biological assays.</div></div>
         <p>This page used to explain that the classifier calls the antibiotic ciprofloxacin <em>antineoplastic</em> because quinolone scaffolds resemble kinase inhibitors. Measuring it showed something less flattering and more useful: <strong>the training data itself labels ciprofloxacin <code>antiinfective antineoplastic</code></strong>. The model is reproducing its label, not misreading the chemistry. The real lesson is that a classifier inherits every judgement call in its labels, and those labels have never been audited.</p>
-        <p>A second habit the numbers exposed: because every raw output is snapped onto the nearest known label by edit distance, a meaningless output can still become a confident answer. Asked about aspirin, the model emits <code>aetaamataliatf</code> — not a word, let alone a label — and edit distance turns it into <em>hematologic</em>, which happens to be one of aspirin's real classes. The answer looks right and means nothing.</p>
+        <p>A second habit the numbers exposed: because every raw output is snapped onto the nearest known label by edit distance, a meaningless output can still become a confident answer. Asked about aspirin, the model emits <code>aetaamataliatf</code>, which is not a word, let alone a label. Edit distance turns it into <em>hematologic</em>, which happens to be one of aspirin's real classes. The answer looks right and means nothing.</p>
         <div class="notice info" style="margin-top:16px"><b>How much should you trust this model?</b> Both SmileBERTa models now have a published scaffold-split benchmark, with per-class numbers, fingerprint baselines and the cases where they fail. <a href="benchmark">Read the benchmark →</a></div>
         <div class="row" style="margin-top:28px"><a class="btn btn-primary" href="drug_class">Try drug classification</a><a class="btn" href="learn-docking">Next: docking →</a></div>
       </article>

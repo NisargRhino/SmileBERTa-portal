@@ -46,7 +46,7 @@
           <div style="flex:1;min-width:260px">
             <b style="font-size:.92rem">Help improve the models</b>
             <p class="muted" style="font-size:.83rem;margin:5px 0 0;line-height:1.6">
-              When on, predictions you explicitly rate — and any corrections you give — are stored
+              When on, predictions you explicitly rate, and any corrections you give, are stored
               and may be used to retrain SmileBERTa and report its accuracy. Predictions you don't
               rate are never recorded. Leave this off for unpublished or confidential structures.
             </p>
@@ -65,7 +65,7 @@
       try {
         const r = await api('/account/consent', { body: { train_consent: want } });
         try { localStorage.setItem('sb_train_consent', r.train_consent ? '1' : '0'); } catch (e) { /* ignore */ }
-        toast(r.train_consent ? 'Thanks — your ratings will help improve the models' : 'Turned off', 'ok');
+        toast(r.train_consent ? 'Thanks. Your ratings will help improve the models' : 'Turned off', 'ok');
         renderConsent(r.train_consent);
       } catch (e) { toast(e.message, 'error'); }
     });

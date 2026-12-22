@@ -89,7 +89,7 @@
       <div class="crumbs"><a href="./">Home</a><span>/</span><a href="./#tools">Tools</a><span>/</span><span>Pharmacophore Predictor</span></div>
       <div class="eyebrow">Per-atom interactions · Crystal-trained</div>
       <h1>Pharmacophore Predictor</h1>
-      <p class="lead">For every heavy atom of a molecule, which protein interactions it is predicted to make — hydrogen bonds, salt bridges, π-stacking, hydrophobic contact. Trained on interactions measured in crystal structures, not on docking scores. The prediction labels atoms of the molecule you give it, so the answer is always a real substructure of your input.</p>
+      <p class="lead">For every heavy atom of a molecule, which protein interactions it is predicted to make: hydrogen bonds, salt bridges, π-stacking, hydrophobic contact. Trained on interactions measured in crystal structures, not on docking scores. The prediction labels atoms of the molecule you give it, so the answer is always a real substructure of your input.</p>
     </div>
 
     <div id="loading" class="panel"><div class="panel-body unavailable">
@@ -111,7 +111,7 @@
             <b>Measured accuracy</b>
             <span class="metrics" id="accuracy-regime"></span>
           </div>
-          <p class="metrics" style="margin-bottom:12px">Scored one held-out ligand at a time, on proteins the model never trained on — not pooled over all atoms at once, which would reward getting the easy atoms of easy molecules right.</p>
+          <p class="metrics" style="margin-bottom:12px">Scored one held-out ligand at a time, on proteins the model never trained on. It is not pooled over all atoms at once, which would reward getting the easy atoms of easy molecules right.</p>
           <div class="score-row" id="accuracy-scores"></div>
           <p class="metrics" id="accuracy-caveat" style="margin-top:12px"></p>
         </div>
@@ -132,7 +132,7 @@
           </div>
         </label>
         <label class="field" style="margin-top:12px">
-          <span>PDB entry (optional) — for a site-specific answer</span>
+          <span>PDB entry (optional), for a site-specific answer</span>
           <input class="input mono" id="pdb" placeholder="3PTB" spellcheck="false" maxlength="4" style="max-width:150px">
         </label>
         <p class="metrics" style="margin-top:8px">
@@ -205,14 +205,14 @@
         <div id="reverse-tool" hidden>
           <div class="panel" style="margin-bottom:18px"><div class="panel-body">
             <label class="field">
-              <span>PDB entry — the pocket is read from this structure</span>
+              <span>PDB entry: the pocket is read from this structure</span>
               <div class="row" style="gap:8px;flex-wrap:wrap">
                 <input class="input mono" id="rev-pdb" placeholder="3PTB" spellcheck="false" maxlength="4" style="max-width:150px">
                 <button class="btn btn-primary" id="rev-run">Rank fragments</button>
               </div>
             </label>
             <p class="metrics" style="margin-top:8px">
-              The pocket descriptor is residue composition and size — no pose
+              The pocket descriptor is residue composition and size, with no pose
               and no ligand, so the same descriptor works on an apo structure.
               The pocket here is delimited by whatever ligand is co-crystallised
               in the entry, which the result states.
@@ -246,7 +246,7 @@
                     </div>
                   </div>
                   <p class="metrics" style="margin-bottom:6px">Added fragments appear on <a href="combine">Fragment Linking</a>, where two of them can be joined into a lead.</p>
-                  <p class="metrics" style="margin-bottom:10px">Chips under each fragment are the residue types whose abundance most changes its score — a sensitivity of this model, not a claim about physical cause.</p>
+                  <p class="metrics" style="margin-bottom:10px">Chips under each fragment are the residue types whose abundance most changes its score. That is a sensitivity of this model, not a claim about physical cause.</p>
                   <div id="rev-frags"></div>
                 </div></div>
               </section>

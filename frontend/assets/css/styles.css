@@ -604,3 +604,19 @@ kbd { font-family: var(--mono); font-size: .7rem; padding: 1px 5px; border-radiu
 .nav-link.nav-bert { display: inline-flex; align-items: center; gap: 6px; }
 .nav-link.nav-bert svg { width: 15px; height: 15px; color: var(--cyan); }
 .nav-link.nav-bert:hover svg { color: #fff; }
+
+/* ── Backers strip ──────────────────────────────────────────────────────────
+   Text pills, never third-party logos. The line states an accelerator cohort
+   and claims nothing beyond it. */
+.backers { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 14px; }
+.backers .backer-line { font-size: .86rem; color: var(--text-2); line-height: 1.6; }
+.backers.compact .backer-line { font-size: .8rem; color: var(--muted); }
+.backer-pills { display: inline-flex; flex-wrap: wrap; gap: 8px; }
+.backer-pill { display: inline-flex; align-items: center; font-family: var(--display);
+  font-weight: 600; font-size: .78rem; letter-spacing: .01em; padding: 6px 13px;
+  border-radius: 99px; white-space: nowrap; border: 1px solid transparent; }
+.backer-pill.dark { background: #0b0f1a; color: #f4f7ff; border-color: rgba(255,255,255,.22); }
+.backer-pill.light { background: #eef2f9; color: #10141f; border-color: rgba(255,255,255,.12); }
+.backers.compact .backer-pill { font-size: .73rem; padding: 5px 11px; }
+.footer-backers { padding: 20px 0 0; margin-top: 8px; border-top: 1px solid var(--border); }
+@media (max-width: 620px) { .backers { gap: 10px; } .backers .backer-line { font-size: .82rem; } }
