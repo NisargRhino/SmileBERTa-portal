@@ -14,9 +14,17 @@ download*
 top50_similar_results.csv
 query_smiles.smi
 combined_structure_0.pdb
-drug_classification_data_df.csv
 viable_fp_data.pkl
 unsupervised_gcn_model.pt
+
+# drug_classification_data_df.csv is NOT excluded, though it was until the
+# Phase 7 search tools shipped. It is the reference set behind
+# /search/similar, /search/substructure and /matched-pairs, and leaving it out
+# of the image made all three fail in production with "No such file or
+# directory: /app/drug_classification_data_df.csv" while passing every local
+# test, because locally the file is simply there. It is 992 KB.
+# tests/test_packaging.py now fails if a data file the code opens at runtime
+# is excluded here.
 
 
 # The corpus is 524 MB of build artefacts the API never reads. Models are
