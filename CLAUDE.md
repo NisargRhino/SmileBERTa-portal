@@ -30,6 +30,31 @@ REDOCK_INTEGRATION=1 python3 tests/test_redock.py # + real PDB fetches and real 
 - `app.py` — all routes: auth (`/register`, `/login`, `/me`, `/account/password`), workspace items (`/items` CRUD, kinds: molecule, fragment, classification, combination, docking, structure), fragment library, `/analyze`, `/depict`, builder (`/builder/*`), ML (`/predict_fragment`, `/classify_smiles`, batch variants, `/combine`), docking (`/dock`, `/dock/<job_id>`, `/dock/validate`, `/dock/validate/<job_id>`), ADMET (`/admet`, `/admet/batch`, `/admet/references`), Hugging Face browser and notebook generator (`/hf/categories`, `/hf/models`, `/notebook`), and Bert (`/bert/status`, `/bert/chat`).
 - `bert.py` — the agent. See the Bert section below.
 - `admet.py` — RDKit-derived ADMET: absorption, ESOL solubility, BOILED-Egg, seven drug-likeness filters, PAINS/Brenk alerts. **Every number cites a published basis; endpoints that would need a trained model (CYP, hERG, Ames, LD50) are deliberately reported as unavailable rather than estimated.** Do not add invented predictions here.
+- `tools_extra.py` — the Phase 7 tools, all CPU-only or a free public API: AlphaFold
+  structure fetch (UniProt lookup plus per-residue pLDDT), standardisation and format
+  conversion, liability filters, and fingerprint/SMARTS search. **PAINS, Brenk and NIH are
+  not equivalent and must not be summed**: PAINS means assay interference and is a red
+  flag, Brenk and NIH are advisory and marketed drugs match them routinely. Aspirin is
+  amber, not red. Atom indices for highlighting come from `FilterMatch.atomPairs`, not
+  `atomPairsMatched`, which does not exist in RDKit 2023.9.6.
+- `library.py` — Phase 8. Conversations and their messages, saved prompts with {named}
+  variables, projects, and storage accounting on `items.bytes`. **Deleting a project
+  unlinks its contents and never deletes them.** Over the storage cap a new save is
+  refused with the reason; nothing existing is touched. `collect_sse` and `title_from`
+  live here rather than in `app.py` so Bert's persistence is testable without importing
+  Flask or PyTorch.
+- `academy.py` — Phase 9. Course content is parsed from `content/academy/`, never stored
+  in the database, so a lesson is reviewable in a pull request. Front matter is simple
+  key/value and questions are a fenced JSON block (not YAML: PyYAML is not a declared
+  dependency and the API is near its memory ceiling). **Question answers never reach the
+  client**; grading happens server-side and a test asserts no `answer` key appears in any
+  public payload. Certificate codes are `secrets.token_hex(9)` and reissuing returns the
+  existing code so a shared verification URL keeps working.
+- `metrics.py` — Phase 10. Signups, activation within 24 hours, weekly active, conversion,
+  MRR, churn, measured Bert spend, cost per active user, gross margin and the funnel.
+  **A metric that cannot be computed returns `None`, never 0** — a product with no
+  subscriptions must not report 0% churn. Yearly subscriptions count at their monthly
+  equivalent. Definitions ship in the payload beside the values.
 - `notebooks.py` — generates Colab-ready notebooks wired to a user's CSV.
 - `combine_frag.py` — amine/ester bridge linking with Lipinski and QED filters.
 - `dock_service.py` — the standalone docking service deployed to the VPS (not imported by `app.py`). It owns `/dock`, `/dock/<job_id>` and the redocking-validation routes (`/dock/validate`, `/dock/validate/<job_id>`), which `app.py` mirrors so local development (where `SB.DOCK_API` is the local API) keeps working.
@@ -39,6 +64,19 @@ REDOCK_INTEGRATION=1 python3 tests/test_redock.py # + real PDB fetches and real 
 - `fragpred.py` / `predict_drug_classification.py` — inference. Invalid fragment SMILES → external corrector → nearest of `unique_smile5.csv`. Class text → nearest label in `drugclassoptions_final1.csv` by Levenshtein.
 - `chem_tools.py` — RDKit analysis, depiction, MMFF94/UFF optimisation with animation frames, ETKDG conformer search.
 - `docking.py` — Open Babel receptor/ligand PDBQT prep, AutoDock Vina subprocess in a background thread (single gunicorn worker; jobs are in memory), contact/H-bond analysis. The job queue is a priority queue: validation runs are submitted at priority 1 so they never delay someone's real docking, and cost half a slot against the hourly rate limit.
+
+**Content:** `content/academy/<course>/` holds one Markdown file per unit plus a
+`course.md`. Unit order comes from the filename prefix (`03-smiles.md`). A malformed
+question file raises at load rather than being skipped, because a course that silently
+loses its last unit is worse than one that fails loudly.
+
+**Generators (single source of truth):** `scripts/sync_registry.py` writes the
+`TOOLS`/`LEARN`/`TIERS` block in `core.js` from `config/`; `scripts/sync_meta.py` writes
+every page's title, description, canonical, OG, Twitter and JSON-LD plus `sitemap.xml`.
+Both are idempotent and `--check` fails if stale, which `tests/test_registry.py` enforces.
+`scripts/audit_site.py` finds dead controls and voice violations; `scripts/audit_api.py`
+cross-checks every `SB.api` call against the fields each handler reads. Run all four
+before a deploy.
 
 **Frontend:** vanilla HTML/JS, no build step. Shared design system `assets/css/styles.css`; shared runtime `assets/js/core.js` (window.SB: API client, auth, nav/footer injection, toasts/modals, saveItem, RDKit.js depiction, 3Dmol helpers). One script per page in `assets/js/`. Tools: fragmentation, drug_class, combine, builder, docking, studio, admet, models; plus workspace, login, pricing, credits, admin, terms and the learn pages.
 
