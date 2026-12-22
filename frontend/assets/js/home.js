@@ -1,34 +1,26 @@
 /* Landing page interactions. */
 (function () {
-  const { icon, TOOLS, LEARN, $, $$ } = SB;
-  const TAGS = { 'fragmentation': ['AI model', 'blue'], 'drug_class': ['AI model', 'blue'], 'combine': ['Chemistry', 'violet'], 'builder': ['Force field', 'cyan'], 'docking': ['Physics', 'green'], 'studio': ['Visualization', 'amber'], 'models': ['Notebooks', 'violet'], 'admet': ['Pharmacokinetics', 'green'], 'pharmacophore': ['Crystal-trained', 'violet'] };
-  const LONG = {
-    'fragmentation': 'Give it a drug-like molecule and SmileBERTa predicts the fragment most relevant to binding. You get Rule-of-Three checks, a 3D conformer and a side-by-side property comparison.',
-    'drug_class': 'Predict the therapeutic class of any compound (anti-infective, antineoplastic, CNS, cardiovascular and more), shown with ranked alternatives and a drug-likeness profile.',
-    'combine': 'Link two fragments through short amine or ester bridges. Only candidates that pass Lipinski and QED filters are kept.',
-    'builder': 'An Avogadro-style 3D builder. Click to grow molecules atom by atom, then relax them with the MMFF94 or UFF force fields and search for conformers.',
-    'docking': 'Load any PDB target, define a search box around the pocket, and dock ligands with AutoDock Vina. Inspect poses, affinities and H-bonds.',
-    'studio': 'A Chimera-style viewer. Isolate chains, show backbones and surfaces, colour by secondary structure or B-factor, and measure distances and angles.',
-    'admet': 'Profile absorption, water solubility, blood–brain barrier crossing, seven drug-likeness filters and PAINS/Brenk structural alerts. Every number cites the paper it comes from, and screens up to 200 compounds at once.',
-    'pharmacophore': 'For every heavy atom of a molecule, which protein interactions it is predicted to make \u2014 hydrogen bonds, salt bridges, \u03c0-stacking, hydrophobic contact. Trained on contacts measured in crystal structures rather than docking scores, and it labels atoms of your own molecule, so the answer is always a real substructure of what you gave it.',
-    'models': 'Browse drug-discovery models on Hugging Face and generate a Colab-ready notebook wired to your own CSV, with SMILES validation, batching and export already written.',
-  };
+  const { icon, TOOLS, LEARN, TOOL_COUNT, TOOL_COUNT_WORD, AGENT_SKILLS, esc, $, $$ } = SB;
 
-  // TAGS and LONG are keyed by href and must be kept in step with SB.TOOLS.
-  // Fall back rather than throw: this block runs before the hero molecule is
-  // initialised, so one missing key used to abort the whole script and leave
-  // the hero empty.
-  $('#tool-cards').innerHTML = TOOLS.map((t, i) => {
-    const [tag, colour] = TAGS[t.href] || ['Tool', 'cyan'];
-    return `
+  // The badge, the colour and the long description used to live here, keyed by
+  // href, and had to be kept in step with the tool list by hand. They come from
+  // config/tools.py with the rest of the entry now, so adding a tool is one
+  // registry edit and the generator.
+  $('#tool-cards').innerHTML = TOOLS.map((t, i) => `
     <a class="card card-hover tool-card reveal" data-delay="${i % 3}" href="${t.href}">
       <div class="icon-tile">${icon(t.icon)}</div>
-      <span class="badge ${colour} corner">${tag}</span>
-      <h3>${t.title}</h3>
-      <p>${LONG[t.href] || t.desc || ''}</p>
+      <span class="badge ${t.colour || 'cyan'} corner">${esc(t.badge || 'Tool')}</span>
+      <h3>${esc(t.title)}</h3>
+      <p>${esc(t.long || t.desc || '')}</p>
       <span class="go">Open tool ${icon('arrow')}</span>
-    </a>`;
-  }).join('');
+    </a>`).join('');
+
+  // The headline counted the tools by hand, and said eight while nine shipped.
+  const headline = $('#tools-headline');
+  if (headline) {
+    const word = TOOL_COUNT_WORD.charAt(0).toUpperCase() + TOOL_COUNT_WORD.slice(1);
+    headline.textContent = `${word} tools. One discovery pipeline.`;
+  }
 
   $('#learn-cards').innerHTML = LEARN.map((t, i) => `
     <a class="card card-hover learn-card reveal" data-delay="${i}" href="${t.href}">
@@ -41,8 +33,9 @@
   // docked anything. The button opens the real agent.
   $$('.demo-tool .di').forEach((el) => { el.innerHTML = icon(el.dataset.ic); });
   $('#promo-eyebrow').insertAdjacentHTML('afterbegin', icon('sparkles') + ' ');
-  $('#promo-tools').innerHTML = ['Docking', 'Fragment prediction', 'Drug classification', 'ADMET',
-    'Fragment linking', 'Properties', 'Literature'].map((t) => `<span>${t}</span>`).join('');
+  // Derived from the tools Bert can actually call, so this list cannot claim a
+  // capability the agent does not have.
+  $('#promo-tools').innerHTML = AGENT_SKILLS.map((t) => `<span>${esc(t)}</span>`).join('');
   $('#promo-ask').addEventListener('click', () => {
     // The launcher arrives with core.js; fall back to the page if it is not up yet.
     if (SB.askBert) SB.askBert('');

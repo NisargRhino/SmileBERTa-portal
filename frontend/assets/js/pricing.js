@@ -15,7 +15,7 @@
       href: './#tools',
       status: 'available',
       features: [
-        [`All ${SB.TOOLS.length} tools`, true, SB.TOOLS.map((t) => t.title).join(', ') + '.'],
+        [`All ${SB.TOOL_COUNT} tools`, true, SB.TOOLS.map((t) => t.title).join(', ') + '.'],
         ['Protein–ligand docking', true, '2 jobs at a time, 40 an hour — enough for a full afternoon of work.'],
         ['ADMET screening', true, 'Up to 200 compounds in one batch.'],
         ['Save your work', true, 'Molecules, docking runs and structures in your workspace.'],

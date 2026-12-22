@@ -93,28 +93,261 @@
       <path d="M14 45c9 10 27 10 36 0"/></g>
     <g fill="url(#lg-sb)"><circle cx="44" cy="10" r="3.6"/><circle cx="44" cy="22" r="3.6"/><circle cx="44" cy="34" r="3.6"/><circle cx="54" cy="22" r="3.6"/><circle cx="14" cy="45" r="2.6"/><circle cx="50" cy="45" r="2.6"/></g></svg>`;
 
-  // Bert is deliberately absent here. He is not a ninth tool — he is the way to
-  // drive the other eight — so he gets the launcher, his own nav entry and a
-  // place on the homepage rather than a slot in this list.
+  // Bert is deliberately absent from the registry. He is the way to drive the
+  // tools, so he gets the launcher, his own nav entry and a place on the
+  // homepage rather than a slot in the list.
+  /* ── BEGIN GENERATED REGISTRY ───────────────────────────────────────────
+     Generated from config/tools.py by scripts/sync_registry.py.
+     Do not edit by hand: edit the registry and run the generator.
+     tests/test_registry.py fails if this block is out of date. */
   const TOOLS = [
-    { href: 'pharmacophore', icon: 'target', title: 'Pharmacophore Predictor', desc: 'Per-atom interactions, trained on crystal contacts' },
-    { href: 'drug_class', icon: 'tag', title: 'Drug Classification', desc: 'Therapeutic class from structure' },
-    { href: 'combine', icon: 'merge', title: 'Fragment Linking', desc: 'Merge fragments into drug-like leads' },
-    { href: 'builder', icon: 'atom', title: 'Molecule Builder', desc: 'Build in 3D, optimise with MMFF94' },
-    { href: 'docking', icon: 'target', title: 'Docking', desc: 'Protein–ligand docking with AutoDock Vina' },
-    { href: 'studio', icon: 'helix', title: 'Structure Studio', desc: 'Explore chains, backbones, surfaces' },
-    { href: 'admet', icon: 'gauge', title: 'ADMET Profiler', desc: 'Absorption, solubility, drug-likeness, alerts' },
-    { href: 'models', icon: 'atom', title: 'Model Hub', desc: 'Hugging Face models → runnable notebooks' },
-    { href: 'fragmentation', icon: 'split', title: 'Fragment Prediction', desc: 'Predict binding fragments with SmileBERTa' },
+    {
+      "id": "pharmacophore",
+      "href": "pharmacophore",
+      "icon": "target",
+      "title": "Pharmacophore Predictor",
+      "desc": "Per-atom interactions, trained on crystal contacts",
+      "long": "For every heavy atom of a molecule, which protein interactions it is predicted to make: hydrogen bonds, salt bridges, π-stacking, hydrophobic contact. Trained on contacts measured in crystal structures, not on docking scores. It labels atoms of your own molecule, so the answer is always a real substructure of what you gave it.",
+      "category": "predict",
+      "tags": [
+        "Crystal-trained",
+        "pharmacophore",
+        "interactions",
+        "binding",
+        "per-atom"
+      ],
+      "badge": "Crystal-trained",
+      "colour": "violet",
+      "tier": "free",
+      "cost": "free",
+      "agent": null
+    },
+    {
+      "id": "drug_class",
+      "href": "drug_class",
+      "icon": "tag",
+      "title": "Drug Classification",
+      "desc": "Therapeutic class from structure",
+      "long": "Predict the therapeutic class of a compound: anti-infective, antineoplastic, CNS, cardiovascular and more. Shown with ranked alternatives and a drug-likeness profile.",
+      "category": "predict",
+      "tags": [
+        "AI model",
+        "classification",
+        "therapeutic class",
+        "RoBERTa"
+      ],
+      "badge": "AI model",
+      "colour": "blue",
+      "tier": "free",
+      "cost": "free",
+      "agent": "classify_drug"
+    },
+    {
+      "id": "combine",
+      "href": "combine",
+      "icon": "merge",
+      "title": "Fragment Linking",
+      "desc": "Merge fragments into drug-like leads",
+      "long": "Link two fragments through short amine or ester bridges. Only candidates that pass Lipinski and QED filters are kept.",
+      "category": "build",
+      "tags": [
+        "Chemistry",
+        "linking",
+        "fragments",
+        "Lipinski",
+        "QED"
+      ],
+      "badge": "Chemistry",
+      "colour": "violet",
+      "tier": "free",
+      "cost": "free",
+      "agent": "link_fragments"
+    },
+    {
+      "id": "builder",
+      "href": "builder",
+      "icon": "atom",
+      "title": "Molecule Builder",
+      "desc": "Build in 3D, optimise with MMFF94",
+      "long": "An Avogadro-style 3D builder. Click to grow molecules atom by atom, then relax them with the MMFF94 or UFF force fields and search for conformers.",
+      "category": "build",
+      "tags": [
+        "Force field",
+        "builder",
+        "3D",
+        "MMFF94",
+        "conformers"
+      ],
+      "badge": "Force field",
+      "colour": "cyan",
+      "tier": "free",
+      "cost": "free",
+      "agent": null
+    },
+    {
+      "id": "docking",
+      "href": "docking",
+      "icon": "target",
+      "title": "Docking",
+      "desc": "Protein–ligand docking with AutoDock Vina",
+      "long": "Load any PDB target, define a search box around the pocket, and dock ligands with AutoDock Vina. Inspect poses, affinities and hydrogen bonds.",
+      "category": "dock",
+      "tags": [
+        "Physics",
+        "docking",
+        "AutoDock Vina",
+        "poses",
+        "affinity"
+      ],
+      "badge": "Physics",
+      "colour": "green",
+      "tier": "free",
+      "cost": "docking",
+      "agent": "dock"
+    },
+    {
+      "id": "studio",
+      "href": "studio",
+      "icon": "helix",
+      "title": "Structure Studio",
+      "desc": "Explore chains, backbones, surfaces",
+      "long": "A Chimera-style viewer. Isolate chains, show backbones and surfaces, colour by secondary structure or B-factor, and measure distances and angles.",
+      "category": "analyze",
+      "tags": [
+        "Visualization",
+        "structure",
+        "chains",
+        "surfaces",
+        "PDB"
+      ],
+      "badge": "Visualization",
+      "colour": "amber",
+      "tier": "free",
+      "cost": "free",
+      "agent": "inspect_structure"
+    },
+    {
+      "id": "admet",
+      "href": "admet",
+      "icon": "gauge",
+      "title": "ADMET Profiler",
+      "desc": "Absorption, solubility, drug-likeness, alerts",
+      "long": "Profile absorption, water solubility, blood–brain barrier crossing, seven drug-likeness filters and PAINS/Brenk structural alerts. Every number cites the paper it comes from, and it screens up to 200 compounds at once.",
+      "category": "analyze",
+      "tags": [
+        "Pharmacokinetics",
+        "ADMET",
+        "solubility",
+        "PAINS",
+        "drug-likeness"
+      ],
+      "badge": "Pharmacokinetics",
+      "colour": "green",
+      "tier": "free",
+      "cost": "free",
+      "agent": "admet_profile"
+    },
+    {
+      "id": "models",
+      "href": "models",
+      "icon": "atom",
+      "title": "Model Hub",
+      "desc": "Hugging Face models, as runnable notebooks",
+      "long": "Browse drug-discovery models on Hugging Face and generate a Colab-ready notebook wired to your own CSV, with SMILES validation, batching and export already written.",
+      "category": "search",
+      "tags": [
+        "Notebooks",
+        "Hugging Face",
+        "models",
+        "Colab"
+      ],
+      "badge": "Notebooks",
+      "colour": "violet",
+      "tier": "free",
+      "cost": "free",
+      "agent": null
+    },
+    {
+      "id": "fragmentation",
+      "href": "fragmentation",
+      "icon": "split",
+      "title": "Fragment Prediction",
+      "desc": "Predict binding fragments with SmileBERTa",
+      "long": "Give it a drug-like molecule and SmileBERTa predicts the fragment most relevant to binding. You get Rule-of-Three checks, a 3D conformer and a side-by-side property comparison. Its scaffold-split benchmark is weak and the benchmark page says so.",
+      "category": "predict",
+      "tags": [
+        "AI model",
+        "fragments",
+        "RoBERTa",
+        "Rule of Three"
+      ],
+      "badge": "AI model",
+      "colour": "blue",
+      "tier": "free",
+      "cost": "free",
+      "agent": "predict_fragment"
+    }
   ];
   const LEARN = [
-    { href: 'learn-pharmacophore', icon: 'target', title: 'Pharmacophores from crystal contacts', desc: 'Measured interactions, pocket conditioning, and the baseline that bounds the task' },
-    { href: 'learn-fragmentation', icon: 'split', title: 'How fragmentation works', desc: 'Tokenizers, transformers, decoding' },
-    { href: 'learn-classification', icon: 'tag', title: 'How classification works', desc: 'From SMILES to therapeutic class' },
-    { href: 'learn-docking', icon: 'target', title: 'Docking & scoring', desc: 'Search boxes, Vina scoring, poses' },
-    { href: 'learn-forcefields', icon: 'activity', title: 'Force fields', desc: 'MMFF94, UFF and energy minimisation' },
-    { href: 'benchmark', icon: 'gauge', title: 'Model benchmark', desc: 'Scaffold-split numbers for both models, good and bad' },
+    {
+      "href": "learn-pharmacophore",
+      "icon": "target",
+      "title": "Pharmacophores from crystal contacts",
+      "desc": "Measured interactions, pocket conditioning, and the baseline that bounds the task"
+    },
+    {
+      "href": "learn-fragmentation",
+      "icon": "split",
+      "title": "How fragmentation works",
+      "desc": "Tokenizers, transformers, decoding"
+    },
+    {
+      "href": "learn-classification",
+      "icon": "tag",
+      "title": "How classification works",
+      "desc": "From SMILES to therapeutic class"
+    },
+    {
+      "href": "learn-docking",
+      "icon": "target",
+      "title": "Docking and scoring",
+      "desc": "Search boxes, Vina scoring, poses"
+    },
+    {
+      "href": "learn-forcefields",
+      "icon": "activity",
+      "title": "Force fields",
+      "desc": "MMFF94, UFF and energy minimisation"
+    },
+    {
+      "href": "benchmark",
+      "icon": "gauge",
+      "title": "Model benchmark",
+      "desc": "Scaffold-split numbers for both models, good and bad"
+    }
   ];
+  // The count, so no headline, nav label or pricing row types it in.
+  const TOOL_COUNT = 9;
+  const TOOL_COUNT_WORD = "nine";
+  const AGENT_SKILLS = [
+    "Drug Classification",
+    "Fragment Linking",
+    "Docking",
+    "Structure Studio",
+    "ADMET Profiler",
+    "Fragment Prediction",
+    "Properties",
+    "Literature"
+  ];
+  const TOOL_CATEGORIES = [
+    "predict",
+    "dock",
+    "build",
+    "analyze",
+    "search",
+    "prepare"
+  ];
+  /* ── END GENERATED REGISTRY ─────────────────────────────────────────────── */
 
   // ── HTML helpers ──────────────────────────────────────────────────────────
   const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -687,7 +920,9 @@
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
 
   window.SB = {
-    API, DOCK_API, api, auth, store, icon, LOGO, TOOLS, LEARN, esc, $, $$, h, sleep, fmt, debounce, param,
+    API, DOCK_API, api, auth, store, icon, LOGO, TOOLS, LEARN,
+    TOOL_COUNT, TOOL_COUNT_WORD, AGENT_SKILLS, TOOL_CATEGORIES,
+    esc, $, $$, h, sleep, fmt, debounce, param,
     toast, modal, promptText, requireLoginModal, saveItem, loadItem, download, copy, readFile, parseCSV, toCSV, bindDropzone,
     library, handoff, takeHandoff, loadRDKit, depictSVG, depict, validSmiles, canonical, viewer3d, show3DFromSmiles, applyMolStyle,
     feedbackWidget, sendFeedback, hasConsent, askConsent, clientId,

@@ -1,0 +1,205 @@
+"""Site-wide facts: the canonical URL, and the title and description per page.
+
+Everything that identifies the site to the outside world lives here. Phase 6
+swaps `SITE_URL` for the custom domain, and nothing else has to change:
+`scripts/sync_meta.py` rewrites every canonical and Open Graph tag from it.
+
+Tool pages take their description from `config/tools.py` rather than repeating
+it, so a tool described once is described everywhere.
+"""
+import re
+
+from config import tools as T
+
+# Phase 6 replaces this with the custom domain. It is the only place the
+# deployed hostname is written down for the frontend's metadata.
+SITE_URL = 'https://smileberta-web.onrender.com'
+
+SITE_NAME = 'SmileBERTa'
+TWITTER_CARD = 'summary_large_image'
+
+# 1200x630, built from the brand logo by scripts/make_og_image.sh.
+OG_IMAGE = 'assets/img/og-cover.png'
+
+# Titles use a pipe, not an em dash. The voice rules ban em dashes, and every
+# page title used one as its separator.
+TITLE_SUFFIX = ' | SmileBERTa'
+
+
+# Pages that are not tools. Tool pages are generated from the registry below.
+# Descriptions are one or two plain sentences, written for a person reading a
+# search result or a link preview.
+STATIC_PAGES = {
+    'index': {
+        'title': 'SmileBERTa',
+        'suffix': False,
+        'description': (
+            'Open computational drug-discovery tools that run in your browser. Predict '
+            'pharmacophores and fragments, classify compounds, build molecules in 3D and '
+            'dock them into protein targets. Free, no install.'),
+    },
+    'bert': {
+        'title': 'Bert, the research agent',
+        'description': (
+            'Bert runs SmileBERTa’s tools for you. Ask in plain language and he plans '
+            'the work, docks compounds, predicts fragments, profiles ADMET and finds the '
+            'papers behind a result, showing every tool call as it happens.'),
+    },
+    'workspace': {
+        'title': 'Workspace',
+        'description': (
+            'Your saved molecules, docking runs, structures and fragment library, in one '
+            'place. Everything you keep on SmileBERTa is private to your account.'),
+    },
+    'learn': {
+        'title': 'Learn',
+        'description': (
+            'The science behind SmileBERTa, explained: chemical language models, '
+            'pharmacophores from crystal contacts, docking and scoring, force fields, and '
+            'how to read an evaluation page.'),
+    },
+    'learn-pharmacophore': {
+        'title': 'Pharmacophores from crystal contacts',
+        'description': (
+            'How per-atom interaction labels are read from crystal structures, how the '
+            'pocket conditions the prediction, and the zero-parameter baseline that bounds '
+            'the task.'),
+    },
+    'learn-fragmentation': {
+        'title': 'How fragment prediction works',
+        'description': (
+            'A technical walkthrough of SmileBERTa’s fragment model: tokenizers, the '
+            'transformer encoder, decoding, and the validation that catches an invalid '
+            'answer.'),
+    },
+    'learn-classification': {
+        'title': 'How drug classification works',
+        'description': (
+            'How SmileBERTa predicts the therapeutic class of a molecule from its SMILES '
+            'string, and what the scaffold-split numbers say about when to trust it.'),
+    },
+    'learn-docking': {
+        'title': 'How docking works',
+        'description': (
+            'Molecular docking with AutoDock Vina explained: receptor and ligand '
+            'preparation, the search box, exhaustiveness, reading poses, and validating a '
+            'setup by redocking.'),
+    },
+    'learn-forcefields': {
+        'title': 'Force fields and geometry optimisation',
+        'description': (
+            'How molecular mechanics force fields such as MMFF94 and UFF compute energy, '
+            'and how energy minimisation turns a rough structure into a usable geometry.'),
+    },
+    'benchmark': {
+        'title': 'Model benchmark',
+        'description': (
+            'Scaffold-split evaluation of both SmileBERTa models, per class, including the '
+            'cases where they fail. Every model here ships with the page that shows its '
+            'limits.'),
+    },
+    'pricing': {
+        'title': 'Pricing',
+        'description': (
+            'What SmileBERTa costs and what each plan includes. Every tool is free to use '
+            'today.'),
+    },
+    'credits': {
+        'title': 'Credits and citations',
+        'description': (
+            'Every tool, model, dataset and published method SmileBERTa is built on, with '
+            'the citation and licence for each. Cite the primary sources for whatever you '
+            'used.'),
+    },
+    'terms': {
+        'title': 'Terms and privacy',
+        'description': (
+            'SmileBERTa’s terms of use and privacy policy: research-only use, what is '
+            'stored, and what is never used to train a model.'),
+    },
+    'login': {
+        'title': 'Sign in',
+        'description': (
+            'Sign in to SmileBERTa, or create a free account to save molecules, docking '
+            'runs and structures to your workspace.'),
+    },
+    'admin': {
+        'title': 'Admin',
+        'description': 'Administration for SmileBERTa.',
+        'noindex': True,
+    },
+}
+
+
+# Google truncates a description near 160 characters. Longer is not penalised,
+# it is simply cut, usually mid-word.
+MAX_DESCRIPTION = 160
+
+
+# Below this a description wastes the space a search result gives it, so it is
+# better to carry part of the next sentence than to stop early.
+MIN_DESCRIPTION = 110
+
+
+def trim(text, limit=MAX_DESCRIPTION):
+    """Whole sentences up to `limit`, never a cut-off word.
+
+    Taking only complete sentences can stop far too early: a 37-character
+    opener followed by a long second sentence would leave most of the space
+    unused. When that happens the text is cut at a word boundary instead, with
+    an ellipsis so the reader can see it continues.
+    """
+    text = ' '.join(text.split())
+    if len(text) <= limit:
+        return text
+
+    whole = ''
+    for piece in re.findall(r'[^.!?]*[.!?]', text):
+        if len(whole) + len(piece) > limit:
+            break
+        whole += piece
+    whole = whole.strip()
+    if len(whole) >= MIN_DESCRIPTION:
+        return whole
+
+    head = text[:limit - 1]
+    cut = head.rsplit(' ', 1)[0].rstrip(' ,;:.')
+    if len(cut) < len(whole):
+        return whole or cut + '…'
+    return cut + '…'
+
+
+def page_meta():
+    """{slug: {title, description, canonical, noindex}} for every page."""
+    out = {}
+    for slug, info in STATIC_PAGES.items():
+        title = info['title']
+        if info.get('suffix', True):
+            title += TITLE_SUFFIX
+        out[slug] = {
+            'title': title,
+            'description': trim(info['description']),
+            'noindex': info.get('noindex', False),
+        }
+    for t in T.TOOLS:
+        # The card paragraph is the fullest honest description of a tool that
+        # already exists, so the link preview reuses its opening sentences
+        # rather than inventing a second description that can drift from it.
+        out[t['slug']] = {
+            'title': t['name'] + TITLE_SUFFIX,
+            'description': trim(t['long']),
+            'noindex': not t['enabled'],
+        }
+    return out
+
+
+def canonical(slug):
+    """The absolute URL a page should declare as its own."""
+    if slug == 'index':
+        return SITE_URL + '/'
+    return '%s/%s' % (SITE_URL, slug)
+
+
+def indexable_slugs():
+    """Slugs that belong in sitemap.xml."""
+    return sorted(s for s, m in page_meta().items() if not m['noindex'])

@@ -3,8 +3,24 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>SmileBERTa — AI-powered drug discovery tools</title>
-  <meta name="description" content="Fragment prediction, drug classification, molecule building, docking and 3D structure analysis — open drug discovery tools powered by transformer models.">
+  <!-- BEGIN GENERATED META (scripts/sync_meta.py; edit config/site.py) -->
+  <title>SmileBERTa</title>
+  <meta name="description" content="Open computational drug-discovery tools that run in your browser. Predict pharmacophores and fragments, classify compounds, build molecules in 3D and dock…">
+  <link rel="canonical" href="https://smileberta-web.onrender.com/">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="SmileBERTa">
+  <meta property="og:title" content="SmileBERTa">
+  <meta property="og:description" content="Open computational drug-discovery tools that run in your browser. Predict pharmacophores and fragments, classify compounds, build molecules in 3D and dock…">
+  <meta property="og:url" content="https://smileberta-web.onrender.com/">
+  <meta property="og:image" content="https://smileberta-web.onrender.com/assets/img/og-cover.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="SmileBERTa">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="SmileBERTa">
+  <meta name="twitter:description" content="Open computational drug-discovery tools that run in your browser. Predict pharmacophores and fragments, classify compounds, build molecules in 3D and dock…">
+  <meta name="twitter:image" content="https://smileberta-web.onrender.com/assets/img/og-cover.png">
+  <!-- END GENERATED META -->
   <link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
   <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
@@ -216,7 +232,10 @@
     <div class="container">
       <div class="section-head reveal">
         <div class="eyebrow">The toolkit</div>
-        <h2>Eight tools. One discovery pipeline.</h2>
+        <!-- The count is written in by home.js from the registry. The static
+             text carries no number, so a script failure leaves a heading that
+             still reads correctly rather than a stale count. -->
+        <h2 id="tools-headline">One discovery pipeline.</h2>
         <p>From a SMILES string to a docked lead candidate. Every tool shares one workspace, so results flow from one step to the next.</p>
       </div>
       <div class="tools-grid" id="tool-cards"></div>
