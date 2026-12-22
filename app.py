@@ -157,9 +157,17 @@ def limit_payload(exc):
     nxt = {'free': 'researcher', 'researcher': 'lab'}.get(st.get('plan'))
     upgrade = pricing.TIERS.get(nxt) if nxt else None
     pack = {'bert_messages': 'bert_100', 'docking_jobs': 'docking_100'}.get(exc.resource)
+    # A plan that includes none of something has not been "used up", and
+    # saying so reads as a bug to the person who just hit it.
+    name = exc.resource.replace('_', ' ')
+    if not st.get('limit'):
+        message = ('Your %s plan does not include %s. Upgrading adds them.'
+                   % (tier.get('name', 'current'), name))
+    else:
+        message = ('You have used your %s allowance for this %s.'
+                   % (name, st.get('window') or 'period'))
     return {
-        'error': 'You have used your %s allowance for this %s.'
-                 % (exc.resource.replace('_', ' '), st.get('window') or 'period'),
+        'error': message,
         'code': 'limit',
         'resource': exc.resource,
         'limit': st.get('limit'),

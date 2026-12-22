@@ -99,7 +99,24 @@ STRIPE_FIXED = 0.30
 # test below refuses to pass a tier whose cap the measured cost cannot
 # support, and a fabricated number here would silently approve a cap that
 # loses money. Fill it from /admin/costs once real traffic exists.
-OBSERVED_COST_PER_BERT_MESSAGE = None
+# Measured in production on 2026-12-22, after Phase 3 shipped. Four turns:
+#
+#   Lite  (Haiku, 1 tool,  warm cache)   $0.00029
+#   Lite  (Haiku, 1 tool)                $0.00030
+#   Std   (Sonnet, 2 tools)              $0.01643
+#
+# Caching was working: a Sonnet turn billed 99 fresh input tokens against
+# 2,563 read from cache, and a Haiku turn 90 against 5,126.
+#
+# The figure below is the most expensive turn observed, not the mean. The
+# sample is small and synthetic, every question was short, and none of them
+# ran a docking job, so the mean would flatter the real number. Sizing
+# against the worst observed turn is the conservative direction, and the
+# caps hold at any cost up to $0.030 per message (see tier_violations).
+#
+# Replace this with the real average from /admin/costs once there is actual
+# traffic behind it.
+OBSERVED_COST_PER_BERT_MESSAGE = 0.0164
 
 # Used for sizing while the real number is unknown. This is the Phase 3
 # target, not a measurement, and is labelled as such everywhere it is shown.
