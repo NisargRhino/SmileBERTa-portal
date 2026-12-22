@@ -638,3 +638,15 @@ kbd { font-family: var(--mono); font-size: .7rem; padding: 1px 5px; border-radiu
   font-family: var(--display); transition: background .15s, color .15s; }
 .mode-chip:hover { color: var(--text-2); }
 .mode-chip.active { background: rgba(34,211,238,.14); color: var(--cyan); }
+
+/* Usage meter (Phase 4.5): what is left, per resource, before you hit a cap. */
+.usage-meter { padding: 12px 14px; border-top: 1px solid var(--border); }
+.usage-head { font-size: .72rem; letter-spacing: .08em; text-transform: uppercase;
+  color: var(--muted); font-family: var(--display); margin-bottom: 10px; }
+.usage-row { margin-bottom: 9px; }
+.usage-top { display: flex; justify-content: space-between; font-size: .78rem;
+  color: var(--text-2); margin-bottom: 4px; gap: 10px; }
+.usage-top .mono { font-family: var(--mono); font-size: .72rem; color: var(--muted); }
+.usage-bar { height: 4px; border-radius: 99px; background: rgba(255,255,255,.07); overflow: hidden; }
+.usage-bar i { display: block; height: 100%; border-radius: 99px; transition: width .3s; }
+.usage-foot { font-size: .72rem; color: var(--faint); margin-top: 10px; }

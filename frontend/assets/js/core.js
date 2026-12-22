@@ -449,9 +449,105 @@
     let data = null;
     try { data = await res.json(); } catch (e) { /* non-JSON */ }
     if (!res.ok || (data && data.success === false && data.error)) {
-      throw new Error((data && data.error) || `Request failed (${res.status})`);
+      const error = new Error((data && data.error) || `Request failed (${res.status})`);
+      // A limit is not a generic failure. Carry the payload so the caller can
+      // name the limit, say when it resets, and offer the way out.
+      if (res.status === 429 && data && data.code === 'limit') {
+        error.limit = data;
+        error.status = 429;
+      } else if (data && data.code) {
+        error.code = data.code;
+        error.status = res.status;
+      }
+      throw error;
     }
     return data;
+  }
+
+  // ── Hitting a cap (Phase 4.5) ─────────────────────────────────────────────
+  // The highest-converting surface on the site is the moment somebody runs
+  // out, so it names the limit, says when it resets, and offers both ways
+  // forward rather than showing a generic error.
+  function limitReached(payload) {
+    if (!payload) return false;
+    const resets = payload.resets_at
+      ? new Date(payload.resets_at).toLocaleDateString(undefined,
+          { month: 'short', day: 'numeric' })
+      : null;
+    const up = payload.upgrade;
+    const pack = payload.overage;
+    const actions = [{ label: 'Close', value: false }];
+    if (pack) actions.push({ label: `${pack.label} for $${pack.price}`, value: 'overage' });
+    if (up) actions.push({ label: `Upgrade to ${up.name}`, value: 'upgrade', primary: true });
+
+    const lines = [`<p class="text-2" style="margin:0 0 10px">${esc(payload.error)}</p>`];
+    if (payload.limit != null) {
+      lines.push(`<p class="muted" style="font-size:.85rem;margin:0 0 10px">`
+        + `Your ${esc(payload.plan_name || payload.plan || 'current')} plan includes `
+        + `<b>${payload.limit}</b>.${resets ? ` This resets on <b>${esc(resets)}</b>.` : ''}</p>`);
+    }
+    if (up && up.gives != null) {
+      lines.push(`<p class="muted" style="font-size:.85rem;margin:0">`
+        + `<b>${esc(up.name)}</b> is $${up.price_monthly}/month and includes `
+        + `<b>${up.gives}</b>.</p>`);
+    }
+    return modal({ title: 'You have reached a limit', body: lines.join(''), actions })
+      .then((choice) => {
+        if (choice === 'upgrade') location.href = 'pricing';
+        else if (choice === 'overage') location.href = 'pricing#overage';
+        return choice;
+      });
+  }
+
+  // ── Usage meter (Phase 4.5) ───────────────────────────────────────────────
+  // What is left, per resource, with days until it resets. Cached briefly so
+  // opening the account menu does not hit the API every time.
+  let _usage = { at: 0, data: null };
+
+  async function usageSummary(force) {
+    if (!force && _usage.data && Date.now() - _usage.at < 30000) return _usage.data;
+    const data = await api('/usage');
+    _usage = { at: Date.now(), data };
+    return data;
+  }
+
+  const RESOURCE_LABELS = {
+    bert_messages: 'Bert messages',
+    large_model_messages: 'Max-model messages',
+    docking_jobs: 'Docking jobs',
+    prediction_tools: 'Prediction tools',
+    api_calls: 'API calls',
+  };
+
+  function usageMeterHtml(data) {
+    if (!data) return '';
+    const rows = Object.entries(data.resources || {}).map(([key, r]) => {
+      if (r.limit == null) return '';
+      const total = r.total || r.limit;
+      const pct = total ? Math.min(100, Math.round((r.used || 0) / total * 100)) : 0;
+      const colour = pct >= 100 ? '#fca5a5' : (pct >= 80 ? '#fbbf24' : 'var(--cyan)');
+      return `<div class="usage-row">
+        <div class="usage-top"><span>${esc(RESOURCE_LABELS[key] || key)}</span>
+          <span class="mono">${r.used ?? '?'} / ${total}</span></div>
+        <div class="usage-bar"><i style="width:${pct}%;background:${colour}"></i></div>
+      </div>`;
+    }).join('');
+    if (!rows) return '';
+    const when = data.period_end
+      ? new Date(data.period_end).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })
+      : null;
+    return `<div class="usage-meter">
+      <div class="usage-head">${esc(data.name || 'Free')} plan${data.pooled ? ' · shared' : ''}</div>
+      ${rows}
+      ${when ? `<div class="usage-foot">Resets ${esc(when)}</div>` : ''}
+    </div>`;
+  }
+
+  // Shown wherever a tool reports an error, so no page has to special-case it.
+  function reportError(e) {
+    if (e && e.limit) return limitReached(e.limit);
+    toast((e && e.message) || 'Something went wrong', 'error');
+    return Promise.resolve(false);
   }
 
   // ── API status pill (handles Render cold starts) ──────────────────────────
@@ -508,7 +604,8 @@
               <div class="nav-menu"><div style="padding:10px 12px 6px"><div class="muted" style="font-size:.74rem">Signed in as</div><div style="font-weight:600">${esc(user)}</div></div>
               <a href="workspace"><span class="mi-icon">${icon('folder')}</span><span><span class="mi-title">My workspace</span><span class="mi-desc">Saved molecules, runs and structures</span></span></a>
               ${auth.isAdmin() ? `<a href="admin"><span class="mi-icon">${icon('lock')}</span><span><span class="mi-title">Admin dashboard</span><span class="mi-desc">Users, activity and server health</span></span></a>` : ''}
-              <a href="#" data-signout><span class="mi-icon">${icon('logout')}</span><span><span class="mi-title">Sign out</span></span></a></div></div>`
+              <a href="#" data-signout><span class="mi-icon">${icon('logout')}</span><span><span class="mi-title">Sign out</span></span></a>
+              <div data-usage-meter></div></div></div>`
           : `<a class="btn btn-ghost btn-sm" href="${auth.loginUrl()}">Sign in</a><a class="btn btn-primary btn-sm" href="login?mode=register">Get started</a>`}
         <button class="nav-burger" type="button" aria-label="Menu">${icon('menu')}</button>
       </div>
@@ -539,6 +636,18 @@
     });
     document.addEventListener('click', () => $$('[data-drop]').forEach((x) => x.classList.remove('open')));
     $$('[data-signout]').forEach((a) => a.addEventListener('click', (e) => { e.preventDefault(); auth.signOut(); }));
+
+    // The meter loads when the account menu is first opened. Doing it on
+    // every page load would be a request nobody asked for.
+    $$('.user-menu [aria-label="Account"]').forEach((btn) => {
+      btn.addEventListener('click', async () => {
+        const host = $('[data-usage-meter]');
+        if (!host || host.dataset.loaded) return;
+        host.dataset.loaded = '1';
+        try { host.innerHTML = usageMeterHtml(await usageSummary()); }
+        catch (e) { host.dataset.loaded = ''; }
+      });
+    });
     const burger = $('.nav-burger');
     burger && burger.addEventListener('click', () => $('#mobile-menu').classList.toggle('open'));
     setStatus(status.state);
@@ -969,7 +1078,7 @@
   window.SB = {
     API, DOCK_API, api, auth, store, icon, LOGO, TOOLS, LEARN,
     TOOL_COUNT, TOOL_COUNT_WORD, AGENT_SKILLS, TOOL_CATEGORIES,
-    BACKERS, BACKERS_LINE, PROGRAM, LINKS, backersStrip,
+    BACKERS, BACKERS_LINE, PROGRAM, LINKS, backersStrip, limitReached, reportError, usageSummary, usageMeterHtml,
     esc, $, $$, h, sleep, fmt, debounce, param,
     toast, modal, promptText, requireLoginModal, saveItem, loadItem, download, copy, readFile, parseCSV, toCSV, bindDropzone,
     library, handoff, takeHandoff, loadRDKit, depictSVG, depict, validSmiles, canonical, viewer3d, show3DFromSmiles, applyMolStyle,

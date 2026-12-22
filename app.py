@@ -17,6 +17,7 @@ from werkzeug.security import check_password_hash, generate_password_hash
 import admet
 import bert
 import db
+import entitlements
 from config import pricing
 from config import site as SITE
 import docking
@@ -131,6 +132,89 @@ def login_required(fn):
     return wrapper
 
 
+# ── Metering (Phase 4.4) ─────────────────────────────────────────────────────
+# Every metered route carries this. It checks the allowance before the work
+# runs and records the event after it succeeds, so a failed call does not
+# consume somebody's quota.
+#
+# It fails closed: if the ledger cannot be read, the call is denied. An open
+# meter is an unbounded bill. The single exception is in entitlements.py, for
+# resources whose marginal cost is zero, where a database blip would
+# otherwise take the site down for no saving.
+
+def meter_ident(user):
+    """Who this call is billed to: the account, else the browser."""
+    if user:
+        return 'user:%s' % user['id']
+    return 'client:%s' % docking.client_id(request)
+
+
+def limit_payload(exc):
+    """The body of a 429. Names the limit, when it resets, and the way out."""
+    st = exc.state
+    tier = pricing.TIERS.get(st.get('plan') or 'free', {})
+    nxt = {'free': 'researcher', 'researcher': 'lab'}.get(st.get('plan'))
+    upgrade = pricing.TIERS.get(nxt) if nxt else None
+    pack = {'bert_messages': 'bert_100', 'docking_jobs': 'docking_100'}.get(exc.resource)
+    return {
+        'error': 'You have used your %s allowance for this %s.'
+                 % (exc.resource.replace('_', ' '), st.get('window') or 'period'),
+        'code': 'limit',
+        'resource': exc.resource,
+        'limit': st.get('limit'),
+        'used': st.get('used'),
+        'plan': st.get('plan'),
+        'plan_name': tier.get('name'),
+        'resets_at': _iso(st.get('resets_at')),
+        'upgrade': ({'plan': nxt, 'name': upgrade['name'],
+                     'price_monthly': upgrade['price_monthly'],
+                     'gives': upgrade.get(entitlements.LIMIT_FIELDS[exc.resource][0])}
+                    if upgrade else None),
+        'overage': (dict(pricing.OVERAGE_PACKS[pack], id=pack) if pack else None),
+    }
+
+
+def metered(resource, units=1, tool=None):
+    def decorator(fn):
+        @wraps(fn)
+        def wrapper(*args, **kwargs):
+            user = current_user()
+            ident = meter_ident(user)
+            try:
+                entitlements.check(resource, ident, user=user, units=units)
+            except entitlements.LimitExceeded as exc:
+                return jsonify(limit_payload(exc)), 429
+            except entitlements.MeterUnavailable as exc:
+                # Deny rather than serve an unmetered call that costs money.
+                app.logger.warning('meter unavailable for %s: %s', resource, exc)
+                return err('Usage metering is unavailable, so this request was '
+                           'not run. Please try again shortly.', 503)
+
+            out = fn(*args, **kwargs)
+
+            # Only a successful call consumes the allowance.
+            status = out[1] if isinstance(out, tuple) and len(out) > 1 else 200
+            if status < 400:
+                try:
+                    entitlements.record(resource, ident, user=user, units=units,
+                                        tool=tool or request.path)
+                except Exception:
+                    app.logger.warning('could not record usage for %s', resource)
+            return out
+        return wrapper
+    return decorator
+
+
+@app.route('/usage', methods=['GET'])
+def usage():
+    """Every metered resource for the caller, for the meter in the UI."""
+    user = current_user()
+    try:
+        return jsonify(entitlements.summary(meter_ident(user), user=user))
+    except db.DatabaseUnavailable as e:
+        return err(f'Database unavailable: {e}', 503)
+
+
 def _iso(v):
     return v.isoformat() if hasattr(v, 'isoformat') else (str(v) if v is not None else None)
 
@@ -192,6 +276,18 @@ def bert_status():
     return jsonify(out)
 
 
+def _record_bert_usage(user, ident, units, large=False):
+    """Called by bert.run once a turn has actually reached the model."""
+    try:
+        entitlements.record(entitlements.BERT, ident, user=user, units=units,
+                            tool='bert')
+        if large:
+            entitlements.record(entitlements.BERT_LARGE, ident, user=user,
+                                units=1, tool='bert_max')
+    except Exception:
+        app.logger.warning('could not record bert usage')
+
+
 @app.route('/bert/chat', methods=['POST'])
 def bert_chat():
     data = body()
@@ -202,6 +298,25 @@ def bert_chat():
         return err('That conversation is too long. Start a new one.')
 
     user = current_user()
+    ident = meter_ident(user)
+    mode = (data.get('mode') or '').strip().lower()
+    units = pricing.mode_turn_cost(mode if mode in pricing.MODES else pricing.DEFAULT_MODE)
+    # Checked before the stream opens: once SSE has started there is no way
+    # to answer with a 429. Recorded after the turn reaches the model.
+    try:
+        entitlements.check(entitlements.BERT, ident, user=user, units=units)
+        if mode == 'max':
+            # Max has its own allowance, which the free tier sets to zero.
+            # Without this check a free account could spend its whole
+            # allowance on the most expensive model.
+            entitlements.check(entitlements.BERT_LARGE, ident, user=user)
+    except entitlements.LimitExceeded as exc:
+        return jsonify(limit_payload(exc)), 429
+    except entitlements.MeterUnavailable as exc:
+        app.logger.warning('bert meter unavailable: %s', exc)
+        return err('Usage metering is unavailable, so this request was not run. '
+                   'Please try again shortly.', 503)
+
     # The largest model is opt-in per request and is metered at a higher rate,
     # so it cannot be the silent default again.
     stream = bert.run(history,
@@ -210,7 +325,9 @@ def bert_chat():
                        ip=docking.client_ip(request),
                        user_key=_bert_key(),
                        want_large=bool(data.get('large')),
-                       mode=data.get('mode'))
+                       mode=data.get('mode'),
+                       on_billed=lambda n=units, m=mode: _record_bert_usage(
+                           user, ident, n, large=(m == 'max')))
     return Response(stream, mimetype='text/event-stream', headers={
         'Cache-Control': 'no-cache, no-transform',
         'X-Accel-Buffering': 'no',       # tell any proxy not to buffer the stream
@@ -573,6 +690,7 @@ def builder_from_smiles():
 
 
 @app.route('/builder/optimize', methods=['POST'])
+@metered(entitlements.PREDICTION, tool='optimize')
 def builder_optimize():
     data = body()
     try:
@@ -590,6 +708,7 @@ def builder_optimize():
 
 
 @app.route('/builder/conformers', methods=['POST'])
+@metered(entitlements.PREDICTION, tool='conformers')
 def builder_conformers():
     data = body()
     try:
@@ -625,6 +744,7 @@ def _fragment_payload(smiles, protein):
 
 
 @app.route('/predict_fragment', methods=['POST'])
+@metered(entitlements.PREDICTION, tool='predict_fragment')
 def predict_fragment():
     data = body()
     smiles, protein = data.get('smiles'), data.get('protein')
@@ -645,6 +765,7 @@ def predict_fragment():
 
 
 @app.route('/batch_fragment', methods=['POST'])
+@metered(entitlements.PREDICTION, tool='batch_fragment')
 def batch_fragment():
     data = body()
     smiles_list = data.get('smiles_list', [])
@@ -669,6 +790,7 @@ def batch_fragment():
 
 
 @app.route('/combine', methods=['POST'])
+@metered(entitlements.PREDICTION, tool='combine')
 def combine():
     data = body()
     s1, s2 = str(data.get('smiles1') or ''), str(data.get('smiles2') or '')
@@ -691,6 +813,7 @@ def combine():
 # ── Drug classification ──────────────────────────────────────────────────────
 
 @app.route('/classify_smiles', methods=['POST'])
+@metered(entitlements.PREDICTION, tool='classify_smiles')
 def classify_smiles():
     smiles = body().get('smiles')
     if not smiles:
@@ -707,6 +830,7 @@ def classify_smiles():
 
 
 @app.route('/batch_classify', methods=['POST'])
+@metered(entitlements.PREDICTION, tool='batch_classify')
 def batch_classify():
     smiles_list = body().get('smiles_list', [])
     if not smiles_list:
@@ -734,6 +858,7 @@ def drug_classes():
 # ── Docking ──────────────────────────────────────────────────────────────────
 
 @app.route('/dock', methods=['POST'])
+@metered(entitlements.DOCKING, tool='dock')
 def dock_submit():
     user = current_user()
     try:
@@ -745,6 +870,7 @@ def dock_submit():
 
 
 @app.route('/dock/validate', methods=['POST'])
+@metered(entitlements.DOCKING, tool='dock_validate')
 def dock_validate():
     """Redock a structure's own co-crystallised ligand and measure the error.
 
@@ -1216,6 +1342,7 @@ def pharmacophore_status():
 
 
 @app.route('/pharmacophore', methods=['POST'])
+@metered(entitlements.PREDICTION, tool='pharmacophore')
 def pharmacophore_route():
     """Per-atom pharmacophore prediction for one molecule.
 
@@ -1364,6 +1491,7 @@ def pharmacophore_accuracy_route():
 
 
 @app.route('/pharmacophore/fragments', methods=['POST'])
+@metered(entitlements.PREDICTION, tool='pharmacophore_fragments')
 def pharmacophore_fragments_route():
     """The reverse direction: a binding pocket in, ranked fragments out.
 
@@ -1449,6 +1577,7 @@ def pharmacophore_fragments_route():
 
 
 @app.route('/admet', methods=['POST'])
+@metered(entitlements.PREDICTION, tool='admet')
 def admet_route():
     """Full ADMET profile for one molecule."""
     try:
@@ -1471,6 +1600,7 @@ def admet_route():
 
 
 @app.route('/admet/batch', methods=['POST'])
+@metered(entitlements.PREDICTION, tool='admet_batch')
 def admet_batch():
     """One compact row per molecule, for screening a list."""
     data = body()

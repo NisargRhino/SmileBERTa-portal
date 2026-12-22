@@ -773,7 +773,7 @@ def _sse(event, data):
 
 
 def run(history, user_id=None, client_id=None, ip=None, user_key=None,
-        want_large=False, mode=None):
+        want_large=False, mode=None, on_billed=None):
     """Stream one turn as server-sent events."""
     byok = bool((user_key or '').strip())
     idents = identities(user_id, client_id, ip)
@@ -917,6 +917,13 @@ def run(history, user_id=None, client_id=None, ip=None, user_key=None,
             weight = PRICING.mode_turn_cost(plan['mode'])
             for _ in range(weight):
                 db.bert_record(idents, _today(), tool_calls, in_tokens, out_tokens)
+        except Exception:
+            pass
+    if billable and on_billed:
+        # The platform-wide meter, recorded only for a turn that reached the
+        # model. A failure here must not break a reply that already happened.
+        try:
+            on_billed()
         except Exception:
             pass
     if billable:
