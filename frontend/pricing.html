@@ -73,47 +73,102 @@
   <main class="container">
     <div class="page-head">
       <div class="crumbs"><a href="./">Home</a><span>/</span><span>Pricing</span></div>
-      <div class="eyebrow">Beta</div>
+      <div class="eyebrow">Plans</div>
       <h1>Pricing</h1>
-      <p class="lead">SmileBERTa is free while it is in beta, and the free tier is built to stay useful. It is not a demo. The paid tiers below are where it is heading. They are not live yet, and there is nothing to buy on this page.</p>
+      <p class="lead">Every tool is free to use today. The paid plans below are for people who
+        need more of the two things that actually cost us money: Bert messages and docking jobs.
+        The limits here are the limits the platform enforces, read from the same file.</p>
     </div>
 
-    <div class="panel" style="margin-bottom:26px"><div class="panel-body">
-      <div class="callout" style="margin:0">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>
-        <div>
-          <b>Everything is free today.</b>
-          <p style="margin:6px 0 0;font-size:.86rem;line-height:1.6">
-            No card, no trial clock, no feature locked behind a paywall. We are in beta with a small
-            group of researchers, and paid plans will only arrive once there is something worth
-            charging for: dedicated compute and scale, not access to the science.
-          </p>
+    <div class="notice info" id="billing-note" hidden style="margin-bottom:22px"></div>
+
+    <div class="cadence-row">
+      <div class="cadence-toggle">
+        <button type="button" class="chip" data-cadence="monthly" aria-pressed="true">Monthly</button>
+        <button type="button" class="chip" data-cadence="yearly" aria-pressed="false">Yearly</button>
+      </div>
+      <span class="cadence-save">Yearly is two months free.</span>
+      <button class="btn btn-sm" type="button" id="manage-billing" hidden>Manage billing</button>
+    </div>
+
+    <div class="plans" id="plans">
+      <p class="muted">Loading plans…</p>
+    </div>
+
+    <section class="section-sm" id="overage">
+      <div class="section-head" style="max-width:none;margin:0 0 18px;text-align:left">
+        <div class="eyebrow">Running out</div>
+        <h2 style="margin:0">Top up without changing plan.</h2>
+      </div>
+      <p class="muted" style="font-size:.88rem;max-width:70ch;margin:0 0 16px">
+        Hitting a cap should not mean waiting until next month, and it should not mean
+        upgrading to a plan you do not need for the rest of the year.</p>
+      <div class="packs" id="packs"></div>
+    </section>
+
+    <section class="section-sm">
+      <div class="section-head" style="max-width:none;margin:0 0 10px;text-align:left">
+        <div class="eyebrow">Questions</div>
+        <h2 style="margin:0">The things people ask.</h2>
+      </div>
+      <div id="faq">
+        <div class="faq-item">
+          <button class="faq-q" type="button">What happens when I hit a cap?
+            <span class="faq-chev"></span></button>
+          <div class="faq-a"><p>The tool stops and tells you which limit you reached and when it
+            resets. Nothing is deleted and nothing is charged automatically. You can wait for the
+            reset, buy a top-up pack, or move up a plan. Caps that cost nothing to serve, like the
+            property and structure tools, are there to stop abuse, not to sell you
+            anything.</p></div>
+        </div>
+        <div class="faq-item">
+          <button class="faq-q" type="button">Can I cancel any time?
+            <span class="faq-chev"></span></button>
+          <div class="faq-a"><p>Yes, from the billing portal, in two clicks. You keep access until
+            the end of the period you already paid for, and then the account moves to Free. We do
+            not ask why and there is nothing to email.</p></div>
+        </div>
+        <div class="faq-item">
+          <button class="faq-q" type="button">What happens to my molecules if I downgrade?
+            <span class="faq-chev"></span></button>
+          <div class="faq-a"><p>They stay. Downgrading never deletes saved work. If you are over
+            the Free storage limit, the extra items become read-only and are never removed,
+            and you are emailed before anything would ever be cleaned up.</p></div>
+        </div>
+        <div class="faq-item">
+          <button class="faq-q" type="button">Do you keep my molecules, or train on them?
+            <span class="faq-chev"></span></button>
+          <div class="faq-a"><p>Your work is private to your account and is <b>not</b> used to
+            train any model. The one exception is opt-in: if you explicitly rate a prediction to
+            help improve it, that rating and the molecule it refers to are stored, and you can
+            turn it off in your Workspace at any time. It is off by default. Full detail is in the
+            <a href="terms">privacy policy</a>.</p></div>
+        </div>
+        <div class="faq-item">
+          <button class="faq-q" type="button">Is there an academic rate?
+            <span class="faq-chev"></span></button>
+          <div class="faq-a"><p>The prices are already set for academic budgets. They are not
+            discounted off a corporate list. If a teaching group or a lab cannot make them work,
+            say so through the <a href="about">lab form</a> and we will sort something out.</p></div>
+        </div>
+        <div class="faq-item">
+          <button class="faq-q" type="button">My university cannot pay by card.
+            <span class="faq-chev"></span></button>
+          <div class="faq-a"><p>That is normal and it is handled. Ask for an invoice through the
+            <a href="about">lab form</a> and you will get one you can pass to purchasing, with
+            whatever reference numbers they need.</p></div>
+        </div>
+        <div class="faq-item">
+          <button class="faq-q" type="button">What is a Bert message?
+            <span class="faq-chev"></span></button>
+          <div class="faq-a"><p>One request you send him, including every tool he runs to answer
+            it. Asking him to dock two compounds and compare them is one message, not three. Max
+            mode uses the most capable model and counts as several, which the picker tells you
+            before you turn it on.</p></div>
         </div>
       </div>
-    </div></div>
+    </section>
 
-    <div class="plans" id="plans"></div>
-
-    <div class="panel" style="margin-bottom:18px"><div class="panel-body">
-      <h2 style="font-size:1.1rem;margin:0 0 4px">What we would actually charge for</h2>
-      <p class="muted" style="font-size:.86rem;line-height:1.65;margin:10px 0 0;max-width:76ch">
-        The tools themselves are built on open science: RDKit, AutoDock Vina, published ADMET
-        models. It would be a strange thing to put a toll booth in front of work other people
-        gave away. What genuinely costs money is <b>compute</b>: CPU hours for docking, capacity so
-        your jobs do not queue behind everyone else's, and storage for results. That is what the
-        paid tiers are for, and it is why the free tier can stay generous.
-      </p>
-      <p class="muted" style="font-size:.86rem;line-height:1.65;margin:12px 0 0;max-width:76ch">
-        The one thing that is genuinely ours is the fragment-prediction model. When it is good
-        enough to stand on published benchmark numbers, that is what will be worth paying for. We
-        want to show you those numbers first.
-      </p>
-    </div></div>
-
-    <div class="panel" style="margin-bottom:60px"><div class="panel-body">
-      <h2 style="font-size:1.1rem;margin:0 0 6px">Questions</h2>
-      <div id="faq" style="margin-top:8px"></div>
-    </div></div>
   </main>
   <div id="site-footer"></div>
 </body>

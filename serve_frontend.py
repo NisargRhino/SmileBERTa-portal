@@ -20,6 +20,15 @@ class Handler(http.server.SimpleHTTPRequestHandler):
             self.path = path + '.html' + self.path[len(path):]
         return super().send_head()
 
+    def end_headers(self):
+        # Render's static site sends Cache-Control: no-cache, so this does
+        # too. Without it the browser holds on to core.js and a change looks
+        # like it did not take effect, which wastes a lot of time.
+        self.send_header('Cache-Control', 'no-cache, no-store, must-revalidate')
+        self.send_header('Pragma', 'no-cache')
+        self.send_header('Expires', '0')
+        super().end_headers()
+
 
 if __name__ == '__main__':
     port = int(sys.argv[1]) if len(sys.argv) > 1 else 8080

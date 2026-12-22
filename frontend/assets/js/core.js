@@ -365,6 +365,70 @@
     "window": "January to April 2027",
     "demo_day": "Demo Day in late April 2027"
   };
+  // Plans, baked in so /pricing renders instantly. The API adds only
+  // what can be bought; it never supplies a number this does not have.
+  const TIERS = {
+    "free": {
+      "name": "Free",
+      "price_monthly": 0.0,
+      "price_yearly": 0.0,
+      "seats": 1,
+      "bert_messages_per_month": 10,
+      "large_model_messages_per_month": 0,
+      "docking_jobs_per_month": 5,
+      "docking_exhaustiveness": 8,
+      "ligands_per_batch": 1,
+      "prediction_tools_per_day": 50,
+      "saved_sessions": 3,
+      "storage_mb": 100,
+      "api_calls_per_month": 0,
+      "docking_queue": "standard"
+    },
+    "researcher": {
+      "name": "Researcher",
+      "price_monthly": 9.0,
+      "price_yearly": 90.0,
+      "seats": 1,
+      "bert_messages_per_month": 120,
+      "large_model_messages_per_month": 15,
+      "docking_jobs_per_month": 100,
+      "docking_exhaustiveness": 32,
+      "ligands_per_batch": 10,
+      "prediction_tools_per_day": 1000,
+      "saved_sessions": null,
+      "storage_mb": 2048,
+      "api_calls_per_month": 500,
+      "docking_queue": "priority"
+    },
+    "lab": {
+      "name": "Lab",
+      "price_monthly": 79.0,
+      "price_yearly": 790.0,
+      "seats": 10,
+      "bert_messages_per_month": 1200,
+      "large_model_messages_per_month": 150,
+      "docking_jobs_per_month": 1000,
+      "docking_exhaustiveness": 32,
+      "ligands_per_batch": 100,
+      "prediction_tools_per_day": 1000,
+      "saved_sessions": null,
+      "storage_mb": 20480,
+      "api_calls_per_month": 5000,
+      "docking_queue": "priority"
+    }
+  };
+  const PACKS = {
+    "bert_100": {
+      "label": "100 extra Bert messages",
+      "price": 5.0,
+      "messages": 100
+    },
+    "docking_100": {
+      "label": "100 extra docking jobs",
+      "price": 5.0,
+      "jobs": 100
+    }
+  };
   const LINKS = {
     "github": "https://github.com/NisargRhino/SmileBERTa-portal",
     "huggingface": "https://huggingface.co/NisargRhino",
@@ -1078,7 +1142,7 @@
   window.SB = {
     API, DOCK_API, api, auth, store, icon, LOGO, TOOLS, LEARN,
     TOOL_COUNT, TOOL_COUNT_WORD, AGENT_SKILLS, TOOL_CATEGORIES,
-    BACKERS, BACKERS_LINE, PROGRAM, LINKS, backersStrip, limitReached, reportError, usageSummary, usageMeterHtml,
+    BACKERS, BACKERS_LINE, PROGRAM, LINKS, TIERS, PACKS, backersStrip, limitReached, reportError, usageSummary, usageMeterHtml,
     esc, $, $$, h, sleep, fmt, debounce, param,
     toast, modal, promptText, requireLoginModal, saveItem, loadItem, download, copy, readFile, parseCSV, toCSV, bindDropzone,
     library, handoff, takeHandoff, loadRDKit, depictSVG, depict, validSmiles, canonical, viewer3d, show3DFromSmiles, applyMolStyle,

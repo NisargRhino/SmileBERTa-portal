@@ -650,3 +650,41 @@ kbd { font-family: var(--mono); font-size: .7rem; padding: 1px 5px; border-radiu
 .usage-bar { height: 4px; border-radius: 99px; background: rgba(255,255,255,.07); overflow: hidden; }
 .usage-bar i { display: block; height: 100%; border-radius: 99px; transition: width .3s; }
 .usage-foot { font-size: .72rem; color: var(--faint); margin-top: 10px; }
+
+/* Pricing (Phase 5.4): plans, cadence toggle and top-up packs. */
+.cadence-row { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; margin-bottom: 22px; }
+.cadence-toggle { display: inline-flex; gap: 0; border: 1px solid var(--border);
+  border-radius: 99px; padding: 3px; background: rgba(0,0,0,.25); }
+.cadence-toggle .chip { border: 0; background: none; border-radius: 99px; padding: 6px 16px;
+  font-size: .82rem; font-weight: 600; color: var(--muted); cursor: pointer; font-family: var(--display); }
+.cadence-toggle .chip.active { background: rgba(34,211,238,.14); color: var(--cyan); }
+.cadence-save { font-size: .82rem; color: var(--green); }
+
+.plans { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; align-items: start; }
+.plan { position: relative; border: 1px solid var(--border); border-radius: var(--radius-lg);
+  background: var(--bg-2); padding: 26px 24px; }
+.plan.common { border-color: rgba(34,211,238,.45); box-shadow: 0 0 0 1px rgba(34,211,238,.15); }
+.plan-flag { position: absolute; top: -11px; left: 24px; font-size: .68rem; font-weight: 700;
+  letter-spacing: .08em; text-transform: uppercase; background: var(--grad); color: #04121a;
+  padding: 4px 10px; border-radius: 99px; font-family: var(--display); }
+.plan h3 { margin: 0 0 4px; font-size: 1.25rem; }
+.plan-blurb { color: var(--muted); font-size: .85rem; line-height: 1.5; margin: 0 0 16px; min-height: 2.6em; }
+.plan-price { display: flex; align-items: baseline; gap: 8px; }
+.plan-price .amt { font-family: var(--display); font-size: 2.3rem; font-weight: 700; letter-spacing: -.03em; }
+.plan-price .per { color: var(--muted); font-size: .8rem; }
+.plan-save { color: var(--green); font-size: .78rem; min-height: 1.2em; margin-top: 4px; }
+.plan-cta { margin: 18px 0; } .plan-cta .btn { width: 100%; justify-content: center; }
+.plan-rows { border-top: 1px solid var(--border); padding-top: 14px; }
+.prow { display: flex; justify-content: space-between; gap: 12px; padding: 7px 0;
+  font-size: .83rem; border-bottom: 1px dashed var(--border); }
+.prow:last-child { border-bottom: 0; }
+.prow .pl { color: var(--muted); } .prow .pv { color: var(--text-2); text-align: right; }
+
+.packs { display: grid; gap: 10px; max-width: 620px; }
+.pack { display: flex; justify-content: space-between; align-items: center; gap: 16px;
+  border: 1px solid var(--border); border-radius: var(--radius); padding: 14px 16px; background: var(--bg-2); }
+@media (max-width: 900px) { .plans { grid-template-columns: 1fr; } }
+
+/* A [hidden] element must stay hidden. Components that set their own
+   display (.btn is inline-flex) otherwise win the cascade and show. */
+[hidden] { display: none !important; }

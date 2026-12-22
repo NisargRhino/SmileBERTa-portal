@@ -250,5 +250,140 @@ class RouteCoverage(unittest.TestCase):
         self.assertLess(head.index('entitlements.check'), head.index('bert.run'))
 
 
+class BillingLifecycle(MeteringCase):
+    """Phase 5.3: what a payment state actually entitles someone to."""
+
+    def _sub(self, plan='researcher', status='active', period_end_days=20,
+             updated_days_ago=0):
+        now = datetime.now(timezone.utc)
+        with self.db.connect() as conn:
+            conn.execute(
+                'INSERT INTO subscriptions (user_id, plan, status, '
+                'current_period_start, current_period_end, updated_at) '
+                'VALUES (?, ?, ?, ?, ?, ?)',
+                (self.user['id'], plan, status, now - timedelta(days=10),
+                 now + timedelta(days=period_end_days),
+                 now - timedelta(days=updated_days_ago)))
+            conn.commit()
+        self.ent._cache.clear()
+
+    def setUp(self):
+        super().setUp()
+        self.user = self.make_user('payer')
+
+    def test_active_gets_the_plan(self):
+        self._sub(status='active')
+        self.assertEqual(self.ent.get_entitlements(self.user)['plan'], 'researcher')
+
+    def test_past_due_keeps_access_during_the_grace_period(self):
+        """Cutting someone off on the first failed charge loses the retry."""
+        self._sub(status='past_due', updated_days_ago=2)
+        ent = self.ent.get_entitlements(self.user)
+        self.assertEqual(ent['plan'], 'researcher')
+        self.assertTrue(ent['payment_problem'])
+
+    def test_past_due_falls_back_after_the_grace_period(self):
+        self._sub(status='past_due', updated_days_ago=self.ent.GRACE_DAYS + 2)
+        self.assertEqual(self.ent.get_entitlements(self.user)['plan'], 'free')
+
+    def test_cancelled_keeps_access_until_the_period_ends(self):
+        """They paid for the period. It runs out when it runs out."""
+        self._sub(status='canceled', period_end_days=9)
+        self.assertEqual(self.ent.get_entitlements(self.user)['plan'], 'researcher')
+
+    def test_cancelled_drops_to_free_after_the_period(self):
+        self._sub(status='canceled', period_end_days=-1)
+        ent = self.ent.get_entitlements(self.user)
+        self.assertEqual(ent['plan'], 'free')
+        self.assertTrue(ent['downgraded'])
+
+    def test_downgrade_never_deletes_saved_work(self):
+        """The brief: never delete their data on downgrade."""
+        with self.db.connect() as conn:
+            conn.execute('INSERT INTO items (user_id, kind, name, data) '
+                         'VALUES (?, ?, ?, ?)',
+                         (self.user['id'], 'molecule', 'keepme', '{}'))
+            conn.commit()
+        self._sub(status='canceled', period_end_days=-5)
+        self.assertEqual(self.ent.get_entitlements(self.user)['plan'], 'free')
+        with self.db.connect() as conn:
+            row = conn.one('SELECT name FROM items WHERE user_id = ?', (self.user['id'],))
+        self.assertEqual(row['name'], 'keepme')
+
+    def test_unknown_status_is_not_trusted(self):
+        self._sub(status='something_new')
+        self.assertEqual(self.ent.get_entitlements(self.user)['plan'], 'free')
+
+
+class Webhooks(MeteringCase):
+    """Phase 5.2. Stripe retries, so a double grant is a real bug."""
+
+    def setUp(self):
+        super().setUp()
+        import billing
+        importlib.reload(billing)
+        self.billing = billing
+
+    def test_an_event_is_processed_once(self):
+        self.assertFalse(self.billing._already_seen('evt_1'))
+        self.assertTrue(self.billing._already_seen('evt_1'))
+        self.assertFalse(self.billing._already_seen('evt_2'))
+
+    def test_duplicate_delivery_is_ignored(self):
+        event = {'id': 'evt_dup', 'type': 'invoice.paid',
+                 'data': {'object': {'amount_paid': 900}}}
+        first = self.billing.handle(event)
+        second = self.billing.handle(event)
+        self.assertTrue(first.get('ok'))
+        self.assertIn('duplicate', second)
+
+    def test_a_pack_is_granted_once_not_twice(self):
+        user = self.make_user('packbuyer')
+        event = {'id': 'evt_pack', 'type': 'checkout.session.completed',
+                 'data': {'object': {'mode': 'payment', 'metadata': {
+                     'smileberta_user_id': str(user['id']), 'pack': 'bert_100'}}}}
+        self.billing.handle(event)
+        self.billing.handle(event)
+        with self.db.connect() as conn:
+            rows = conn.all('SELECT units FROM overage_grants WHERE user_id = ?',
+                            (user['id'],))
+        self.assertEqual(len(rows), 1, 'a retried webhook granted the pack twice')
+        self.assertEqual(rows[0]['units'], 100)
+
+    def test_unhandled_event_types_are_ignored(self):
+        out = self.billing.handle({'id': 'evt_x', 'type': 'customer.created',
+                                   'data': {'object': {}}})
+        self.assertIn('ignored', out)
+
+    def test_webhook_requires_a_secret(self):
+        """An unverified event must never be trusted."""
+        self.billing.WEBHOOK_SECRET = ''
+        with self.assertRaises(self.billing.BillingError):
+            self.billing.verify(b'{}', 'sig')
+
+    def test_dark_without_a_key(self):
+        self.billing.SECRET_KEY = ''
+        st = self.billing.available()
+        self.assertFalse(st['available'])
+        self.assertEqual(st['reason'], 'no_key')
+        self.assertTrue(st['message'])
+
+    def test_no_card_form_anywhere_in_the_frontend(self):
+        """Card data must never touch this server."""
+        import re
+        root = os.path.join(ROOT, 'frontend')
+        bad = re.compile(r'card[-_]?number|cardnumber|cvc|cvv', re.I)
+        for folder, _dirs, files in os.walk(root):
+            for f in files:
+                if not f.endswith(('.html', '.js')):
+                    continue
+                path = os.path.join(folder, f)
+                with open(path, encoding='utf-8', errors='replace') as fh:
+                    text = fh.read()
+                self.assertIsNone(bad.search(text),
+                                  'possible card field in %s' % os.path.relpath(path, ROOT))
+
+
+
 if __name__ == '__main__':
     unittest.main(verbosity=2)

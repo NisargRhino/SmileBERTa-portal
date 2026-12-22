@@ -60,9 +60,55 @@ def _now():
     return datetime.now(timezone.utc)
 
 
+# A failed payment starts a grace period rather than cutting access off.
+# Dunning is the provider's job; this is only how long we keep serving while
+# it retries.
+GRACE_DAYS = 7
+
+
+def _as_dt(value):
+    if value is None or isinstance(value, datetime):
+        return value if value is None or value.tzinfo else (
+            value.replace(tzinfo=timezone.utc) if value else None)
+    try:
+        parsed = datetime.fromisoformat(str(value).replace('Z', '+00:00'))
+    except ValueError:
+        return None
+    return parsed if parsed.tzinfo else parsed.replace(tzinfo=timezone.utc)
+
+
 def _row_plan(row):
-    plan = (row or {}).get('plan') or 'free'
-    return plan if plan in P.TIERS else 'free'
+    """The plan a subscription actually entitles its owner to right now.
+
+    Three rules the brief is explicit about:
+
+    * `past_due` keeps full access for GRACE_DAYS, then falls back to Free.
+      Cutting someone off on the first failed charge loses the customer and
+      the retry that would have succeeded.
+    * A cancelled subscription keeps access to the end of the paid period.
+      They paid for it.
+    * Dropping to Free never deletes anything. Over-cap data goes read-only,
+      which is handled where storage is enforced, not here.
+    """
+    row = row or {}
+    plan = row.get('plan') or 'free'
+    if plan not in P.TIERS:
+        return 'free'
+    status = (row.get('status') or 'active').lower()
+
+    if status in ('canceled', 'cancelled', 'unpaid', 'incomplete_expired'):
+        end = _as_dt(row.get('current_period_end'))
+        return plan if (end and end > _now()) else 'free'
+
+    if status == 'past_due':
+        since = _as_dt(row.get('updated_at')) or _as_dt(row.get('current_period_end'))
+        if since and _now() - since > timedelta(days=GRACE_DAYS):
+            return 'free'
+        return plan
+
+    if status in ('active', 'trialing'):
+        return plan
+    return 'free'
 
 
 def subscription_for(user_id):
@@ -71,17 +117,16 @@ def subscription_for(user_id):
         return None
     with db.connect() as conn:
         row = conn.one(
-            'SELECT * FROM subscriptions WHERE user_id = ? AND status IN '
-            "('active', 'trialing', 'past_due') ORDER BY id DESC LIMIT 1", (user_id,))
+            'SELECT * FROM subscriptions WHERE user_id = ? AND plan != ? '
+            'ORDER BY id DESC LIMIT 1', (user_id, 'free'))
         if row:
             return dict(row)
         member = conn.one('SELECT org_id FROM org_members WHERE user_id = ? LIMIT 1',
                           (user_id,))
         if member and member['org_id']:
             org_sub = conn.one(
-                'SELECT * FROM subscriptions WHERE org_id = ? AND status IN '
-                "('active', 'trialing', 'past_due') ORDER BY id DESC LIMIT 1",
-                (member['org_id'],))
+                'SELECT * FROM subscriptions WHERE org_id = ? AND plan != ? '
+                'ORDER BY id DESC LIMIT 1', (member['org_id'], 'free'))
             if org_sub:
                 return dict(org_sub)
     return None
@@ -147,6 +192,8 @@ def get_entitlements(user=None, user_id=None):
         'period_end': end,
         'status': (sub or {}).get('status', 'active'),
         'cancel_at_period_end': bool((sub or {}).get('cancel_at_period_end')),
+        'payment_problem': (sub or {}).get('status') == 'past_due',
+        'downgraded': bool(sub) and plan == 'free' and (sub or {}).get('plan') != 'free',
     }
 
 

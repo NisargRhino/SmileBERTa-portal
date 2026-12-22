@@ -19,6 +19,7 @@ import sys
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT)
 
+from config import pricing as PRICING
 from config import site as S                                     # noqa: E402
 from config import tools as T                                    # noqa: E402
 
@@ -75,6 +76,10 @@ def block():
         '  const PROGRAM = %s;' % js_literal(
             {'name': S.PROGRAM_NAME, 'window': S.PROGRAM_WINDOW,
              'demo_day': S.PROGRAM_DEMO_DAY}, 2),
+        '  // Plans, baked in so /pricing renders instantly. The API adds only',
+        '  // what can be bought; it never supplies a number this does not have.',
+        '  const TIERS = %s;' % js_literal(PRICING.TIERS, 2),
+        '  const PACKS = %s;' % js_literal(PRICING.OVERAGE_PACKS, 2),
         '  const LINKS = %s;' % js_literal(
             {'github': S.GITHUB_URL, 'huggingface': S.HUGGINGFACE_URL,
              'linkedin': S.LINKEDIN_URL, 'email': S.FOUNDER_EMAIL}, 2),

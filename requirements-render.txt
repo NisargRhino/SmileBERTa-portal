@@ -36,3 +36,7 @@ openbabel-wheel==3.1.1.23
 psycopg2-binary==2.9.9
 # Bert (the research agent). Imported lazily at runtime, see bert.py.
 anthropic==2.12.0
+
+# Billing (Phase 5). Imported lazily at runtime, see billing.py, and the
+# whole module stays dark without STRIPE_SECRET_KEY.
+stripe==14.4.2

@@ -17,6 +17,7 @@ from werkzeug.security import check_password_hash, generate_password_hash
 import admet
 import bert
 import db
+import billing
 import entitlements
 from config import pricing
 from config import site as SITE
@@ -1162,6 +1163,88 @@ def admin_inquiries(user):
     with db.connect() as conn:
         rows = conn.all('SELECT * FROM lab_inquiries ORDER BY id DESC LIMIT 500')
     return jsonify({'inquiries': [{**r, 'created_at': _iso(r['created_at'])} for r in rows]})
+
+
+# ── Billing (Phase 5) ────────────────────────────────────────────────────────
+
+@app.route('/billing/config', methods=['GET'])
+def billing_config():
+    """What the pricing page may offer. Dark until Stripe is configured."""
+    st = billing.available()
+    return jsonify({
+        'available': st['available'],
+        'message': st.get('message'),
+        'test_mode': st.get('test_mode', False),
+        'buyable': billing.buyable_plans(),
+        'tiers': pricing.TIERS,
+        'packs': pricing.OVERAGE_PACKS,
+    })
+
+
+@app.route('/billing/checkout', methods=['POST'])
+@login_required
+def billing_checkout(user):
+    data = body()
+    plan = str(data.get('plan') or '').strip()
+    cadence = str(data.get('cadence') or 'monthly').strip()
+    if plan not in pricing.TIERS or pricing.TIERS[plan]['price_monthly'] <= 0:
+        return err('Unknown plan')
+    try:
+        return jsonify({'url': billing.checkout_url(user, plan, cadence)})
+    except billing.BillingError as e:
+        return err(str(e), 503)
+    except Exception as e:
+        app.logger.exception('checkout failed')
+        return err('Could not start checkout: %s' % e, 502)
+
+
+@app.route('/billing/pack', methods=['POST'])
+@login_required
+def billing_pack(user):
+    pack_id = str(body().get('pack') or '').strip()
+    try:
+        return jsonify({'url': billing.pack_checkout_url(user, pack_id)})
+    except billing.BillingError as e:
+        return err(str(e), 503)
+    except Exception as e:
+        app.logger.exception('pack checkout failed')
+        return err('Could not start checkout: %s' % e, 502)
+
+
+@app.route('/billing/portal', methods=['POST'])
+@login_required
+def billing_portal(user):
+    """Stripe's Customer Portal. Cancel, upgrade, card, invoices."""
+    try:
+        return jsonify({'url': billing.portal_url(user)})
+    except billing.BillingError as e:
+        return err(str(e), 503)
+    except Exception as e:
+        app.logger.exception('portal failed')
+        return err('Could not open the billing portal: %s' % e, 502)
+
+
+@app.route('/billing/webhook', methods=['POST'])
+def billing_webhook():
+    """The source of truth for what somebody has paid for.
+
+    Not the redirect back from Checkout: a user who closes the tab after
+    paying must still get what they paid for, and a user who edits the
+    success URL must not.
+    """
+    signature = request.headers.get('Stripe-Signature', '')
+    try:
+        event = billing.verify(request.get_data(), signature)
+    except billing.BillingError as e:
+        app.logger.warning('rejected webhook: %s', e)
+        return err('Invalid signature', 400)
+    try:
+        return jsonify(billing.handle(event))
+    except Exception as e:
+        # A 500 tells Stripe to retry, which is what we want, and the handler
+        # is idempotent so a retry is safe.
+        app.logger.exception('webhook handler failed')
+        return err('Handler failed: %s' % e, 500)
 
 
 @app.route('/admin/costs', methods=['GET'])
