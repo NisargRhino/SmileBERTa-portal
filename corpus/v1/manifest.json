@@ -1,0 +1,76 @@
+{
+  "entries_processed": 138275,
+  "complexes_kept": 48150,
+  "rejected": {
+    "no_drug_like_ligand": 66806,
+    "acyclic_likely_additive": 9040,
+    "no_pdb_format": 8294,
+    "known_artefact": 7954,
+    "ligand_incomplete_or_unmatched": 2943,
+    "no_uniprot_mapping": 1766,
+    "no_interactions_detected": 1750,
+    "interaction_typing_failed": 1026,
+    "structure_too_large": 997,
+    "no_component_definition": 602,
+    "error": 74,
+    "ligand_not_in_a_pocket": 38,
+    "crashed_during_processing": 12
+  },
+  "distinct_proteins": 8121,
+  "distinct_ligands": 25043,
+  "interactions_total": 359304,
+  "interactions_by_type": {
+    "Hydrophobic": 95926,
+    "HBAcceptor": 89019,
+    "Anionic": 53826,
+    "HBDonor": 49302,
+    "PiStacking": 43811,
+    "Cationic": 16498,
+    "PiCation": 9353,
+    "XBDonor": 1409,
+    "MetalDonor": 160
+  },
+  "mean_interactions_per_complex": 7.46,
+  "ligand_atoms_total": 1195427,
+  "ligand_atoms_with_an_interaction": 366268,
+  "positive_atom_rate": 0.3064,
+  "sources": [
+    {
+      "id": "chembl",
+      "name": "ChEMBL",
+      "url": "https://www.ebi.ac.uk/chembl/",
+      "licence": "CC BY-SA 3.0",
+      "citation": "Zdrazil B et al. The ChEMBL Database in 2023. Nucleic Acids Res. 2024;52:D1180-D1192.",
+      "used_for": "measured bioactivity, ligand efficiency",
+      "redistribution": "permitted under share-alike; propagates to derived data"
+    },
+    {
+      "id": "pubchem",
+      "name": "PubChem",
+      "url": "https://pubchem.ncbi.nlm.nih.gov",
+      "licence": "public domain (US NIH)",
+      "citation": "Kim S et al. PubChem 2023 update. Nucleic Acids Res. 2023;51:D1373-D1380.",
+      "used_for": "identifier cross-references, supplier counts",
+      "redistribution": "permitted"
+    },
+    {
+      "id": "rcsb_pdb",
+      "name": "RCSB Protein Data Bank",
+      "url": "https://www.rcsb.org",
+      "licence": "CC0 1.0 (public domain)",
+      "citation": "Berman HM et al. The Protein Data Bank. Nucleic Acids Res. 2000;28:235-242.",
+      "used_for": "protein-ligand complexes, crystal poses, contact geometry",
+      "redistribution": "permitted"
+    },
+    {
+      "id": "wwpdb_derived",
+      "name": "wwPDB derived data (resolu.idx)",
+      "url": "https://files.wwpdb.org/pub/pdb/derived_data/index/",
+      "licence": "CC0 1.0 (public domain)",
+      "citation": "Berman H, Henrick K, Nakamura H. Announcing the worldwide Protein Data Bank. Nat Struct Biol. 2003;10:980.",
+      "used_for": "authoritative resolution per entry, in one bulk file",
+      "redistribution": "permitted"
+    }
+  ],
+  "generated": "2026-11-27 19:57:59"
+}
