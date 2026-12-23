@@ -140,7 +140,11 @@
       if (!card.querySelector('.why')) {
         const why = document.createElement('div');
         why.className = 'why';
+        // "Not quite" would be wrong when the number was right and only the
+        // run is missing, which is the one case a practical item can fail on
+        // without the answer being wrong.
         why.innerHTML = (item.correct ? '<strong style="color:var(--green)">Correct.</strong> '
+          : item.needs_run ? '<strong style="color:var(--amber,#f59e0b)">Run it first.</strong> '
           : '<strong style="color:var(--red,#ef4444)">Not quite.</strong> ')
           + esc(item.why || '')
           + (item.expected ? ` <span class="muted">Expected around ${esc(item.expected)}.</span>` : '');

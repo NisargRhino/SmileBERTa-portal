@@ -28,6 +28,7 @@ File format, one per unit:
     ```
 """
 import json
+from datetime import datetime, timedelta
 import os
 import re
 
@@ -261,11 +262,68 @@ def _submitted(answers):
     return {}
 
 
-def grade(u, answers):
+RUN_WINDOW_DAYS = 30
+
+
+def has_run(conn, user_id, tool, since_days=RUN_WINDOW_DAYS):
+    """Did this student actually run that tool recently?
+
+    The brief says a practical item is checked against the student's real run,
+    not against a number they typed. Without this, "dock benzamidine into 3PTB
+    and report the score" is answered by reading the answer off a classmate,
+    and the one part of the Academy designed to land a student inside the
+    product lands nobody anywhere.
+
+    Two records are checked and either counts. `usage_events` is written by
+    the metering for every metered call and is the harder of the two to
+    arrange by accident; `items` is where a saved artifact lands. A run that
+    was metered but never saved still counts, because running is what was
+    asked for and saving is optional.
+
+    Returns None, never False, when it cannot tell. The caller treats "cannot
+    tell" as "do not block": failing a student over a database hiccough is
+    worse than letting one through.
+    """
+    if conn is None or not user_id or not tool:
+        return None
+    want = str(tool).strip().lower().replace('-', '_')
+    if not want:
+        return None
+    try:
+        cutoff = datetime.utcnow() - timedelta(days=since_days)
+        # Matched in Python, not with a LIKE, because the two names do not
+        # line up in either direction: a question says `tool: "docking"`, the
+        # metering writes `tool: "dock"` and `resource: "docking_jobs"`, and
+        # `'%docking%'` matches none of them. Either name containing the other
+        # is a match, with a floor of four characters so "dock" cannot be
+        # satisfied by something unrelated and short.
+        rows = conn.all(
+            'SELECT DISTINCT tool, resource FROM usage_events '
+            'WHERE user_id = ? AND created_at >= ?', (user_id, cutoff))
+        for r in rows or ():
+            for name in (r.get('tool'), r.get('resource')):
+                if not name:
+                    continue
+                got = str(name).strip().lower().replace('-', '_').lstrip('/')
+                if len(got) >= 4 and (got in want or want in got):
+                    return True
+        row = conn.one(
+            'SELECT COUNT(*) AS n FROM items WHERE user_id = ? AND kind = ? '
+            'AND created_at >= ?', (user_id, want, cutoff))
+        return bool(row and row['n'])
+    except Exception:
+        return None
+
+
+def grade(u, answers, conn=None, user_id=None):
     """Grade a submission. The answers never leave the server before this.
 
     Returns the score, whether it passed, and per-question feedback with the
     explanation, which is the part that actually teaches.
+
+    `conn` and `user_id` are optional so grading stays testable without a
+    database. Given them, a practical item also checks that the student really
+    ran the tool, which is what makes it practical.
     """
     answers = _submitted(answers)
     results = []
@@ -275,12 +333,27 @@ def grade(u, answers):
         ok = False
         if q['kind'] == 'practical':
             try:
-                ok = abs(float(given) - q['answer']) <= q['tolerance']
+                in_band = abs(float(given) - q['answer']) <= q['tolerance']
             except (TypeError, ValueError):
-                ok = False
-            results.append({'index': i, 'correct': ok, 'why': q['why'],
-                            'expected': '%s ± %s %s' % (q['answer'], q['tolerance'],
-                                                            q.get('unit', ''))})
+                in_band = False
+            ran = has_run(conn, user_id, q.get('tool'))
+            # `ran is False` is the only blocking case. None means the check
+            # could not be made, and nobody is failed for that.
+            ok = bool(in_band) and ran is not False
+            item = {'index': i, 'correct': ok, 'why': q['why'],
+                    'expected': '%s ± %s %s' % (q['answer'], q['tolerance'],
+                                                q.get('unit', '')),
+                    'ran_the_tool': ran}
+            if in_band and ran is False:
+                # Flagged so the page does not lead with "Not quite" over a
+                # number that was in fact right.
+                item['needs_run'] = True
+                item['why'] = (
+                    'That number is in the right band, but there is no record of '
+                    'you running %s in the last %d days. This question is '
+                    'answered by running it. Run it and submit again. '
+                    % (q.get('tool') or 'the tool', RUN_WINDOW_DAYS)) + q['why']
+            results.append(item)
         else:
             try:
                 ok = int(given) == q['answer']
@@ -444,11 +517,15 @@ def mastery_questions(c):
     return items
 
 
-def grade_mastery(c, answers):
-    """Grade the whole-course test."""
+def grade_mastery(c, answers, conn=None, user_id=None):
+    """Grade the whole-course test.
+
+    The practical items in a mastery test are the ones that most need to be
+    real, so the connection is threaded through to grade() the same way.
+    """
     pairs = mastery_questions(c)
     pseudo = {'questions': [q for _u, q in pairs]}
-    result = grade(pseudo, answers)
+    result = grade(pseudo, answers, conn=conn, user_id=user_id)
     for i, (u, _q) in enumerate(pairs):
         if i < len(result['results']):
             result['results'][i]['unit'] = u['title']

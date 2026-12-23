@@ -30,6 +30,7 @@ import library
 import academy
 import metrics
 import orgs
+import outreach
 from config import pricing
 from config import site as SITE
 import dock_ticket
@@ -1378,7 +1379,14 @@ def academy_check(course_slug, unit_slug):
     index = [x['slug'] for x in c['units']].index(unit_slug)
     if index > 0 and not _academy_unlocked(user):
         return err('That unit is not unlocked on your plan.', 402)
-    result = academy.grade(u, body().get('answers') or {})
+    # The connection and the user let practical items check that the student
+    # really ran the tool, instead of trusting a typed number. An anonymous
+    # submission has no runs to look up, so has_run returns None and nobody
+    # is blocked: the first unit of each course is open to signed-out
+    # visitors and must stay answerable.
+    with db.connect() as conn:
+        result = academy.grade(u, body().get('answers') or {},
+                               conn=conn, user_id=(user or {}).get('id'))
     if user:
         with db.connect() as conn:
             academy.record_attempt(conn, user['id'], c['slug'], u['slug'], result)
@@ -1406,7 +1414,9 @@ def academy_mastery_submit(user, course_slug):
     if not _academy_unlocked(user):
         return jsonify({'error': 'The mastery test and certificates need a plan.',
                         'locked': True, 'upgrade': '/pricing'}), 402
-    result = academy.grade_mastery(c, body().get('answers') or {})
+    with db.connect() as conn:
+        result = academy.grade_mastery(c, body().get('answers') or {},
+                                       conn=conn, user_id=(user or {}).get('id'))
     if result['passed']:
         with db.connect() as conn:
             result['certificate'] = academy.issue_certificate(
@@ -2080,6 +2090,61 @@ def admin_inquiry_update(user, inquiry_id):
     if not row:
         return err('No such inquiry', 404)
     return jsonify({'inquiry': {**row, 'created_at': _iso(row['created_at'])}})
+
+
+# ── Outreach: activation and nudge emails (Phase 10.2, Phase 9.3) ────────────
+# Selection and sending live in outreach.py. These routes are what runs them,
+# and the unsubscribe, which must work without an account.
+
+@app.route('/admin/outreach', methods=['GET'])
+@login_required
+def admin_outreach_preview(user):
+    """Who would be written to, without sending anything."""
+    if not is_admin_name(user['username']):
+        return err('Admins only', 403)
+    with db.connect() as conn:
+        preview = outreach.run(conn, None, SITE.SITE_URL, dry_run=True)
+    return jsonify({
+        **preview,
+        'smtp_configured': bool(os.environ.get('SMTP_HOST')),
+        'note': ('Nothing is scheduled on this deployment. These emails are sent '
+                 'only when something calls POST /admin/outreach, so until a cron '
+                 'or a scheduled job does, none go out.'),
+    })
+
+
+@app.route('/admin/outreach', methods=['POST'])
+@login_required
+def admin_outreach_send(user):
+    """Send what is due. One email per person per reason, ever."""
+    if not is_admin_name(user['username']):
+        return err('Admins only', 403)
+    if not os.environ.get('SMTP_HOST'):
+        return err('No SMTP is configured, so nothing can be sent. Set SMTP_HOST '
+                   'and the rest of the SMTP_* variables first.', 400)
+    with db.connect() as conn:
+        result = outreach.run(
+            conn,
+            lambda to, subject, text: _send_email(to, subject, text),
+            SITE.SITE_URL)
+    return jsonify(result)
+
+
+@app.route('/unsubscribe', methods=['GET', 'POST'])
+def unsubscribe_route():
+    """Turn off outreach for whoever holds this token.
+
+    No account needed and nothing is revealed about an address that does not
+    match: an unknown token gets the same answer as a known one, so this
+    cannot be used to test whether somebody has signed up.
+    """
+    token = (request.args.get('t') or (body() or {}).get('t') or '').strip()
+    with db.connect() as conn:
+        outreach.unsubscribe(conn, token)
+    return jsonify({'ok': True,
+                    'message': 'You will not receive any more email from '
+                               'SmileBERTa. Your account and your work are '
+                               'untouched.'})
 
 
 # ── API keys (Phase 4.2 api_calls_per_month, Phase 10.3) ─────────────────────

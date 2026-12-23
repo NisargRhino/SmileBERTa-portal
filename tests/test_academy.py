@@ -459,5 +459,100 @@ class StatedCounts(unittest.TestCase):
                            found.group(1) if found else '', actual, correct))
 
 
+class PracticalItemsCheckTheRun(unittest.TestCase):
+    """A practical item is answered by running the tool, not by typing a number.
+
+    The brief asks for exactly this: "The grader accepts a tolerance band and
+    checks the user's actual run in the results library." Without the second
+    half, the one part of the Academy designed to land a student inside the
+    product is answered by reading the number off a classmate.
+    """
+
+    Q = {'kind': 'practical', 'q': 'Dock it and report the RMSD.',
+         'answer': 1.0, 'tolerance': 1.0, 'unit': 'A', 'tool': 'docking',
+         'why': 'Benzamidine in trypsin redocks well.'}
+
+    def setUp(self):
+        self.conn = db.connect()
+        self.uid = self.conn.insert(
+            'INSERT INTO users (username, password_hash) VALUES (?, ?)',
+            ('practical-%d' % id(self), 'x'))
+        self.conn.commit()
+
+    def tearDown(self):
+        self.conn.execute('DELETE FROM usage_events WHERE user_id = ?', (self.uid,))
+        self.conn.execute('DELETE FROM items WHERE user_id = ?', (self.uid,))
+        self.conn.execute('DELETE FROM users WHERE id = ?', (self.uid,))
+        self.conn.commit()
+        self.conn.close()
+
+    def _grade(self, given):
+        return academy.grade({'questions': [dict(self.Q)]}, {'0': given},
+                             conn=self.conn, user_id=self.uid)['results'][0]
+
+    def _meter(self, tool, resource):
+        self.conn.execute(
+            'INSERT INTO usage_events (user_id, ident, resource, tool, units) '
+            'VALUES (?, ?, ?, ?, ?)',
+            (self.uid, 'u:%d' % self.uid, resource, tool, 1))
+        self.conn.commit()
+
+    def test_the_right_number_without_a_run_does_not_pass(self):
+        r = self._grade('1.2')
+        self.assertFalse(r['correct'])
+        self.assertIs(r['ran_the_tool'], False)
+        self.assertIn('no record of you running', r['why'])
+
+    def test_the_right_number_with_a_run_passes(self):
+        self._meter('dock', 'docking_jobs')
+        r = self._grade('1.2')
+        self.assertTrue(r['correct'])
+        self.assertIs(r['ran_the_tool'], True)
+
+    def test_a_run_does_not_excuse_a_wrong_number(self):
+        self._meter('dock', 'docking_jobs')
+        self.assertFalse(self._grade('9.9')['correct'])
+
+    def test_the_tool_name_need_not_match_exactly(self):
+        """A question says "docking"; the meter writes "dock"."""
+        self._meter('/dock', 'docking_jobs')
+        self.assertIs(academy.has_run(self.conn, self.uid, 'docking'), True)
+
+    def test_another_tool_does_not_count(self):
+        self._meter('admet', 'prediction_tools')
+        self.assertIs(academy.has_run(self.conn, self.uid, 'docking'), False)
+        self.assertIs(academy.has_run(self.conn, self.uid, 'admet'), True)
+
+    def test_a_saved_artifact_counts_as_a_run(self):
+        self.conn.execute(
+            'INSERT INTO items (user_id, kind, name, data, bytes) '
+            'VALUES (?, ?, ?, ?, ?)', (self.uid, 'docking', 'run', '{}', 5))
+        self.conn.commit()
+        self.assertIs(academy.has_run(self.conn, self.uid, 'docking'), True)
+
+    def test_an_old_run_does_not_count(self):
+        self.conn.execute(
+            'INSERT INTO items (user_id, kind, name, data, bytes, created_at) '
+            "VALUES (?, ?, ?, ?, ?, datetime('now', '-400 days'))",
+            (self.uid, 'docking', 'ancient', '{}', 5))
+        self.conn.commit()
+        self.assertIs(academy.has_run(self.conn, self.uid, 'docking'), False)
+
+    def test_an_unanswerable_check_does_not_block(self):
+        """None, never False: nobody is failed over a database hiccough."""
+        self.assertIsNone(academy.has_run(None, self.uid, 'docking'))
+        self.assertIsNone(academy.has_run(self.conn, None, 'docking'))
+        self.assertIsNone(academy.has_run(self.conn, self.uid, None))
+        r = academy.grade({'questions': [dict(self.Q)]}, {'0': '1.2'})
+        self.assertTrue(r['results'][0]['correct'],
+                        'grading without a database must still work')
+
+    def test_a_signed_out_visitor_is_not_blocked(self):
+        """The first unit of every course is open and must stay answerable."""
+        r = academy.grade({'questions': [dict(self.Q)]}, {'0': '1.2'},
+                          conn=self.conn, user_id=None)
+        self.assertTrue(r['results'][0]['correct'])
+
+
 if __name__ == '__main__':
     unittest.main(verbosity=2)
