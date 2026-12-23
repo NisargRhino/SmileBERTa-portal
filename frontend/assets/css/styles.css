@@ -134,6 +134,27 @@ code, .mono { font-family: var(--mono); font-size: .88em; }
 .nav-menu .mi-icon svg { width: 18px; height: 18px; }
 .nav-menu .mi-title { font-weight: 600; font-size: .9rem; display: block; }
 .nav-menu .mi-desc { font-size: .78rem; color: var(--muted); display: block; line-height: 1.4; }
+
+/* Tools menu: searchable and scrollable.
+   Past about a dozen entries the menu grew taller than the viewport and the
+   last tools sat off the bottom of the screen, unreachable. The list is now
+   capped and scrolls, with a filter box above it and a fixed footer link
+   below, so the registry can keep growing without the menu swallowing the
+   page. The cap is in vh so it adapts to short laptop screens. */
+.nav-menu-tools { min-width: 400px; display: flex; flex-direction: column; max-height: min(70vh, 620px); }
+.menu-search { display: flex; align-items: center; gap: 8px; padding: 8px 10px; margin: 2px 2px 6px; border-radius: 10px; background: rgba(255,255,255,.04); border: 1px solid var(--border-strong); }
+.menu-search svg { width: 16px; height: 16px; color: var(--muted); flex-shrink: 0; }
+.menu-search input { flex: 1; background: none; border: 0; outline: none; color: var(--text); font: inherit; font-size: .88rem; padding: 0; min-width: 0; }
+.menu-search input::placeholder { color: var(--muted); }
+.menu-search:focus-within { border-color: var(--cyan); }
+.menu-scroll { overflow-y: auto; overscroll-behavior: contain; flex: 1; min-height: 0; scrollbar-width: thin; }
+.menu-empty { padding: 14px 12px; margin: 0; font-size: .84rem; color: var(--muted); }
+.menu-empty a { display: inline !important; padding: 0 !important; color: var(--cyan); text-decoration: underline; }
+/* A footer link that stays put while the list above it scrolls. */
+.nav-menu .menu-foot { margin-top: 6px; border-top: 1px solid var(--border-strong); border-radius: 0; padding-top: 12px; flex-shrink: 0; }
+/* The lead item of a menu, for the one entry the menu is really about. */
+.nav-menu .mi-lead { background: var(--grad-soft); border: 1px solid rgba(59,130,246,.22); margin-bottom: 6px; }
+.nav-menu .mi-lead .mi-title { font-size: .95rem; }
 .nav-right { display: flex; align-items: center; gap: 10px; margin-left: auto; }
 .api-pill { display: inline-flex; align-items: center; gap: 7px; font-size: .74rem; color: var(--muted); padding: 5px 10px; border: 1px solid var(--border); border-radius: 99px; white-space: nowrap; }
 .api-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--faint); }

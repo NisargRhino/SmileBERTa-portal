@@ -97,6 +97,16 @@
     lock: '<rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/>',
     cpu: '<rect x="4" y="4" width="16" height="16" rx="2"/><rect x="9" y="9" width="6" height="6"/><path d="M9 1v3M15 1v3M9 20v3M15 20v3M20 9h3M20 14h3M1 9h3M1 14h3"/>',
     activity: '<path d="M22 12h-4l-3 9L9 3l-3 9H2"/>',
+    // `star` was called for the Academy entry for as long as that entry
+    // existed, but no such key was ever defined. `P[name] || ''` renders an
+    // empty <svg>, so the Academy was the one menu item with a blank space
+    // where every sibling had a glyph, and nothing failed loudly enough to
+    // show it. A test now asserts every icon() call site resolves to a path.
+    star: '<path d="m12 2.8 2.9 5.9 6.5.9-4.7 4.6 1.1 6.5-5.8-3-5.8 3 1.1-6.5L2.6 9.6l6.5-.9z"/>',
+    // The Academy's own mark: a mortarboard, for a course or the Academy itself.
+    cap: '<path d="M2 9.5 12 5l10 4.5-10 4.5z"/><path d="M6 11.7v4.1c0 1.5 2.7 2.7 6 2.7s6-1.2 6-2.7v-4.1"/><path d="M22 9.5V15"/>',
+    // Completion, for the Academy's progress surfaces.
+    trophy: '<path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0z"/><path d="M7 6H4.5A1.5 1.5 0 0 0 3 7.5 3.5 3.5 0 0 0 6.5 11H7M17 6h2.5A1.5 1.5 0 0 1 21 7.5 3.5 3.5 0 0 1 17.5 11H17"/>',
   };
   function icon(name, cls = '') {
     return `<svg class="${cls}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${P[name] || ''}</svg>`;
@@ -844,12 +854,15 @@
     <nav class="nav" id="site-nav"><div class="container container-wide nav-inner">
       <a class="brand" href="./" aria-label="SmileBERTa home">${LOGO}<span>Smile<b>BERT</b>a</span></a>
       <div class="nav-links">
-        <div class="nav-drop" data-drop><button type="button" aria-haspopup="true">Tools ${icon('chevron')}</button><div class="nav-menu">${menuItems(TOOLS)}<a href="tools"><span class="mi-icon">${icon('search')}</span><span><span class="mi-title">All tools</span><span class="mi-desc">Search and filter every tool</span></span></a></div></div>
-        <div class="nav-drop" data-drop><button type="button" aria-haspopup="true">Learn ${icon('chevron')}</button><div class="nav-menu">${menuItems(LEARN)}<a href="learn"><span class="mi-icon">${icon('book')}</span><span><span class="mi-title">All guides</span><span class="mi-desc">The science behind every tool</span></span></a><a href="academy"><span class="mi-icon">${icon('star')}</span><span><span class="mi-title">Academy</span><span class="mi-desc">Three courses, free to start</span></span></a></div></div>
+        <div class="nav-drop nav-drop-tools" data-drop><button type="button" aria-haspopup="true">Tools ${icon('chevron')}</button><div class="nav-menu nav-menu-tools">
+          <div class="menu-search">${icon('search')}<input type="search" placeholder="Search ${TOOLS.length} tools…" aria-label="Search tools" data-tool-filter autocomplete="off"></div>
+          <div class="menu-scroll" data-tool-list>${menuItems(TOOLS)}<p class="menu-empty" data-tool-empty hidden>No tool matches that. <a href="tools">Browse all ${TOOLS.length}</a>.</p></div>
+          <a class="menu-foot" href="tools"><span class="mi-icon">${icon('grid')}</span><span><span class="mi-title">All ${TOOLS.length} tools</span><span class="mi-desc">Search and filter every tool</span></span></a></div></div>
+        <div class="nav-drop" data-drop><button type="button" aria-haspopup="true">Academy ${icon('chevron')}</button><div class="nav-menu"><a class="mi-lead" href="academy"><span class="mi-icon">${icon('cap')}</span><span><span class="mi-title">SmileBERTa Academy</span><span class="mi-desc">Every guide, quiz and course in one place</span></span></a>${menuItems(LEARN)}<a class="menu-foot" href="academy#courses"><span class="mi-icon">${icon('trophy')}</span><span><span class="mi-title">All courses and progress</span><span class="mi-desc">Track what you have finished</span></span></a></div></div>
         <a class="nav-link nav-bert ${page === 'bert' ? 'active' : ''}" href="bert">${icon('sparkles')} Bert</a>
         <a class="nav-link ${page === 'workspace' ? 'active' : ''}" href="workspace">Workspace</a>
+        <a class="nav-link ${page === 'library' ? 'active' : ''}" href="library">Library</a>
         <a class="nav-link ${page === 'pricing' ? 'active' : ''}" href="pricing">Pricing</a>
-        <a class="nav-link" href="about">About</a>
       </div>
       <div class="nav-right">
         <span class="api-pill unknown" title="${esc(API)}"><span class="api-dot"></span><span class="api-label">Connecting…</span></span>
@@ -858,7 +871,9 @@
               <div class="nav-menu"><div style="padding:10px 12px 6px"><div class="muted" style="font-size:.74rem">Signed in as</div><div style="font-weight:600">${esc(user)}</div></div>
               <a href="workspace"><span class="mi-icon">${icon('folder')}</span><span><span class="mi-title">My workspace</span><span class="mi-desc">Saved molecules, runs and structures</span></span></a>
               <a href="library"><span class="mi-icon">${icon('book')}</span><span><span class="mi-title">Library</span><span class="mi-desc">Conversations, prompts and projects</span></span></a>
-              ${auth.isAdmin() ? `<a href="admin"><span class="mi-icon">${icon('lock')}</span><span><span class="mi-title">Admin dashboard</span><span class="mi-desc">Users, activity and server health</span></span></a>` : ''}
+              <a href="academy"><span class="mi-icon">${icon('cap')}</span><span><span class="mi-title">My Academy</span><span class="mi-desc">Courses, progress and certificates</span></span></a>
+              ${auth.isAdmin() ? `<a href="admin"><span class="mi-icon">${icon('lock')}</span><span><span class="mi-title">Admin dashboard</span><span class="mi-desc">Users, activity and server health</span></span></a>
+              <a href="metrics"><span class="mi-icon">${icon('activity')}</span><span><span class="mi-title">Business metrics</span><span class="mi-desc">Signups, MRR, churn and unit economics</span></span></a>` : ''}
               <a href="#" data-signout><span class="mi-icon">${icon('logout')}</span><span><span class="mi-title">Sign out</span></span></a>
               <div data-usage-meter></div></div></div>`
           : `<a class="btn btn-ghost btn-sm" href="${auth.loginUrl()}">Sign in</a><a class="btn btn-primary btn-sm" href="login?mode=register">Get started</a>`}
@@ -868,8 +883,8 @@
     <div class="mobile-menu" id="mobile-menu">
       <h6>Agent</h6><a href="bert">Ask Bert</a>
       <h6>Tools</h6>${TOOLS.map((t) => `<a href="${t.href}">${t.title}</a>`).join('')}
-      <h6>Learn</h6>${LEARN.map((t) => `<a href="${t.href}">${t.title}</a>`).join('')}
-      <h6>Account</h6><a href="workspace">Workspace</a><a href="library">Library</a>${auth.isAdmin() ? '<a href="admin">Admin dashboard</a>' : ''}${user ? '<a href="#" data-signout>Sign out</a>' : '<a href="login">Sign in</a>'}
+      <h6>Academy</h6><a href="academy">SmileBERTa Academy</a>${LEARN.map((t) => `<a href="${t.href}">${t.title}</a>`).join('')}
+      <h6>Account</h6><a href="workspace">Workspace</a><a href="library">Library</a><a href="pricing">Pricing</a><a href="about">About</a>${auth.isAdmin() ? '<a href="admin">Admin dashboard</a><a href="metrics">Business metrics</a>' : ''}${user ? '<a href="#" data-signout>Sign out</a>' : '<a href="login">Sign in</a>'}
     </div>`;
     const canHover = () => matchMedia('(hover: hover)').matches;
     $$('#site-nav [data-drop]').forEach((d) => {
@@ -891,6 +906,7 @@
     });
     document.addEventListener('click', () => $$('[data-drop]').forEach((x) => x.classList.remove('open')));
     $$('[data-signout]').forEach((a) => a.addEventListener('click', (e) => { e.preventDefault(); auth.signOut(); }));
+    wireToolFilter();
 
     // The meter loads when the account menu is first opened. Doing it on
     // every page load would be a request nobody asked for.
@@ -908,6 +924,55 @@
     setStatus(status.state);
   }
   renderNav.refresh = renderNav;
+
+  // ── Tool search inside the Tools menu ─────────────────────────────────────
+  // The menu lists every tool, and once the registry passed about a dozen the
+  // list grew taller than the viewport, so the last entries were simply off
+  // the bottom of the screen with no way to reach them. The menu now scrolls
+  // and filters: typing narrows the list, Enter opens the first match, and
+  // Escape clears. Matching covers the title, the one-line description and the
+  // registry's tags, so "pocket", "pdb" or "admet" all find something even
+  // when the word is not in the tool's name.
+  function wireToolFilter() {
+    const input = $('[data-tool-filter]');
+    const list = $('[data-tool-list]');
+    if (!input || !list) return;
+    const rows = Array.from(list.querySelectorAll('a'));
+    const empty = $('[data-tool-empty]');
+    // Build the haystack once. TOOLS carries the tags; the rendered row does
+    // not, so pair them by position rather than re-reading the DOM each key.
+    const hay = rows.map((row, i) => {
+      const t = TOOLS[i] || {};
+      return [t.title, t.desc, t.long, t.category, (t.tags || []).join(' ')]
+        .filter(Boolean).join(' ').toLowerCase();
+    });
+    const apply = () => {
+      const q = input.value.trim().toLowerCase();
+      let shown = 0;
+      rows.forEach((row, i) => {
+        const hit = !q || hay[i].includes(q);
+        row.hidden = !hit;
+        if (hit) shown += 1;
+      });
+      if (empty) empty.hidden = shown !== 0;
+    };
+    input.addEventListener('input', apply);
+    input.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') { input.value = ''; apply(); input.blur(); return; }
+      if (e.key !== 'Enter') return;
+      const first = rows.find((r) => !r.hidden);
+      if (first) location.href = first.getAttribute('href');
+    });
+    // Opening the menu with a pointer should land the caret in the box, but
+    // only where there is a keyboard worth landing it in: on a phone this
+    // would throw up the on-screen keyboard over the very list it filters.
+    const drop = input.closest('[data-drop]');
+    if (drop) {
+      drop.addEventListener('mouseenter', () => {
+        if (matchMedia('(hover: hover)').matches && window.innerWidth > 900) input.focus();
+      });
+    }
+  }
 
   // ── Backers strip ─────────────────────────────────────────────────────────
   // Text pills, deliberately. The wording names an accelerator cohort and a
