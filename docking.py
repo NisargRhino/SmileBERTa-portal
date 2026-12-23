@@ -781,11 +781,14 @@ def _run_screen(job_id, spec):
             'elapsed_seconds': round(time.time() - started),
             'basis': ('Ranked by AutoDock Vina affinity in one pocket with one '
                       'receptor preparation, which is the one comparison these '
-                      'scores support. Ligand efficiency is the affinity '
-                      'divided by heavy atom count, and is usually the more '
-                      'honest ranking: Vina scores grow with molecular size, '
-                      'so ranking on affinity alone finds the biggest molecule '
-                      'in the set.'),
+                      'scores support. Ligand efficiency, the affinity divided '
+                      'by heavy atom count, is shown beside it because the two '
+                      'mislead in opposite directions: Vina scores grow with '
+                      'molecular size, so affinity alone favours the biggest '
+                      'molecule in the set, while efficiency favours the '
+                      'smallest and will happily rank ethanol first. Read both '
+                      'columns, and compare molecules of similar size to each '
+                      'other.'),
             'caveat': ('A docking score is not a prediction of activity. This '
                        'orders a set for which compounds to look at first, and '
                        'a hit list from it still has to be tested. One pose '

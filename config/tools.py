@@ -132,8 +132,9 @@ TOOLS = [
             'agreement means the pose does not rest on one scoring function, which is '
             'something a single score can never tell you. Paste one SMILES per line to '
             'screen a set instead: the receptor is prepared once, every ligand is docked '
-            'into the same box, and the table ranks them by affinity and by ligand '
-            'efficiency, which is usually the more honest order.'),
+            'into the same box, and the table ranks them by affinity with ligand '
+            'efficiency beside it, because affinity alone favours the biggest '
+            'molecule in a set and efficiency alone favours the smallest.'),
         'tier': 'free',
         'cost_class': 'docking',
         'icon': 'target',
