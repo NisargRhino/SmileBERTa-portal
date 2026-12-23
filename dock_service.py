@@ -9,6 +9,7 @@ import time
 from flask import Flask, jsonify, make_response, request
 from flask_cors import CORS
 
+import dock_ticket
 import docking
 import redock
 
@@ -59,10 +60,18 @@ def dock_submit():
         # same prepared inputs, so it is charged as one and a half jobs against
         # the hourly allowance rather than one.
         consensus = bool(body.get('consensus'))
+        # The queue band comes from a signed ticket the API issued, because
+        # this service has no database and cannot know who is calling. An
+        # absent, forged or stale ticket is the free band, never better, so a
+        # misconfiguration costs a paying user their queue position instead of
+        # handing everybody priority. See dock_ticket.py.
+        band = dock_ticket.band_of(request.headers.get('X-Dock-Ticket')
+                                   or body.get('ticket'))
         return jsonify({'job_id': docking.submit(body,
                                                  ip=docking.client_ip(request),
                                                  cid=docking.client_id(request),
                                                  consensus=consensus,
+                                                 priority=band,
                                                  rate_weight=1.5 if consensus else 1.0)})
     except docking.DockingError as e:
         return jsonify({'error': str(e)}), 400

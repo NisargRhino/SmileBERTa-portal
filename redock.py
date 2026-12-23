@@ -658,7 +658,10 @@ def start(pdb_id, exhaustiveness, num_poses, user_id=None, ip=None, cid=None):
          'exhaustiveness': exhaustiveness, 'num_modes': num_poses},
         user_id=user_id, ip=ip, cid=cid,
         validation={'crystal_sdf': prep['crystal_sdf']},
-        priority=1, rate_weight=0.5)
+        # Last in the queue, behind every real dock on any plan. A
+        # validation run is a self-check and must never delay somebody's
+        # actual work; it was priority 1 when 1 was the lowest band.
+        priority=docking.PRIORITY_VALIDATION, rate_weight=0.5)
     meta = {k: v for k, v in prep.items() if k != 'receptor_pdb'}
     meta['settings'] = {'exhaustiveness': exhaustiveness, 'num_poses': num_poses}
     meta['cache_key'] = key

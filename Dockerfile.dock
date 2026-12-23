@@ -43,7 +43,7 @@ RUN set -eux; \
 
 COPY requirements-dock.txt .
 RUN pip install --no-cache-dir -r requirements-dock.txt
-COPY docking.py chem_tools.py redock.py db.py dock_service.py ./
+COPY docking.py chem_tools.py redock.py db.py dock_service.py dock_ticket.py ./
 # Defaults suit a 4-core host: two concurrent docking jobs on two cores each, so one
 # job's single-threaded prep (Open Babel, ETKDG) overlaps another job's Vina search.
 ENV PYTHONUNBUFFERED=1 VINA_CPU=2 DOCK_CONCURRENCY=2 DOCK_NICE=0 VINA_MEM_MB=2048

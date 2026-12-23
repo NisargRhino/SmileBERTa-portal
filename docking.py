@@ -115,6 +115,23 @@ CONSENSUS_MARGINAL_A = 3.0
 # and labels the comparison as not independent.
 SMINA_SCORING = os.environ.get('SMINA_SCORING', 'vinardo') or None
 
+# ── Queue priority ───────────────────────────────────────────────────────────
+# Lower runs first. The queue has always been a priority queue, but nothing
+# read a subscriber's plan, so `docking_queue: priority` on the Researcher and
+# Lab tiers sat in pricing.UNBUILT: the row was struck through on the pricing
+# page because a paying user queued exactly like a free one.
+#
+# Three bands, and the gap between them is deliberate rather than 0/1/2 so a
+# band can be inserted later without renumbering saved behaviour.
+#
+# A priority seat is not a reserved core. Everything already running keeps
+# running: this decides who is next off the queue, not who gets interrupted.
+# On a two-core box with an empty queue it changes nothing at all, which is the
+# honest thing to say about it and is what the pricing page now says.
+PRIORITY_PAID = 0
+PRIORITY_FREE = 10
+PRIORITY_VALIDATION = 20     # redocking checks yield to everybody's real work
+
 MAX_BOX = 40.0
 MAX_RECEPTOR_ATOMS = 40000
 JOB_TTL = 3 * 3600

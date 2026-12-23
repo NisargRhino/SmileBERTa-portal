@@ -31,6 +31,7 @@ import metrics
 import orgs
 from config import pricing
 from config import site as SITE
+import dock_ticket
 import docking
 import models
 import notebooks
@@ -968,6 +969,46 @@ def drug_classes():
 
 # ── Docking ──────────────────────────────────────────────────────────────────
 
+def _dock_priority(user):
+    """Which queue band this caller's plan buys.
+
+    This is what took `docking_queue` out of pricing.UNBUILT. The queue has
+    always been a priority queue; nothing read the plan, so "priority queue"
+    on the Researcher and Lab tiers was struck through on the pricing page
+    because a paying subscriber waited exactly as long as a free one.
+
+    `pricing.TIERS[plan]['docking_queue']` is the single source of truth, so
+    changing a tier's queue band is a config edit, not a code change here.
+    """
+    if not user:
+        return docking.PRIORITY_FREE
+    tier = pricing.TIERS.get(_plan_of(user)) or pricing.TIERS['free']
+    return (docking.PRIORITY_PAID if tier.get('docking_queue') == 'priority'
+            else docking.PRIORITY_FREE)
+
+
+@app.route('/dock/ticket', methods=['GET'])
+def dock_ticket():
+    """A short-lived, signed assertion of this caller's queue band.
+
+    The docking host has no database and cannot know who is calling, so the
+    API signs the band and the browser carries it over. The ticket names no
+    user and grants nothing but a place in a queue; see dock_ticket.py.
+    """
+    user = current_user()
+    band = _dock_priority(user)
+    ticket = dock_ticket.issue(band)
+    return jsonify({
+        'ticket': ticket,
+        'band': band,
+        'priority': band == docking.PRIORITY_PAID,
+        'available': dock_ticket.available(),
+        'message': (None if dock_ticket.available() else
+                    'Queue priority is not configured on this deployment, so '
+                    'every job is first come, first served.'),
+    })
+
+
 @app.route('/dock/engines', methods=['GET'])
 def dock_engines():
     """Which docking engines are installed. Mirrored from the dock service.
@@ -988,6 +1029,7 @@ def dock_submit():
         job_id = docking.submit(data, user['id'] if user else None,
                                 ip=docking.client_ip(request), cid=docking.client_id(request),
                                 consensus=consensus,
+                                priority=_dock_priority(user),
                                 rate_weight=1.5 if consensus else 1.0)
         return jsonify({'job_id': job_id})
     except docking.DockingError as e:

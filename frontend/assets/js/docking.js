@@ -361,6 +361,14 @@
       const body = { receptor_pdb: receptor.text, chains, center: c, size: s, exhaustiveness: +$('#exh').value, num_modes: +$('#modes').value };
       const wantConsensus = !!($('#consensus') && $('#consensus').checked && !$('#consensus').disabled);
       if (wantConsensus) body.consensus = true;
+      // A signed assertion of this account's queue band. The docking host has
+      // no database, so the API vouches for the plan and the browser carries
+      // the ticket over. Absent or rejected, the host uses the free band, so
+      // failing to get one costs a queue position and nothing else.
+      try {
+        const t = await api('/dock/ticket', { method: 'GET', timeout: 15000 });
+        if (t && t.ticket) body.ticket = t.ticket;
+      } catch (e) { /* free band; the job still runs */ }
       if (ligMolblock) body.ligand_molblock = ligMolblock; else body.ligand_smiles = smiles;
       const { job_id } = await api('/dock', { body, timeout: 120000, base: SB.DOCK_API, auth: false });
       job = job_id;

@@ -224,10 +224,6 @@ TIERS = {
 #   api_calls       There is no public API. `entitlements.API_CALLS` exists as
 #                   a resource constant with a limit attached, but no route
 #                   accepts a key, so the limit governs nothing.
-#   docking_queue   docking.py does have a priority queue, and it is used, but
-#                   only to keep redocking validations out of the way. Nothing
-#                   anywhere reads the subscriber's plan to set a job's
-#                   priority, so a paying user queues exactly like a free one.
 #
 # They stay in TIERS because the intent is real and the numbers are the plan.
 # The pricing page reads this set and renders them as planned rather than
@@ -240,9 +236,22 @@ TIERS = {
 # limits onto the organisation's subscription. Verified by joining a free
 # account to a Lab org and watching its Bert allowance go from 10 to 1,200,
 # and back to 10 on removal.
+#   docking_queue   The code is built and tested: dock_ticket.py signs the
+#                   caller's queue band on the API, the docking host verifies
+#                   it and orders the queue by it, and docking.py has the
+#                   bands. It is not yet *configured*. Both services need the
+#                   same DOCK_TICKET_SECRET in their environment, and until
+#                   somebody sets it the host cannot verify a ticket and every
+#                   job takes the free band, which is first come, first served
+#                   for everybody. Built is not the same as working, and the
+#                   brief's rule is about what a buyer gets on the day they
+#                   pay. Delete this entry once the secret is set on
+#                   smileberta-api and on the docking host, and verify with
+#                   /dock/ticket reporting "available": true.
 UNBUILT = {
     'api_calls_per_month': 'There is no public API yet.',
-    'docking_queue': 'The queue does not read your plan yet; everyone is FIFO.',
+    'docking_queue': ('Built, but DOCK_TICKET_SECRET is not set on both '
+                      'services yet, so every job is first come, first served.'),
 }
 
 
