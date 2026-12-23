@@ -320,6 +320,102 @@ class JunkLigands(unittest.TestCase):
             self.assertNotIn(code, td._JUNK_LIGANDS)
 
 
+class Structures(unittest.TestCase):
+    """The GraphQL path: one request for every entry and every ligand.
+
+    The REST version needed a call per entry plus one per non-polymer entity,
+    about thirty round trips for twenty structures, and the page sat on
+    "Working" for over ten seconds. It also read a field,
+    `nonpolymer_bound_components`, that does not exist, so every structure
+    came back with no ligands.
+    """
+
+    def setUp(self):
+        self.search = td.requests.post
+        self.original_post = td._post_json
+
+    def tearDown(self):
+        td.requests.post = self.search
+        td._post_json = self.original_post
+
+    def _run(self, entries):
+        class Res:
+            status_code = 200
+
+            @staticmethod
+            def json():
+                return {'result_set': [{'identifier': e['rcsb_id']}
+                                       for e in entries]}
+
+        td.requests.post = lambda *a, **k: Res()
+        td._post_json = lambda url, body: {'data': {'entries': entries}}
+        return td.structures_for_target('P00533')
+
+    @staticmethod
+    def _entry(pdb_id, resolution, ligands):
+        return {
+            'rcsb_id': pdb_id,
+            'struct': {'title': 'A structure'},
+            'rcsb_entry_info': {'resolution_combined': [resolution],
+                                'experimental_method': ['X-RAY DIFFRACTION'],
+                                'nonpolymer_entity_count': len(ligands),
+                                'polymer_entity_count_protein': 1},
+            'rcsb_accession_info': {'deposit_date': '2002-01-01'},
+            'rcsb_primary_citation': {'pdbx_database_id_DOI': '10.1/x'},
+            'nonpolymer_entities': [
+                {'nonpolymer_comp': {'chem_comp': {
+                    'id': code, 'name': code, 'formula_weight': mw}}}
+                for code, mw in ligands],
+        }
+
+    def test_a_real_ligand_is_recognised(self):
+        """AQ4 is erlotinib in 1M17."""
+        out = self._run([self._entry('1M17', 2.6, [('AQ4', 393.4)])])
+        s = out['structures'][0]
+        self.assertTrue(s['has_drug_like_ligand'])
+        self.assertEqual(s['drug_like_ligands'], ['AQ4'])
+
+    def test_glycosylation_and_ions_are_not_ligands(self):
+        """1MOX is apo; its NAG is a glycosylation site."""
+        out = self._run([self._entry('1MOX', 2.5, [
+            ('CL', 35.5), ('CD', 112.4), ('PT', 195.1), ('NAG', 221.2)])])
+        s = out['structures'][0]
+        self.assertFalse(s['has_drug_like_ligand'])
+        self.assertEqual(s['drug_like_ligands'], [])
+        # The ligands are still reported; only the verdict excludes them.
+        self.assertEqual(len(s['ligands']), 4)
+
+    def test_a_buffer_alongside_a_drug_still_counts_as_bound(self):
+        """1XKK carries lapatinib and a phosphate."""
+        out = self._run([self._entry('1XKK', 2.4, [
+            ('FMM', 581.1), ('PO4', 95.0)])])
+        self.assertEqual(out['structures'][0]['drug_like_ligands'], ['FMM'])
+
+    def test_an_apo_structure_is_flagged_as_such(self):
+        out = self._run([self._entry('1M14', 2.6, [])])
+        self.assertFalse(out['structures'][0]['has_drug_like_ligand'])
+
+    def test_sorted_by_resolution_with_unknowns_last(self):
+        out = self._run([self._entry('A', None, []),
+                         self._entry('B', 2.8, []),
+                         self._entry('C', 1.9, [])])
+        self.assertEqual([s['pdb_id'] for s in out['structures']],
+                         ['C', 'B', 'A'])
+
+    def test_the_doi_field_casing(self):
+        """`pdbx_database_id_DOI`; the REST spelling is undefined in GraphQL."""
+        out = self._run([self._entry('1M17', 2.6, [])])
+        self.assertEqual(out['structures'][0]['doi'], '10.1/x')
+
+    def test_a_graphql_error_is_raised_not_swallowed(self):
+        self.original_post = td._post_json
+        td._post_json = lambda url, body: {
+            'errors': [{'message': "Field 'x' is undefined"}]}
+        with self.assertRaises(td.ToolError) as ctx:
+            td._rcsb_graphql(['1M17'])
+        self.assertIn('undefined', str(ctx.exception))
+
+
 class ErrorHandling(unittest.TestCase):
     def test_a_404_becomes_none_not_an_exception(self):
         """A service saying "no such record" is an answer."""

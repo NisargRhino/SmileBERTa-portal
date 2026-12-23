@@ -435,8 +435,8 @@ TOOLS = [
             'Open Targets associations for a gene, broken down by the kind of evidence '
             'behind each one: genetic association, known drugs, somatic mutations, '
             'pathways, expression, text mining. This is the question that belongs '
-            'before any docking run -- not whether you can bind a protein, but whether '
-            'binding it helps anyone. Associations resting on literature alone are '
+            'before any docking run: not whether you can bind a protein, but whether '
+            'binding it helps anyone.'
             'flagged, because a much-discussed target accumulates score without '
             'causal evidence.'),
         'tier': 'free',
@@ -582,9 +582,9 @@ TOOLS = [
         'short': 'Literature replacements for the groups in your molecule',
         'long': (
             'Finds the groups in your structure that have well-attested bioisosteric '
-            'replacements -- carboxylic acids, amides, ethers, aryl rings, CF3, nitro '
-            '-- and gives the replacements with the reason a chemist reaches for each '
-            'and the paper it comes from. A cited table, not a model: nothing is '
+            'replacements: carboxylic acids, amides, ethers, aryl rings, CF3 and '
+            'nitro. Each replacement comes with the reason a chemist reaches for it '
+            'and the paper it comes from.'
             'suggested that is not present in what you drew.'),
         'tier': 'free',
         'cost_class': 'free',
@@ -624,9 +624,9 @@ TOOLS = [
         'badge_colour': 'violet',
         'short': 'Which residues a pose touches, and how two poses differ',
         'long': (
-            'Turn a docked pose into the set of residue contacts it makes -- hydrogen '
-            'bonds, hydrophobic contact, aromatic stacking -- and compare two poses '
-            'residue by residue. Two poses can score within a tenth of a kcal of each '
+            'Turn a docked pose into the set of residue contacts it makes (hydrogen '
+            'bonds, hydrophobic contact, aromatic stacking) and compare two poses '
+            'residue by residue.'
             'other and touch entirely different parts of the pocket, and the score '
             'alone will never tell you that.'),
         'tier': 'free',

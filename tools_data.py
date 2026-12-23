@@ -48,6 +48,7 @@ OPENTARGETS = 'https://api.platform.opentargets.org/api/v4/graphql'
 INTERPRO = 'https://www.ebi.ac.uk/interpro/api'
 RCSB_DATA = 'https://data.rcsb.org/rest/v1/core'
 RCSB_SEARCH = 'https://search.rcsb.org/rcsbsearch/v2/query'
+RCSB_GRAPHQL = 'https://data.rcsb.org/graphql'
 
 
 class ToolError(Exception):
@@ -614,66 +615,67 @@ def structures_for_target(accession, limit=15):
         raise ToolError('RCSB search returned HTTP %d.' % res.status_code)
     ids = [r.get('identifier') for r in (res.json().get('result_set') or [])]
 
+    # Every entry and every ligand in one GraphQL request.
+    #
+    # The REST route needed one call per entry plus one per non-polymer
+    # entity: for twenty structures that is about thirty sequential
+    # round trips, which measured at well over ten seconds and left the page
+    # sitting on "Working". GraphQL returns the same information for the whole
+    # set in a single request, measured at 0.3 seconds.
+    #
+    # It also carries each ligand's formula weight, which is a better
+    # drug-likeness signal than anything on the entry record: the entry only
+    # reports a mass range for the whole set. Note that the REST field the
+    # first version of this read, `nonpolymer_bound_components`, does not
+    # exist at all -- it returned empty for every structure, so 1M17, the
+    # erlotinib complex and one of the best EGFR starting structures there is,
+    # was reported as carrying no ligand.
+    entries = _rcsb_graphql(ids) if ids else []
+
     out = []
-    # Ligand identities are not on the entry record. The first version of this
-    # read `rcsb_entry_info.nonpolymer_bound_components`, which does not
-    # exist: it came back as an empty list for every structure, so 1M17 --
-    # the erlotinib complex, and one of the most useful starting structures
-    # for EGFR there is -- was reported as carrying no ligand at all. The
-    # entry gives only a count, the entity ids, and the ligand mass range. The
-    # chemical component ids live on a separate endpoint per entity, so they
-    # are fetched for the first few entries only and the rest are reported
-    # honestly as uninspected rather than as empty.
-    enrich_budget = 8
-    for pdb_id in ids:
-        entry = _get('%s/entry/%s' % (RCSB_DATA, pdb_id))
+    for entry in entries:
         if not entry:
             continue
+        pdb_id = entry.get('rcsb_id')
         info = entry.get('rcsb_entry_info') or {}
         cite = (entry.get('rcsb_primary_citation') or {})
-        resolution = (info.get('resolution_combined') or [None])[0]
-        n_ligands = info.get('nonpolymer_entity_count') or 0
-        # Mass of the heaviest non-polymer component, in kDa. This is the
-        # cheap, name-independent drug-likeness signal: buffers, ions and
-        # cryoprotectants sit well under 0.25 kDa and a drug-like ligand is
-        # typically 0.3 to 0.6, so it does not need a blacklist to be right.
-        heaviest = info.get('nonpolymer_molecular_weight_maximum')
+        resolution = (info.get('resolution_combined') or [None])
+        resolution = resolution[0] if resolution else None
 
-        ligands, inspected = [], False
-        entity_ids = ((entry.get('rcsb_entry_container_identifiers') or {})
-                      .get('non_polymer_entity_ids') or [])
-        if n_ligands and enrich_budget > 0:
-            inspected = True
-            enrich_budget -= 1
-            for entity_id in entity_ids[:4]:
-                ent = _get('%s/nonpolymer_entity/%s/%s'
-                           % (RCSB_DATA, pdb_id, entity_id))
-                comp = ((ent or {}).get('pdbx_entity_nonpoly') or {})
-                code = comp.get('comp_id')
-                if code:
-                    ligands.append({'code': code, 'name': _clip(comp.get('name'), 80)})
+        ligands = []
+        for ent in (entry.get('nonpolymer_entities') or []):
+            comp = (((ent or {}).get('nonpolymer_comp') or {}).get('chem_comp') or {})
+            code = comp.get('id')
+            if not code:
+                continue
+            weight = comp.get('formula_weight')
+            ligands.append({
+                'code': code,
+                'name': _clip(comp.get('name'), 80),
+                'mw': round(weight, 1) if isinstance(weight, (int, float)) else None,
+            })
 
+        # Drug-like means: not a buffer, ion, cryoprotectant or glycosylation
+        # sugar, and heavy enough to be a ligand rather than an additive.
+        # Both tests are applied because either alone gets cases wrong: NAG
+        # is 221 Da and is still a sugar, and an unlisted additive can be
+        # heavy.
         interesting = [l for l in ligands
-                       if l['code'].upper() not in _JUNK_LIGANDS]
+                       if l['code'].upper() not in _JUNK_LIGANDS
+                       and (l['mw'] is None or l['mw'] >= 150)]
         out.append({
             'pdb_id': pdb_id,
             'title': _clip((entry.get('struct') or {}).get('title'), 200),
             'method': ', '.join(info.get('experimental_method') or []) or None,
             'resolution': round(resolution, 2) if resolution else None,
             'deposited': (entry.get('rcsb_accession_info') or {}).get('deposit_date'),
-            'ligand_count': n_ligands,
+            'ligand_count': info.get('nonpolymer_entity_count') or 0,
             'ligands': ligands,
-            'ligands_inspected': inspected,
-            'heaviest_ligand_kda': heaviest,
-            # Decided on mass where the components were not looked up, and on
-            # both mass and identity where they were. None means not assessed,
-            # which is not the same as no.
-            'has_drug_like_ligand': (
-                bool(interesting) if inspected
-                else (heaviest is not None and heaviest >= 0.25) if n_ligands
-                else False),
+            'ligands_inspected': True,
+            'drug_like_ligands': [l['code'] for l in interesting],
+            'has_drug_like_ligand': bool(interesting),
             'chains': info.get('polymer_entity_count_protein'),
-            'doi': cite.get('pdbx_database_id_doi'),
+            'doi': cite.get('pdbx_database_id_DOI'),
             'url': 'https://www.rcsb.org/structure/%s' % pdb_id,
         })
     # Best resolution first, but a structure with no resolution (cryo-EM maps
@@ -716,3 +718,38 @@ _JUNK_LIGANDS = {
     'NAG', 'NDG', 'BMA', 'MAN', 'FUC', 'FUL', 'GAL', 'GLA', 'XYL', 'GLC',
     'BGC', 'SIA', 'NGA', 'A2G', 'RAM',
 }
+
+
+# One request for every entry and every ligand in the result set, replacing
+# roughly thirty sequential REST calls. The DOI field is
+# `pdbx_database_id_DOI` with that exact casing: the lower-case spelling the
+# REST API uses is rejected by the GraphQL schema as an undefined field.
+_RCSB_ENTRIES_QUERY = """
+query entries($ids: [String!]!) {
+  entries(entry_ids: $ids) {
+    rcsb_id
+    struct { title }
+    rcsb_entry_info {
+      resolution_combined
+      experimental_method
+      nonpolymer_entity_count
+      polymer_entity_count_protein
+    }
+    rcsb_accession_info { deposit_date }
+    rcsb_primary_citation { pdbx_database_id_DOI }
+    nonpolymer_entities {
+      nonpolymer_comp { chem_comp { id name formula_weight } }
+    }
+  }
+}
+"""
+
+
+def _rcsb_graphql(ids):
+    """Fetch many PDB entries, with their ligands, in a single request."""
+    data = _post_json(RCSB_GRAPHQL, {'query': _RCSB_ENTRIES_QUERY,
+                                    'variables': {'ids': list(ids)}})
+    if data.get('errors'):
+        raise ToolError('RCSB rejected the structure query: %s'
+                        % (data['errors'][0].get('message') or 'unknown error'))
+    return (data.get('data') or {}).get('entries') or []

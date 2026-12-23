@@ -549,7 +549,7 @@
       "icon": "helix",
       "title": "Target Validation",
       "desc": "Which diseases a target is tied to, and on what evidence",
-      "long": "Open Targets associations for a gene, broken down by the kind of evidence behind each one: genetic association, known drugs, somatic mutations, pathways, expression, text mining. This is the question that belongs before any docking run -- not whether you can bind a protein, but whether binding it helps anyone. Associations resting on literature alone are flagged, because a much-discussed target accumulates score without causal evidence.",
+      "long": "Open Targets associations for a gene, broken down by the kind of evidence behind each one: genetic association, known drugs, somatic mutations, pathways, expression, text mining. This is the question that belongs before any docking run: not whether you can bind a protein, but whether binding it helps anyone.flagged, because a much-discussed target accumulates score without causal evidence.",
       "category": "search",
       "tags": [
         "Open Targets",
@@ -694,7 +694,7 @@
       "icon": "split",
       "title": "Bioisostere Finder",
       "desc": "Literature replacements for the groups in your molecule",
-      "long": "Finds the groups in your structure that have well-attested bioisosteric replacements -- carboxylic acids, amides, ethers, aryl rings, CF3, nitro -- and gives the replacements with the reason a chemist reaches for each and the paper it comes from. A cited table, not a model: nothing is suggested that is not present in what you drew.",
+      "long": "Finds the groups in your structure that have well-attested bioisosteric replacements: carboxylic acids, amides, ethers, aryl rings, CF3 and nitro. Each replacement comes with the reason a chemist reaches for it and the paper it comes from.suggested that is not present in what you drew.",
       "category": "build",
       "tags": [
         "bioisosteres",
@@ -735,7 +735,7 @@
       "icon": "link",
       "title": "Interaction Fingerprint",
       "desc": "Which residues a pose touches, and how two poses differ",
-      "long": "Turn a docked pose into the set of residue contacts it makes -- hydrogen bonds, hydrophobic contact, aromatic stacking -- and compare two poses residue by residue. Two poses can score within a tenth of a kcal of each other and touch entirely different parts of the pocket, and the score alone will never tell you that.",
+      "long": "Turn a docked pose into the set of residue contacts it makes (hydrogen bonds, hydrophobic contact, aromatic stacking) and compare two poses residue by residue.other and touch entirely different parts of the pocket, and the score alone will never tell you that.",
       "category": "analyze",
       "tags": [
         "interactions",
@@ -1208,22 +1208,54 @@
     if (!input || !list) return;
     const rows = Array.from(list.querySelectorAll('a'));
     const empty = $('[data-tool-empty]');
-    // Build the haystack once. TOOLS carries the tags; the rendered row does
-    // not, so pair them by position rather than re-reading the DOM each key.
+    // Build the haystacks once, in tiers. TOOLS carries the tags; the
+    // rendered row does not, so pair them by position rather than re-reading
+    // the DOM on every keystroke.
+    //
+    // Matching the long description as well as the name is what makes
+    // "pocket" or "pdb" find anything at all, but it has to be ranked below a
+    // name match or the tool actually called Pocket Finder sorts underneath
+    // four tools that merely mention pockets in a paragraph, which is what
+    // the first version did.
     const hay = rows.map((row, i) => {
       const t = TOOLS[i] || {};
-      return [t.title, t.desc, t.long, t.category, (t.tags || []).join(' ')]
-        .filter(Boolean).join(' ').toLowerCase();
+      return {
+        name: [t.title, (t.tags || []).join(' ')].filter(Boolean).join(' ').toLowerCase(),
+        near: [t.desc, t.category].filter(Boolean).join(' ').toLowerCase(),
+        far: (t.long || '').toLowerCase(),
+      };
     });
+    const originalOrder = rows.slice();
     const apply = () => {
       const q = input.value.trim().toLowerCase();
       let shown = 0;
+      const ranked = [];
       rows.forEach((row, i) => {
-        const hit = !q || hay[i].includes(q);
+        const h = hay[i];
+        // 0 best. A name or tag hit beats the one-liner, which beats the
+        // paragraph.
+        const rank = !q ? 0
+          : h.name.includes(q) ? 0
+          : h.near.includes(q) ? 1
+          : h.far.includes(q) ? 2
+          : -1;
+        const hit = rank >= 0;
         row.hidden = !hit;
-        if (hit) shown += 1;
+        if (hit) { shown += 1; ranked.push({ row, rank, i }); }
       });
-      if (empty) empty.hidden = shown !== 0;
+      if (q) {
+        // Stable within a tier, so the registry's own order survives.
+        ranked.sort((a, b) => a.rank - b.rank || a.i - b.i);
+        ranked.forEach(({ row }) => list.appendChild(row));
+      } else {
+        originalOrder.forEach((row) => list.appendChild(row));
+      }
+      if (empty) {
+        empty.hidden = shown !== 0;
+        // The empty note is a child of the list and would otherwise be
+        // shuffled to the top by the reordering above.
+        list.appendChild(empty);
+      }
     };
     input.addEventListener('input', apply);
     input.addEventListener('keydown', (e) => {
