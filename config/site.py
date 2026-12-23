@@ -107,6 +107,13 @@ STATIC_PAGES = {
             'which is what makes it worth sharing.'),
         'noindex': True,
     },
+    'api': {
+        'title': 'API',
+        'description': (
+            'Call every SmileBERTa tool from a script. Create a key, send it as a bearer '
+            'token, and the same endpoints the site uses answer as you, against your '
+            'plan’s allowance.'),
+    },
     'org': {
         'title': 'Your lab',
         'description': (

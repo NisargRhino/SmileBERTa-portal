@@ -1153,6 +1153,7 @@
               <a href="library"><span class="mi-icon">${icon('book')}</span><span><span class="mi-title">Library</span><span class="mi-desc">Conversations, prompts and projects</span></span></a>
               <a href="academy"><span class="mi-icon">${icon('cap')}</span><span><span class="mi-title">My Academy</span><span class="mi-desc">Courses, progress and certificates</span></span></a>
               <a href="org"><span class="mi-icon">${icon('users')}</span><span><span class="mi-title">Your lab</span><span class="mi-desc">Seats, invites and group progress</span></span></a>
+              <a href="api"><span class="mi-icon">${icon('cpu')}</span><span><span class="mi-title">API keys</span><span class="mi-desc">Call the tools from a script</span></span></a>
               ${auth.isAdmin() ? `<a href="admin"><span class="mi-icon">${icon('lock')}</span><span><span class="mi-title">Admin dashboard</span><span class="mi-desc">Users, activity and server health</span></span></a>
               <a href="metrics"><span class="mi-icon">${icon('activity')}</span><span><span class="mi-title">Business metrics</span><span class="mi-desc">Signups, MRR, churn and unit economics</span></span></a>` : ''}
               <a href="#" data-signout><span class="mi-icon">${icon('logout')}</span><span><span class="mi-title">Sign out</span></span></a>
@@ -1165,7 +1166,7 @@
       <h6>Agent</h6><a href="bert">Ask Bert</a>
       <h6>Tools</h6>${TOOLS.map((t) => `<a href="${t.href}">${t.title}</a>`).join('')}
       <h6>Academy</h6><a href="academy">SmileBERTa Academy</a>${LEARN.map((t) => `<a href="${t.href}">${t.title}</a>`).join('')}
-      <h6>Account</h6><a href="workspace">Workspace</a><a href="library">Library</a><a href="pricing">Pricing</a><a href="org">Your lab</a><a href="for-labs">For labs</a><a href="about">About</a><a href="credits">Credits &amp; citations</a>${auth.isAdmin() ? '<a href="admin">Admin dashboard</a><a href="metrics">Business metrics</a>' : ''}${user ? '<a href="#" data-signout>Sign out</a>' : '<a href="login">Sign in</a>'}
+      <h6>Account</h6><a href="workspace">Workspace</a><a href="library">Library</a><a href="pricing">Pricing</a><a href="org">Your lab</a><a href="api">API</a><a href="for-labs">For labs</a><a href="about">About</a><a href="credits">Credits &amp; citations</a>${auth.isAdmin() ? '<a href="admin">Admin dashboard</a><a href="metrics">Business metrics</a>' : ''}${user ? '<a href="#" data-signout>Sign out</a>' : '<a href="login">Sign in</a>'}
     </div>`;
     const canHover = () => matchMedia('(hover: hover)').matches;
     $$('#site-nav [data-drop]').forEach((d) => {
@@ -1317,7 +1318,7 @@
           <p class="muted" style="margin-top:14px;max-width:320px;font-size:.88rem">Open, AI-powered drug discovery tools: transformer models, physics-based docking and interactive 3D chemistry in the browser.</p></div>
         <div><h6>Tools</h6>${TOOLS.map((t) => `<a href="${t.href}">${t.title}</a>`).join('')}</div>
         <div><h6>Learn</h6>${LEARN.map((t) => `<a href="${t.href}">${t.title}</a>`).join('')}</div>
-        <div><h6>Platform</h6><a href="bert">Ask Bert</a><a href="workspace">Workspace</a><a href="library">Library</a><a href="org">Your lab</a><a href="tools">All tools</a><a href="academy">Academy</a><a href="for-labs">For labs</a><a href="pricing">Pricing</a><a href="login">Sign in</a><a href="about">About</a><a href="credits">Credits &amp; citations</a><a href="terms">Terms &amp; privacy</a><a href="about-press">Press kit</a><a href="${LINKS.huggingface}" target="_blank" rel="noopener">Models on Hugging Face</a></div>
+        <div><h6>Platform</h6><a href="bert">Ask Bert</a><a href="workspace">Workspace</a><a href="library">Library</a><a href="org">Your lab</a><a href="api">API</a><a href="tools">All tools</a><a href="academy">Academy</a><a href="for-labs">For labs</a><a href="pricing">Pricing</a><a href="login">Sign in</a><a href="about">About</a><a href="credits">Credits &amp; citations</a><a href="terms">Terms &amp; privacy</a><a href="about-press">Press kit</a><a href="${LINKS.huggingface}" target="_blank" rel="noopener">Models on Hugging Face</a></div>
       </div>
       <div class="footer-backers">${backersStrip({ compact: true })}</div>
       <div class="footer-bottom"><span>© ${new Date().getFullYear()} SmileBERTa. <a href="terms">For research and education, not for clinical use.</a></span><span>Built with <a href="credits">RDKit · PyTorch · AutoDock Vina · 3Dmol.js</a></span></div>

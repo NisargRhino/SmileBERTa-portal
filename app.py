@@ -8,13 +8,14 @@ from collections import OrderedDict
 import time
 from functools import wraps
 
-from flask import Flask, Response, jsonify, make_response, request, send_file
+from flask import Flask, Response, g, jsonify, make_response, request, send_file
 from flask_cors import CORS
 from rdkit import Chem
 from rdkit.Chem import AllChem, Draw
 from werkzeug.security import check_password_hash, generate_password_hash
 
 import admet
+import apikeys
 import bert
 import db
 import billing
@@ -105,6 +106,35 @@ def body():
     return request.get_json(silent=True) or {}
 
 
+@app.before_request
+def _reject_bad_api_keys():
+    """Turn an unusable API key into a 401 before any handler runs.
+
+    A key that looks like one and does not resolve is revoked, mistyped, or
+    from another deployment. Treating it as an anonymous caller would answer
+    200 against the free tier's limits, so a script would keep working at the
+    wrong allowance with no way to discover why. This is checked here rather
+    than inside current_user(), which is called from handlers that cannot
+    return a response of their own.
+    """
+    auth = request.headers.get('Authorization', '')
+    if not auth.startswith('Bearer '):
+        return None
+    token = auth[7:].strip()
+    if not apikeys.looks_like_key(token):
+        return None
+    with db.connect() as conn:
+        row = apikeys.resolve(conn, token)
+    if row is None:
+        return jsonify({'error': 'That API key is not valid. It may have been '
+                                 'revoked. Create a new one at /api.'}), 401
+    # Cached for current_user(), which several handlers call: resolving twice
+    # would double the database work on every API request.
+    g.api_key_user = row
+    g.api_key_id = row.get('api_key_id')
+    return None
+
+
 def current_user():
     auth = request.headers.get('Authorization', '')
     if not auth.startswith('Bearer '):
@@ -112,6 +142,28 @@ def current_user():
     token = auth[7:].strip()
     if not token:
         return None
+
+    # An API key authenticates as its owner on the routes that already exist,
+    # rather than a parallel /v1/ surface beside them: thirty tools do not need
+    # sixty routes, and two copies of a handler drift the moment one is fixed.
+    # The prefix decides which table to look in, and getting that wrong costs
+    # one wasted query rather than anything else, because both paths still
+    # verify against their own table. The call is flagged on `g` so the
+    # metering decorator can charge the API allowance as well as the tool's.
+    if apikeys.looks_like_key(token):
+        # Resolved once by the before_request hook above, which has already
+        # rejected anything that does not resolve, so reaching here with no
+        # cached user means the hook did not run (a test calling this
+        # directly) and the lookup is repeated.
+        cached = getattr(g, 'api_key_user', None)
+        if cached is not None:
+            return cached
+        with db.connect() as conn:
+            row = apikeys.resolve(conn, token)
+        if row:
+            g.api_key_id = row.get('api_key_id')
+        return row
+
     with db.connect() as conn:
         row = conn.one('SELECT u.id, u.username, u.created_at, u.train_consent, '
                        't.created_at AS token_created '
@@ -210,6 +262,22 @@ def metered(resource, units=1, tool=None):
                 return err('Usage metering is unavailable, so this request was '
                            'not run. Please try again shortly.', 503)
 
+            # A call authenticated by an API key spends the API allowance as
+            # well as the tool's own, and is refused when that allowance is
+            # gone. Checked before the work runs, like every other limit:
+            # charging afterwards would let one script run a month of calls
+            # before the first refusal.
+            api_key_id = getattr(g, 'api_key_id', None)
+            if api_key_id:
+                try:
+                    entitlements.check(entitlements.API_CALLS, ident, user=user)
+                except entitlements.LimitExceeded as exc:
+                    return jsonify(limit_payload(exc)), 429
+                except entitlements.MeterUnavailable as exc:
+                    app.logger.warning('meter unavailable for api_calls: %s', exc)
+                    return err('Usage metering is unavailable, so this request '
+                               'was not run. Please try again shortly.', 503)
+
             out = fn(*args, **kwargs)
 
             # Only a successful call consumes the allowance.
@@ -220,6 +288,14 @@ def metered(resource, units=1, tool=None):
                                         tool=tool or request.path)
                 except Exception:
                     app.logger.warning('could not record usage for %s', resource)
+                if api_key_id:
+                    try:
+                        entitlements.record(entitlements.API_CALLS, ident, user=user,
+                                            tool=tool or request.path)
+                        with db.connect() as conn:
+                            apikeys.note_use(conn, api_key_id)
+                    except Exception:
+                        app.logger.warning('could not record api call')
             return out
         return wrapper
     return decorator
@@ -1988,6 +2064,67 @@ def admin_inquiry_update(user, inquiry_id):
     if not row:
         return err('No such inquiry', 404)
     return jsonify({'inquiry': {**row, 'created_at': _iso(row['created_at'])}})
+
+
+# ── API keys (Phase 4.2 api_calls_per_month, Phase 10.3) ─────────────────────
+# A key authenticates as its owner on the routes that already exist. See
+# apikeys.py for why there is no parallel /v1/ surface beside them.
+
+@app.route('/account/api-keys', methods=['GET'])
+@login_required
+def api_keys_list(user):
+    ent = entitlements.get_entitlements(user=user)
+    allowance = (ent['limits'] or {}).get('api_calls_per_month') or 0
+    with db.connect() as conn:
+        keys = apikeys.listing(conn, user['id'])
+    state = entitlements.state(entitlements.API_CALLS, meter_ident(user), user=user)
+    return jsonify({
+        'keys': [{**k, 'created_at': _iso(k['created_at']),
+                  'last_used_at': _iso(k['last_used_at']),
+                  'revoked_at': _iso(k['revoked_at'])} for k in keys],
+        'allowance': allowance,
+        'used': state.get('used'),
+        'plan': ent['plan'],
+        'max_keys': apikeys.MAX_KEYS_PER_USER,
+        # Said up front rather than letting someone mint a key and discover
+        # this on their first request. A free account may hold a key; it has
+        # no allowance to spend with it.
+        'usable': allowance > 0,
+        'message': (None if allowance > 0 else
+                    'Your plan includes no API calls, so a key will be refused '
+                    'on the first request. The Researcher and Lab plans '
+                    'include an allowance.'),
+    })
+
+
+@app.route('/account/api-keys', methods=['POST'])
+@login_required
+def api_keys_create(user):
+    try:
+        with db.connect() as conn:
+            made = apikeys.create(conn, user['id'], body().get('name'))
+    except apikeys.KeyError_ as e:
+        return err(str(e), 400)
+    # The only moment the plain key exists anywhere. It is not stored, cannot
+    # be recovered, and is never written to the log.
+    return jsonify({'created': made,
+                    'warning': 'This is the only time this key will be shown. '
+                               'Copy it now: it cannot be recovered.'})
+
+
+@app.route('/account/api-keys/<int:key_id>/revoke', methods=['POST'])
+@login_required
+def api_keys_revoke(user, key_id):
+    try:
+        with db.connect() as conn:
+            apikeys.revoke(conn, user['id'], key_id)
+            return jsonify({'keys': [
+                {**k, 'created_at': _iso(k['created_at']),
+                 'last_used_at': _iso(k['last_used_at']),
+                 'revoked_at': _iso(k['revoked_at'])}
+                for k in apikeys.listing(conn, user['id'])]})
+    except apikeys.KeyError_ as e:
+        return err(str(e), 400)
 
 
 # ── Organisations and seats (Phase 4.2, Phase 9.6) ───────────────────────────

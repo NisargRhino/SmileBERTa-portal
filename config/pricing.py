@@ -219,37 +219,39 @@ TIERS = {
 # Rows that the pricing table must not sell as included.
 #
 # The launch brief is explicit: "Every row in that table must be real on the
-# day it ships." These are not, and each was checked rather than assumed:
+# day it ships." Anything in this set is rendered apart from the table, struck
+# through, under "Planned, not included in this price", and
+# `tests/test_pricing.py` fails if a key here is also presented as a feature.
 #
-#   api_calls       There is no public API. `entitlements.API_CALLS` exists as
-#                   a resource constant with a limit attached, but no route
-#                   accepts a key, so the limit governs nothing.
+# The rule for removing one is "on the day the feature is built, not before",
+# and "built" means a buyer gets it on the day they pay, not that the code
+# exists.
 #
-# They stay in TIERS because the intent is real and the numbers are the plan.
-# The pricing page reads this set and renders them as planned rather than
-# included, and `tests/test_pricing.py` fails if a key here is also presented
-# as a feature. Delete a key from this set on the day the feature is built,
-# not before.
-# `seats` came out of this set on 2026-12-23, the day orgs.py shipped: a Lab
-# owner can create an organisation, invite by email against the seat count,
-# and see each member's Academy progress, and entitlements pools a member's
-# limits onto the organisation's subscription. Verified by joining a free
-# account to a Lab org and watching its Bert allowance go from 10 to 1,200,
-# and back to 10 on removal.
-#   docking_queue   The code is built and tested: dock_ticket.py signs the
+#   docking_queue   The code is finished and tested: dock_ticket.py signs the
 #                   caller's queue band on the API, the docking host verifies
-#                   it and orders the queue by it, and docking.py has the
-#                   bands. It is not yet *configured*. Both services need the
-#                   same DOCK_TICKET_SECRET in their environment, and until
+#                   it and orders the queue by it. It is not configured. Both
+#                   services need the same DOCK_TICKET_SECRET, and until
 #                   somebody sets it the host cannot verify a ticket and every
-#                   job takes the free band, which is first come, first served
-#                   for everybody. Built is not the same as working, and the
-#                   brief's rule is about what a buyer gets on the day they
-#                   pay. Delete this entry once the secret is set on
-#                   smileberta-api and on the docking host, and verify with
-#                   /dock/ticket reporting "available": true.
+#                   job takes the free band, first come first served for
+#                   everyone. Delete this entry once the secret is set on
+#                   smileberta-api and on the docking host, and /dock/ticket
+#                   reports "available": true.
+#
+# Removed, with what made each one true:
+#
+#   seats           2026-12-23, orgs.py. A Lab owner creates an organisation,
+#                   invites by email against the seat count and sees each
+#                   member's Academy progress; entitlements pools a member's
+#                   limits onto the organisation's subscription. Verified by
+#                   joining a free account to a Lab org and watching its Bert
+#                   allowance go from 10 to 1,200, and back to 10 on removal.
+#
+#   api_calls       2026-12-23, apikeys.py. A key authenticates as its owner
+#                   on the endpoints the site already uses, and every such
+#                   call spends one unit of API_CALLS as well as whatever the
+#                   tool itself meters. Both limits are checked before the
+#                   work runs and recorded only on success.
 UNBUILT = {
-    'api_calls_per_month': 'There is no public API yet.',
     'docking_queue': ('Built, but DOCK_TICKET_SECRET is not set on both '
                       'services yet, so every job is first come, first served.'),
 }

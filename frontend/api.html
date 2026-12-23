@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <!-- BEGIN GENERATED META (scripts/sync_meta.py; edit config/site.py) -->
+  <title>API | SmileBERTa</title>
+  <meta name="description" content="Call every SmileBERTa tool from a script. Create a key, send it as a bearer token, and the same endpoints the site uses answer as you, against your plan’s…">
+  <link rel="canonical" href="https://smileberta.com/api">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="SmileBERTa">
+  <meta property="og:title" content="API | SmileBERTa">
+  <meta property="og:description" content="Call every SmileBERTa tool from a script. Create a key, send it as a bearer token, and the same endpoints the site uses answer as you, against your plan’s…">
+  <meta property="og:url" content="https://smileberta.com/api">
+  <meta property="og:image" content="https://smileberta.com/assets/img/og-cover.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="SmileBERTa">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="API | SmileBERTa">
+  <meta name="twitter:description" content="Call every SmileBERTa tool from a script. Create a key, send it as a bearer token, and the same endpoints the site uses answer as you, against your plan’s…">
+  <meta name="twitter:image" content="https://smileberta.com/assets/img/og-cover.png">
+  <!-- END GENERATED META -->
+  <link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="assets/css/styles.css">
+  <style>
+    .key-row { display: grid; grid-template-columns: 1fr auto; gap: 14px; align-items: center;
+      padding: 13px 15px; border: 1px solid var(--border); border-radius: var(--radius);
+      background: var(--panel); margin-bottom: 9px; }
+    .key-row.dead { opacity: .5; }
+    .key-row .t { font-weight: 600; font-size: .92rem; font-family: var(--mono); }
+    .key-row .m { font-size: .77rem; color: var(--muted); margin-top: 3px; }
+    .key-reveal { font-family: var(--mono); font-size: .82rem; word-break: break-all;
+      background: var(--bg-2); border: 1px solid var(--cyan); border-radius: 10px;
+      padding: 12px 14px; margin: 10px 0; color: #fff; }
+    pre.code { background: var(--bg-2); border: 1px solid var(--border); border-radius: 12px;
+      padding: 15px 17px; overflow-x: auto; font-size: .8rem; line-height: 1.65;
+      font-family: var(--mono); color: var(--text); margin: 0 0 14px; }
+    pre.code .c { color: var(--muted); }
+  </style>
+  <script src="assets/js/core.js" defer></script>
+  <script src="assets/js/api.js" defer></script>
+</head>
+<body>
+  <div id="site-nav"></div>
+  <main class="container">
+    <div class="page-head">
+      <div class="crumbs"><a href="./">Home</a><span>/</span><span>API</span></div>
+      <div class="eyebrow">For scripts and pipelines</div>
+      <h1>API access</h1>
+      <p class="lead">Every tool on this site is an HTTP endpoint. A key lets a script call
+        the same endpoints the pages call, as you, against your plan's allowance.</p>
+    </div>
+
+    <div id="ak-signin" class="notice info hidden">
+      <b>Sign in to manage your API keys.</b> <a href="login">Sign in or create an account</a>.
+    </div>
+
+    <div id="ak-main" class="hidden">
+      <div id="ak-plan" class="notice hidden" style="margin-bottom:20px"></div>
+
+      <section class="panel" style="margin-bottom:22px">
+        <div class="panel-head"><h3 style="margin:0">Your keys</h3>
+          <span class="muted" style="font-size:.78rem" id="ak-usage"></span></div>
+        <div class="panel-body">
+          <div class="row" style="gap:8px;flex-wrap:wrap;align-items:flex-end;margin-bottom:16px">
+            <label class="field" style="flex:1;min-width:220px;margin:0"><span>Name this key</span>
+              <input class="input" id="ak-name" maxlength="80" placeholder="screening pipeline"></label>
+            <button class="btn btn-primary" id="ak-create">Create key</button>
+          </div>
+          <div id="ak-new"></div>
+          <div id="ak-list"></div>
+        </div>
+      </section>
+
+      <section class="panel" style="margin-bottom:22px">
+        <div class="panel-head"><h3 style="margin:0">Using a key</h3></div>
+        <div class="panel-body">
+          <p class="text-2" style="font-size:.9rem;line-height:1.7;margin:0 0 14px">
+            Send it as a bearer token. The key authenticates as you on the same endpoints
+            the site itself calls, so anything a page can do, a script can do.</p>
+          <pre class="code" id="ak-example"></pre>
+          <p class="muted" style="font-size:.82rem;line-height:1.7;margin:0">
+            Each call spends one API call from your monthly allowance <em>and</em> one unit
+            of whatever the tool itself meters, so a docking run through the API counts
+            against both. When either runs out the response is HTTP 429 with a JSON body
+            saying which limit was reached.</p>
+        </div>
+      </section>
+
+      <section class="panel">
+        <div class="panel-head"><h3 style="margin:0">What to know</h3></div>
+        <div class="panel-body">
+          <p class="text-2" style="font-size:.88rem;line-height:1.7;margin:0 0 11px">
+            <b>A key is shown once.</b> Only a hash is stored, so it cannot be recovered or
+            re-displayed. Lose it and you revoke it and make another.</p>
+          <p class="text-2" style="font-size:.88rem;line-height:1.7;margin:0 0 11px">
+            <b>A key is you.</b> It can read and write your workspace and your library and
+            spend your allowance. Keep it out of client-side code and out of a repository.</p>
+          <p class="text-2" style="font-size:.88rem;line-height:1.7;margin:0 0 11px">
+            <b>Docking is a separate host.</b> Submit to the docking service directly, as the
+            docking page does; the endpoint is in the example above.</p>
+          <p class="text-2" style="font-size:.88rem;line-height:1.7;margin:0">
+            <b>These endpoints are not versioned yet.</b> They are the ones the site uses, so
+            they change when the site changes. Pin nothing you cannot re-test.</p>
+        </div>
+      </section>
+    </div>
+  </main>
+  <div id="site-footer"></div>
+</body>
+</html>
