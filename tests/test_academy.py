@@ -3,7 +3,9 @@
 The content tests run against the real course files, so a typo in a lesson
 fails the suite rather than reaching a student.
 """
+import glob
 import os
+import re
 import sys
 import tempfile
 import unittest
@@ -26,9 +28,21 @@ class RealContent(unittest.TestCase):
     def setUpClass(cls):
         cls.courses = academy.load_all(force=True)
 
-    def test_three_courses_ship(self):
-        slugs = sorted(c['slug'] for c in self.courses)
-        self.assertEqual(slugs, ['admet', 'docking', 'foundations'])
+    def test_the_published_courses_still_ship(self):
+        """No course that has shipped may quietly disappear.
+
+        This used to pin the exact set of three, so it failed on every
+        addition. A test that has to be edited each time you add content
+        trains whoever adds content to edit it without thinking, and then it
+        is protecting nothing. What genuinely needs protecting is the other
+        direction: a course that vanishes is a dead link from the Academy and
+        a student's saved progress pointing at nothing.
+        """
+        slugs = set(c['slug'] for c in self.courses)
+        for required in ('foundations', 'admet', 'docking', 'research'):
+            self.assertIn(required, slugs,
+                          'the %s course has gone missing from '
+                          'content/academy/' % required)
 
     # ── Guessability ────────────────────────────────────────────────────
     #
@@ -63,21 +77,31 @@ class RealContent(unittest.TestCase):
                     'the next longest, which gives it away'
                     % (name, i, lens[0][0] - lens[1][0]))
 
-    def test_no_fixed_position_passes_the_course(self):
+    def test_no_fixed_position_passes_any_unit(self):
         """Answering every question with the same option number must fail.
 
-        One unit passing by coincidence is tolerable; a strategy that clears
-        most of the course means the answers are not really distributed.
+        This used to allow a quarter of the units to be passable this way, on
+        the reasoning that one unit clustering by coincidence is harmless.
+        With five questions a unit, coincidence is common: four units sat at
+        four of five on one index, so a student could clear four units without
+        reading a word, and the allowance was wide enough to hide it.
+
+        Zero is achievable, so zero is the bar.
+        `scripts/balance_quizzes.py --fix` spreads the answers by swapping
+        options within a question, which cannot change which option is right.
         """
         units = list(self._choice_questions())
+        guessable = []
         for pick in range(4):
-            passed = [name for name, qs in units
-                      if sum(1 for q in qs if q['answer'] == pick) / len(qs)
-                      >= academy.PASS_MARK]
-            self.assertLessEqual(
-                len(passed), len(units) // 4,
-                'always answering option %d passes %d of %d units: %s'
-                % (pick, len(passed), len(units), passed))
+            for name, qs in units:
+                if sum(1 for q in qs if q['answer'] == pick) / len(qs) \
+                        >= academy.PASS_MARK:
+                    guessable.append('%s (option %d)' % (name, pick))
+        self.assertEqual(
+            guessable, [],
+            'these units can be passed by always picking one option: %s\n'
+            'Run: python3 scripts/balance_quizzes.py --fix'
+            % ', '.join(guessable))
 
     def test_answers_are_spread_across_the_positions(self):
         counts = [0, 0, 0, 0]
@@ -399,6 +423,40 @@ class ProgressAndCertificates(unittest.TestCase):
 
     def test_verification_of_an_unknown_but_well_formed_code_is_none(self):
         self.assertIsNone(academy.verify_certificate(self.conn, 'deadbeefdeadbeef00'))
+
+class StatedCounts(unittest.TestCase):
+    """The number of courses the site claims must be the number that exist.
+
+    The Academy page, its three meta tags and the for-labs page all said
+    "Three courses" while five shipped. The tool registry has had a guard
+    against exactly this since the nav advertised a different number of tools
+    than it offered; the Academy had none, because when the copy was written
+    the count happened to be right.
+    """
+
+    WORDS = {1: 'one', 2: 'two', 3: 'three', 4: 'four', 5: 'five', 6: 'six',
+             7: 'seven', 8: 'eight', 9: 'nine', 10: 'ten'}
+
+    def test_no_page_states_the_wrong_course_count(self):
+        actual = len(academy.load_all())
+        correct = self.WORDS.get(actual, str(actual))
+        wrong = {w for n, w in self.WORDS.items() if n != actual}
+
+        pattern = re.compile(r'\b(%s)\s+(?:full\s+)?courses\b'
+                             % '|'.join(sorted(wrong)), re.I)
+        root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+        targets = (glob.glob(os.path.join(root, 'frontend', '*.html'))
+                   + glob.glob(os.path.join(root, 'config', '*.py')))
+        for path in targets:
+            with open(path, encoding='utf-8') as fh:
+                for lineno, line in enumerate(fh, 1):
+                    found = pattern.search(line)
+                    self.assertIsNone(
+                        found,
+                        '%s:%d says "%s courses" but %d ship, so the correct '
+                        'word is "%s"'
+                        % (os.path.basename(path), lineno,
+                           found.group(1) if found else '', actual, correct))
 
 
 if __name__ == '__main__':

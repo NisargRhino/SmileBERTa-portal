@@ -91,8 +91,8 @@ decoration.
   },
   {
     "q": "What is docking most reliable at?",
-    "options": ["Predicting selectivity across a family", "Predicting binding free energy", "Predicting where a known binder sits", "Predicting how long a complex lasts"],
-    "answer": 2,
+    "options": ["Predicting selectivity across a family", "Predicting where a known binder sits", "Predicting binding free energy", "Predicting how long a complex lasts"],
+    "answer": 1,
     "why": "Pose prediction is the strongest claim docking can make. Affinity, selectivity and kinetics are all much weaker."
   },
   {
@@ -103,14 +103,14 @@ decoration.
   },
   {
     "q": "In a redocking validation, why must the starting conformer be generated independently rather than taken from the crystal?",
-    "options": ["Vina refuses to read crystal coordinates", "Generated conformers dock much faster", "Otherwise you test only whether it stayed put", "Crystal coordinates are usually wrong"],
-    "answer": 2,
+    "options": ["Vina refuses to read crystal coordinates", "Generated conformers dock much faster", "Crystal coordinates are usually wrong", "Otherwise you test only whether it stayed put"],
+    "answer": 3,
     "why": "Starting from the answer is not a test: you would be measuring whether the pose drifted, not whether the method can find it from scratch. An independently embedded conformer is what makes the RMSD meaningful, which is why the result records how far the start differed."
   },
   {
     "q": "A redocking run returns 4.1 Å RMSD. What is the right response?",
-    "options": ["Conclude the crystal structure is wrong", "Report the pose without the caveat", "Record it: the setup is unreliable here", "Rerun with new settings until it passes"],
-    "answer": 2,
+    "options": ["Record it: the setup is unreliable here", "Report the pose without the caveat", "Conclude the crystal structure is wrong", "Rerun with new settings until it passes"],
+    "answer": 0,
     "why": "An unreliable verdict is a real result. Retrying until it passes turns a measurement into a decoration."
   }
 ]

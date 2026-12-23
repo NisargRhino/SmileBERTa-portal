@@ -78,14 +78,14 @@ it was split, and what it scores against a trivial baseline.
 [
   {
     "q": "What is the main risk of applying every drug-likeness rule as a hard gate on a virtual library?",
-    "options": ["The rules will crash the screening software", "It is computationally expensive to run", "Novel chemotypes look unusual to every measure", "Nothing: hard gates are good practice"],
-    "answer": 2,
+    "options": ["Novel chemotypes look unusual to every measure", "It is computationally expensive to run", "The rules will crash the screening software", "Nothing: hard gates are good practice"],
+    "answer": 0,
     "why": "These measures penalise novelty and badness identically. Rank rather than reject, and look at what you are discarding. You discard the interesting chemistry before anyone looks at it."
   },
   {
     "q": "At which stage does PAINS filtering earn its place most clearly?",
-    "options": ["On a lead series during optimisation", "On the final nominated clinical candidate", "On screening hits, where they are triaged", "On the prepared receptor structure"],
-    "answer": 2,
+    "options": ["On a lead series during optimisation", "On screening hits, where they are triaged", "On the final nominated clinical candidate", "On the prepared receptor structure"],
+    "answer": 1,
     "why": "PAINS predicts assay interference, so it is most useful exactly where assay hits are being triaged. A match there means confirm with an orthogonal assay before investing."
   },
   {
@@ -102,8 +102,8 @@ it was split, and what it scores against a trivial baseline.
   },
   {
     "q": "An ADMET page reports hERG as 'unavailable'. How should you read that?",
-    "options": ["That the compound does not bind hERG", "The page has failed to load properly", "The tool is working exactly as intended", "That hERG is not worth worrying about"],
-    "answer": 2,
+    "options": ["The tool is working exactly as intended", "The page has failed to load properly", "That the compound does not bind hERG", "That hERG is not worth worrying about"],
+    "answer": 0,
     "why": "A plausible number in that slot would quietly remove the prompt to go and get a real answer. The blank is an instruction to go and find a real prediction."
   }
 ]

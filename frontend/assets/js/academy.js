@@ -38,7 +38,35 @@
     </div>`;
   }
 
+  // The guides come from the same registry the nav reads, so the Academy
+  // cannot drift out of step with what the rest of the site says exists.
+  // They sit under the courses rather than among them: a guide has no quiz,
+  // no progress and no certificate, and presenting the two alike would
+  // promise something the guides do not do.
+  function renderGuides() {
+    const host = document.getElementById('ac-guide-list');
+    const section = document.getElementById('ac-guides');
+    if (!host) return;
+    const guides = SB.LEARN || [];
+    if (!guides.length) {
+      if (section) section.hidden = true;
+      return;
+    }
+    host.innerHTML = guides.map((g) => `
+      <article class="ac-card">
+        <div style="display:flex;gap:11px;align-items:flex-start;margin-bottom:12px">
+          <span class="mi-icon">${icon(g.icon)}</span>
+          <div>
+            <h3 style="margin:0;font-size:.95rem">${esc(g.title)}</h3>
+            <p class="muted" style="font-size:.8rem;margin:5px 0 0;line-height:1.5">${esc(g.desc)}</p>
+          </div>
+        </div>
+        <a class="btn btn-sm" href="${esc(g.href)}">Read the guide</a>
+      </article>`).join('');
+  }
+
   async function load() {
+    renderGuides();
     try {
       const d = await api('/academy');
       const prog = d.progress || {};

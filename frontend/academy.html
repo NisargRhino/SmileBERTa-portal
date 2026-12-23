@@ -5,12 +5,12 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <!-- BEGIN GENERATED META (scripts/sync_meta.py; edit config/site.py) -->
   <title>SmileBERTa Academy | SmileBERTa</title>
-  <meta name="description" content="Three courses on computational drug discovery, written to be honest about what these methods can and cannot do.">
+  <meta name="description" content="Five courses on computational drug discovery and the research skills around it, written to be honest about what these methods can and cannot do.">
   <link rel="canonical" href="https://smileberta.com/academy">
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="SmileBERTa">
   <meta property="og:title" content="SmileBERTa Academy | SmileBERTa">
-  <meta property="og:description" content="Three courses on computational drug discovery, written to be honest about what these methods can and cannot do.">
+  <meta property="og:description" content="Five courses on computational drug discovery and the research skills around it, written to be honest about what these methods can and cannot do.">
   <meta property="og:url" content="https://smileberta.com/academy">
   <meta property="og:image" content="https://smileberta.com/assets/img/og-cover.png">
   <meta property="og:image:width" content="1200">
@@ -18,9 +18,9 @@
   <meta property="og:image:alt" content="SmileBERTa">
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:title" content="SmileBERTa Academy | SmileBERTa">
-  <meta name="twitter:description" content="Three courses on computational drug discovery, written to be honest about what these methods can and cannot do.">
+  <meta name="twitter:description" content="Five courses on computational drug discovery and the research skills around it, written to be honest about what these methods can and cannot do.">
   <meta name="twitter:image" content="https://smileberta.com/assets/img/og-cover.png">
-  <script type="application/ld+json">{"@context":"https://schema.org","@type":"ItemList","name":"SmileBERTa Academy courses","url":"https://smileberta.com/academy","itemListElement":[{"@type":"ListItem","position":1,"item":{"@type":"Course","name":"ADMET and Drug-Likeness","description":"Absorption, distribution, metabolism, excretion and toxicity, what the cheap structural filters catch, and what they cannot see.","url":"https://smileberta.com/academy","provider":{"@type":"Organization","name":"SmileBERTa","url":"https://smileberta.com"}}},{"@type":"ListItem","position":2,"item":{"@type":"Course","name":"Molecular Docking with AutoDock Vina","description":"Receptor prep, pocket finding, box definition, exhaustiveness, reading poses, redocking validation and the failure modes that catch everyone.","url":"https://smileberta.com/academy","provider":{"@type":"Organization","name":"SmileBERTa","url":"https://smileberta.com"}}},{"@type":"ListItem","position":3,"item":{"@type":"Course","name":"Foundations of Computational Drug Discovery","description":"What a target is, what binding means, and what a docking score does and does not tell you. No prior knowledge assumed.","url":"https://smileberta.com/academy","provider":{"@type":"Organization","name":"SmileBERTa","url":"https://smileberta.com"}}}]}</script>
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"ItemList","name":"SmileBERTa Academy courses","url":"https://smileberta.com/academy","itemListElement":[{"@type":"ListItem","position":1,"item":{"@type":"Course","name":"ADMET and Drug-Likeness","description":"Absorption, distribution, metabolism, excretion and toxicity, what the cheap structural filters catch, and what they cannot see.","url":"https://smileberta.com/academy","provider":{"@type":"Organization","name":"SmileBERTa","url":"https://smileberta.com"}}},{"@type":"ListItem","position":2,"item":{"@type":"Course","name":"Molecular Docking with AutoDock Vina","description":"Receptor prep, pocket finding, box definition, exhaustiveness, reading poses, redocking validation and the failure modes that catch everyone.","url":"https://smileberta.com/academy","provider":{"@type":"Organization","name":"SmileBERTa","url":"https://smileberta.com"}}},{"@type":"ListItem","position":3,"item":{"@type":"Course","name":"Foundations of Computational Drug Discovery","description":"What a target is, what binding means, and what a docking score does and does not tell you. No prior knowledge assumed.","url":"https://smileberta.com/academy","provider":{"@type":"Organization","name":"SmileBERTa","url":"https://smileberta.com"}}},{"@type":"ListItem","position":4,"item":{"@type":"Course","name":"Research Skills for Drug Discovery","description":"How a drug actually happens, how to find and read the literature on it, how to judge evidence, and how to write up work that someone else can check.","url":"https://smileberta.com/academy","provider":{"@type":"Organization","name":"SmileBERTa","url":"https://smileberta.com"}}},{"@type":"ListItem","position":5,"item":{"@type":"Course","name":"Using the SmileBERTa Toolkit","description":"All thirty tools, taught in the order a real project uses them, with what each one is for and what it cannot tell you.","url":"https://smileberta.com/academy","provider":{"@type":"Organization","name":"SmileBERTa","url":"https://smileberta.com"}}}]}</script>
   <!-- END GENERATED META -->
   <link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
   <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -50,6 +50,13 @@
       border: 1px solid rgba(34,211,238,.4); border-radius: var(--radius);
       background: var(--panel-2); margin-bottom: 9px; }
     .cert-row .code { font-family: var(--mono); font-size: .74rem; color: var(--muted); }
+    /* Lifted from learn.html when the Learn section was folded into the
+       Academy. The glossary is reference material and belongs with the
+       guides rather than on a page that now only forwards here. */
+    .glossary { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+    .glossary div { padding: 16px; border: 1px solid var(--border); border-radius: 12px; background: var(--panel); font-size: .86rem; color: var(--text-2); }
+    .glossary b { display: block; color: #fff; margin-bottom: 4px; font-family: var(--display); }
+    @media (max-width: 900px) { .glossary { grid-template-columns: 1fr; } }
   </style>
   <script src="assets/js/core.js" defer></script>
   <script src="assets/js/academy.js" defer></script>
@@ -61,7 +68,8 @@
       <div class="crumbs"><a href="./">Home</a><span>/</span><span>Academy</span></div>
       <div class="eyebrow">Courses · Free to start</div>
       <h1>SmileBERTa Academy</h1>
-      <p class="lead">Three courses on computational drug discovery, written to be honest
+      <p class="lead">Five courses on computational drug discovery and the research
+        skills around it, written to be honest
         about what these methods can and cannot do. Each one embeds the real tools, so you
         run the thing you just read about.</p>
     </div>
@@ -81,6 +89,40 @@
       <b>The first unit of every course is free, with no account.</b> The rest of the units,
       the mastery tests and the certificates come with a plan. <a href="pricing">See plans</a>.
     </div>
+
+    <!-- The reference guides. These used to sit behind a separate "Learn"
+         entry in the nav, so the site had two learning surfaces that did not
+         know about each other. The Academy is the single one now and /learn
+         forwards here. The guides stay distinct from the courses: they are
+         reference reading, with no quiz and no progress, and that difference
+         is worth keeping visible rather than blurring. -->
+    <section id="ac-guides" style="margin-top:40px">
+      <h2 style="font-size:1.05rem;margin:0 0 6px">Reference guides</h2>
+      <p class="muted" style="font-size:.84rem;margin:0 0 16px;max-width:70ch">
+        The science behind each tool, written to be read in one sitting. No
+        quiz and no progress tracking: these are reference, where the courses
+        above are a path.
+      </p>
+      <div class="ac-grid" id="ac-guide-list"></div>
+    </section>
+
+<section class="section-sm">
+      <h2 class="reveal">Glossary</h2>
+      <div class="glossary reveal">
+        <div><b>SMILES</b>A line notation that writes a molecule's atoms, bonds, branches and rings as a text string.</div>
+        <div><b>Fragment</b>A small (&lt; 300 Da) piece of a molecule that binds a target efficiently and can be grown into a lead.</div>
+        <div><b>Transformer</b>A neural network that uses self-attention to model relationships between all tokens in a sequence.</div>
+        <div><b>Tokenizer</b>Splits text into vocabulary units (tokens). SmileBERTa uses a 767-token BPE vocabulary for SMILES.</div>
+        <div><b>Docking</b>Computationally placing a ligand in a protein binding site and scoring how well it fits.</div>
+        <div><b>Binding affinity</b>The strength of ligand–protein binding, expressed as ΔG (kcal/mol) or K<sub>i</sub>/K<sub>d</sub>.</div>
+        <div><b>Force field</b>A parameterised energy function (bonds, angles, torsions, non-bonded terms) used to model molecular geometry.</div>
+        <div><b>Conformer</b>One 3D shape of a molecule, reached by rotating single bonds without breaking any.</div>
+        <div><b>QED</b>Quantitative Estimate of Drug-likeness: a 0–1 score of how closely a molecule resembles approved oral drugs.</div>
+        <div><b>Lipinski's Rule of Five</b>MW ≤ 500, cLogP ≤ 5, ≤ 5 H-bond donors and ≤ 10 acceptors: a heuristic for oral bioavailability.</div>
+        <div><b>B-factor</b>A crystallographic measure of how much each atom vibrates or is disordered. High values mean flexible regions.</div>
+        <div><b>Secondary structure</b>Local protein folding patterns: α-helices, β-sheets and the coils between them.</div>
+      </div>
+    </section>
   </main>
   <div id="site-footer"></div>
 </body>

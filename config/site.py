@@ -81,7 +81,8 @@ STATIC_PAGES = {
     'academy': {
         'title': 'SmileBERTa Academy',
         'description': (
-            'Three courses on computational drug discovery, written to be honest about '
+            'Five courses on computational drug discovery and the research skills around it, '
+            'written to be honest about '
             'what these methods can and cannot do. Free to start, with the real tools '
             'embedded in the lessons.'),
     },

@@ -92,26 +92,26 @@ tell you it will be fine.
   },
   {
     "q": "What TPSA threshold is usually quoted for a chance of crossing the blood-brain barrier?",
-    "options": ["Below 90 Å²", "Above 140 Å²", "Below 250 Å²", "Below 140 Å²"],
-    "answer": 0,
+    "options": ["Above 140 Å²", "Below 90 Å²", "Below 250 Å²", "Below 140 Å²"],
+    "answer": 1,
     "why": "Oral absorption uses the looser 140 Å² threshold; the blood-brain barrier needs under about 90 Å², which is why CNS programmes are harder."
   },
   {
     "q": "Why do solubility and permeability tend to pull against each other?",
-    "options": ["The greasy molecule that permeates dissolves poorly", "Permeability needs a charge, solubility forbids it", "They are measured in different units", "They do not: improving one improves the other"],
-    "answer": 0,
+    "options": ["They are measured in different units", "Permeability needs a charge, solubility forbids it", "The greasy molecule that permeates dissolves poorly", "They do not: improving one improves the other"],
+    "answer": 2,
     "why": "Lipophilicity helps permeation and hurts dissolution. The whole job is finding the balance."
   },
   {
     "q": "Levodopa is absorbed by an amino-acid transporter. What does that illustrate?",
-    "options": ["That active transport sidesteps passive rules", "That its logP must be unusually high", "That its TPSA is calculated incorrectly", "That levodopa is not really a drug"],
-    "answer": 0,
+    "options": ["That levodopa is not really a drug", "That its logP must be unusually high", "That its TPSA is calculated incorrectly", "That active transport sidesteps passive rules"],
+    "answer": 3,
     "why": "Every rule here models passive diffusion. Transporter substrates break them in both directions, and structure alone does not reveal it."
   },
   {
     "q": "A compound has excellent predicted passive permeability but does not reach the brain. What is a likely explanation the structural filters would miss?",
-    "options": ["It has too few rotatable bonds to pass", "Its molecular weight is far too low", "TPSA does not apply to this compound", "It is pumped back out by P-glycoprotein"],
-    "answer": 3,
+    "options": ["It is pumped back out by P-glycoprotein", "Its molecular weight is far too low", "TPSA does not apply to this compound", "It has too few rotatable bonds to pass"],
+    "answer": 0,
     "why": "Efflux by P-gp is a common reason a compound with good passive properties fails to reach the CNS, and it is not visible in TPSA or logP."
   }
 ]

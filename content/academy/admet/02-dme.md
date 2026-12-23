@@ -80,14 +80,14 @@ method with a citation. Where it is not, the page says so.
 [
   {
     "q": "A drug is 99.5% bound to plasma protein. What follows?",
-    "options": ["It cannot be absorbed from the gut", "It will have a very short half-life", "Only the unbound 0.5% can act", "It must be extremely potent"],
-    "answer": 2,
+    "options": ["Only the unbound 0.5% can act", "It will have a very short half-life", "It cannot be absorbed from the gut", "It must be extremely potent"],
+    "answer": 0,
     "why": "Only the unbound fraction is available to the target. Heavy binding is another cost of high lipophilicity."
   },
   {
     "q": "Which enzyme family performs most Phase I drug metabolism?",
-    "options": ["Carbonic anhydrase", "DNA polymerase", "Cytochrome P450", "ATP synthase"],
-    "answer": 2,
+    "options": ["Carbonic anhydrase", "Cytochrome P450", "DNA polymerase", "ATP synthase"],
+    "answer": 1,
     "why": "CYP enzymes do most Phase I oxidation, with CYP3A4 alone handling roughly half of marketed drugs."
   },
   {
@@ -104,8 +104,8 @@ method with a citation. Where it is not, the page says so.
   },
   {
     "q": "Why does this platform report CYP inhibition as unavailable rather than estimating it?",
-    "options": ["The calculation would be far too slow", "It is reserved as a paid feature", "Those endpoints need a model trained on data", "CYP inhibition does not really matter"],
-    "answer": 2,
+    "options": ["Those endpoints need a model trained on data", "It is reserved as a paid feature", "The calculation would be far too slow", "CYP inhibition does not really matter"],
+    "answer": 0,
     "why": "A blank prompts you to find the real answer. A fabricated decimal does not, and looks authoritative while being meaningless. A plausible number with no basis is worse than a blank, because it stops you looking for the real answer."
   }
 ]
