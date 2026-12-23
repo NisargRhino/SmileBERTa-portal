@@ -167,6 +167,97 @@ STATIC_PAGES = {
             'repeat, which appear once, which differ only by a heteroatom, plus R-group '
             'tables against any core.'),
     },
+    'compounds': {
+        'title': 'Compound Lookup',
+        'description': (
+            'Turn a drug name, CAS number or InChIKey into a structure, with formula, '
+            'computed properties and synonyms from PubChem. The step that comes before '
+            'every other tool here.'),
+    },
+    'literature': {
+        'title': 'Literature Search',
+        'description': (
+            'Search Europe PMC for papers and preprints on any target, compound or '
+            'method, with abstracts and citation counts, and open-access status shown '
+            'on every hit.'),
+    },
+    'trials': {
+        'title': 'Clinical Trials',
+        'description': (
+            'Interventional trials for a drug, target or condition, with phase, status, '
+            'enrolment and sponsor, from ClinicalTrials.gov. What was actually tried in '
+            'humans, not what was predicted.'),
+    },
+    'disease-targets': {
+        'title': 'Target Validation',
+        'description': (
+            'Open Targets disease associations for a gene, split by evidence type, with '
+            'associations resting on text mining alone flagged as such. The question '
+            'that belongs before any docking run.'),
+    },
+    'domains': {
+        'title': 'Protein Domains',
+        'description': (
+            'InterPro domains, families and superfamilies for a UniProt entry, with '
+            'residue boundaries, so a sequence identity figure can be tied to the '
+            'region it actually covers.'),
+    },
+    'structures': {
+        'title': 'Structure Finder',
+        'description': (
+            'Every experimental PDB structure for a UniProt accession, sorted by '
+            'resolution, with the ligands bound in each, so docking can start from a '
+            'real structure instead of a predicted model.'),
+    },
+    'tautomers': {
+        'title': 'Tautomer Explorer',
+        'description': (
+            'Enumerate a molecule\'s tautomers and compare the hydrogen-bond donors '
+            'and acceptors each presents, because a docking result is only as good as '
+            'the tautomer handed to it.'),
+    },
+    'reactions': {
+        'title': 'Reaction Enumerator',
+        'description': (
+            'Apply amide couplings, Suzuki couplings, reductive aminations and more to '
+            'your starting materials, or your own reaction SMARTS, and see the products '
+            'with their properties.'),
+    },
+    'synthesis': {
+        'title': 'Synthesisability',
+        'description': (
+            'Synthetic accessibility and natural-product likeness with the published '
+            'basis for each, plus the ring, stereocentre and sp3 counts behind them. '
+            'No route is proposed and no yield is predicted.'),
+    },
+    'overlay': {
+        'title': 'Shape Overlay',
+        'description': (
+            'Overlay two molecules in 3D with Open3DAlign, which matches on MMFF94 '
+            'atom type instead of a shared substructure, so it works on compounds '
+            'with no scaffold in common.'),
+    },
+    'isosteres': {
+        'title': 'Bioisostere Finder',
+        'description': (
+            'Literature bioisosteric replacements for the groups present in your '
+            'molecule, each with the reason a chemist reaches for it and the paper it '
+            'comes from. A cited table, not a model.'),
+    },
+    'pockets': {
+        'title': 'Pocket Finder',
+        'description': (
+            'fpocket alpha-sphere binding-site detection ranked by druggability, with '
+            'the centre and box size for each pocket and the residues lining it, ready '
+            'for a docking run.'),
+    },
+    'interactions': {
+        'title': 'Interaction Fingerprint',
+        'description': (
+            'Turn a docked pose into its residue contacts and compare two poses '
+            'residue by residue. Two poses can score alike and touch completely '
+            'different parts of the pocket.'),
+    },
     'targets': {
         'title': 'Target Lookup',
         'description': (

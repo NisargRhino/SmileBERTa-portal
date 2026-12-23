@@ -359,6 +359,282 @@ TOOLS = [
         'bert_tool': None,
         'enabled': True,
     },
+
+    # ── Public-data tools (tools_data.py) ─────────────────────────────────
+    # Six free public APIs. These answer the questions that come *before* a
+    # calculation -- what is this compound, has anyone tried it, is the target
+    # worth the work, does a structure already exist -- which the platform
+    # previously had no way to ask at all.
+    {
+        'id': 'compounds',
+        'name': 'Compound Lookup',
+        'slug': 'compounds',
+        'category': 'search',
+        'tags': ['PubChem', 'name to structure', 'CAS', 'InChIKey', 'synonyms'],
+        'badge_colour': 'cyan',
+        'short': 'A drug name, CAS number or InChIKey to a structure',
+        'long': (
+            'Type a drug name, a CAS number or an InChIKey and get the structure, the '
+            'formula, PubChem\'s computed properties and the synonym list. This is the '
+            'step that comes before every other tool here: everything on this platform '
+            'wants SMILES, and a chemist starts with a name.'),
+        'tier': 'free',
+        'cost_class': 'free',
+        'icon': 'search',
+        'bert_tool': None,
+        'enabled': True,
+    },
+    {
+        'id': 'literature',
+        'name': 'Literature Search',
+        'slug': 'literature',
+        'category': 'search',
+        'tags': ['Europe PMC', 'papers', 'abstracts', 'preprints', 'citations'],
+        'badge_colour': 'amber',
+        'short': 'Papers and preprints, with abstracts, for any target or drug',
+        'long': (
+            'Search Europe PMC for the published work on a target, a compound or a '
+            'method, with abstracts in the result and preprints included. Ranked by '
+            'citation count, which measures attention and not quality, so '
+            'preprint and open-access status are shown next to every hit.'),
+        'tier': 'free',
+        'cost_class': 'free',
+        'icon': 'book',
+        'bert_tool': 'search_papers',
+        'enabled': True,
+    },
+    {
+        'id': 'trials',
+        'name': 'Clinical Trials',
+        'slug': 'trials',
+        'category': 'search',
+        'tags': ['ClinicalTrials.gov', 'phases', 'sponsors', 'evidence'],
+        'badge_colour': 'violet',
+        'short': 'What has actually been tried in humans, and how it went',
+        'long': (
+            'Interventional trials matching a drug, a target or a condition, with '
+            'phase, status, enrolment and sponsor. Everything else on this platform is '
+            'a prediction; this is the record of what happened when somebody dosed '
+            'people. Registration is not success, and most compounds that reach phase '
+            'I never reach a label.'),
+        'tier': 'free',
+        'cost_class': 'free',
+        'icon': 'activity',
+        'bert_tool': None,
+        'enabled': True,
+    },
+    {
+        'id': 'disease_targets',
+        'name': 'Target Validation',
+        'slug': 'disease-targets',
+        'category': 'search',
+        'tags': ['Open Targets', 'genetics', 'disease', 'evidence', 'validation'],
+        'badge_colour': 'emerald',
+        'short': 'Which diseases a target is tied to, and on what evidence',
+        'long': (
+            'Open Targets associations for a gene, broken down by the kind of evidence '
+            'behind each one: genetic association, known drugs, somatic mutations, '
+            'pathways, expression, text mining. This is the question that belongs '
+            'before any docking run -- not whether you can bind a protein, but whether '
+            'binding it helps anyone. Associations resting on literature alone are '
+            'flagged, because a much-discussed target accumulates score without '
+            'causal evidence.'),
+        'tier': 'free',
+        'cost_class': 'free',
+        'icon': 'helix',
+        'bert_tool': None,
+        'enabled': True,
+    },
+    {
+        'id': 'domains',
+        'name': 'Protein Domains',
+        'slug': 'domains',
+        'category': 'analyze',
+        'tags': ['InterPro', 'Pfam', 'domains', 'families', 'boundaries'],
+        'badge_colour': 'cyan',
+        'short': 'The domains and families annotated on a protein',
+        'long': (
+            'InterPro domains, families and superfamilies for a UniProt entry, with '
+            'residue boundaries. A protein is not one thing: EGFR is a ligand-binding '
+            'region, a transmembrane helix and a kinase domain, and a small molecule '
+            'targets one of those, not the protein. "82% identical" means nothing '
+            'until you say over which domain.'),
+        'tier': 'free',
+        'cost_class': 'free',
+        'icon': 'layers',
+        'bert_tool': None,
+        'enabled': True,
+    },
+    {
+        'id': 'structures',
+        'name': 'Structure Finder',
+        'slug': 'structures',
+        'category': 'prepare',
+        'tags': ['RCSB', 'PDB', 'resolution', 'ligands', 'crystal'],
+        'badge_colour': 'blue',
+        'short': 'Which experimental structures exist, and what is bound in them',
+        'long': (
+            'Every experimental PDB structure mapped to a UniProt accession, sorted by '
+            'resolution, with the ligands actually bound in each one. Docking into a '
+            'predicted model when a crystal structure exists is a self-inflicted '
+            'wound, and a structure with a drug-like ligand already in the pocket is '
+            'the best starting point there is: the pocket is in a conformation known '
+            'to accommodate something, and the ligand defines the box.'),
+        'tier': 'free',
+        'cost_class': 'free',
+        'icon': 'cube',
+        'bert_tool': None,
+        'enabled': True,
+    },
+
+    # ── Design tools (tools_design.py) ────────────────────────────────────
+    # Native RDKit, nothing resident, no network.
+    {
+        'id': 'tautomers',
+        'name': 'Tautomer Explorer',
+        'slug': 'tautomers',
+        'category': 'prepare',
+        'tags': ['tautomers', 'preparation', 'donors', 'docking input'],
+        'badge_colour': 'blue',
+        'short': 'The forms your molecule can take, and which to dock',
+        'long': (
+            'Enumerate a molecule\'s tautomers and see which hydrogen-bond donors and '
+            'acceptors each one presents. The same compound on paper is different '
+            'molecules to a docking program: 2-hydroxypyridine and 2-pyridone offer '
+            'opposite donors to the same pocket, and the form a chemist draws is '
+            'frequently not the one that predominates. A docking result is only as '
+            'good as the tautomer handed to it.'),
+        'tier': 'free',
+        'cost_class': 'free',
+        'icon': 'refresh',
+        'bert_tool': None,
+        'enabled': True,
+    },
+    {
+        'id': 'reactions',
+        'name': 'Reaction Enumerator',
+        'slug': 'reactions',
+        'category': 'build',
+        'tags': ['reactions', 'SMARTS', 'analogues', 'enumeration', 'series'],
+        'badge_colour': 'violet',
+        'short': 'Apply a real reaction and see what it would give',
+        'long': (
+            'Run amide couplings, Suzuki couplings, reductive aminations, sulfonamide '
+            'formation, ester hydrolysis and nitro reduction over your starting '
+            'materials, or supply your own reaction SMARTS. This is how an analogue '
+            'series gets built by hand. It is enumeration, not synthesis planning: it '
+            'says what the transformation would give, not whether it works or what the '
+            'yield would be.'),
+        'tier': 'free',
+        'cost_class': 'free',
+        'icon': 'merge',
+        'bert_tool': None,
+        'enabled': True,
+    },
+    {
+        'id': 'synthesis',
+        'name': 'Synthesisability',
+        'slug': 'synthesis',
+        'category': 'analyze',
+        'tags': ['SA score', 'NP likeness', 'complexity', 'make it'],
+        'badge_colour': 'amber',
+        'short': 'How hard this will be to make, with the published basis',
+        'long': (
+            'Synthetic accessibility (Ertl & Schuffenhauer 2009) and '
+            'natural-product likeness (Ertl, Roggo & Schuffenhauer 2008), with the '
+            'ring, stereocentre and sp3 counts behind them. Both are fragment-frequency '
+            'statistics against a reference set: they say how usual a molecule looks, '
+            'not whether a route to it exists. No route is proposed and no yield is '
+            'predicted.'),
+        'tier': 'free',
+        'cost_class': 'free',
+        'icon': 'gauge',
+        'bert_tool': None,
+        'enabled': True,
+    },
+    {
+        'id': 'overlay',
+        'name': 'Shape Overlay',
+        'slug': 'overlay',
+        'category': 'analyze',
+        'tags': ['Open3DAlign', 'shape', 'scaffold hop', '3D', 'overlay'],
+        'badge_colour': 'emerald',
+        'short': 'Overlay two molecules in 3D, even with nothing in common',
+        'long': (
+            'Open3DAlign overlays one molecule on another by MMFF94 atom type, so it '
+            'works on molecules that share no scaffold at all. That is the '
+            'scaffold-hopping question: a '
+            'fingerprint says two compounds are unrelated, an overlay says whether '
+            'they could still bind the same pocket the same way.'),
+        'tier': 'free',
+        'cost_class': 'free',
+        'icon': 'layers',
+        'bert_tool': None,
+        'enabled': True,
+    },
+    {
+        'id': 'isosteres',
+        'name': 'Bioisostere Finder',
+        'slug': 'isosteres',
+        'category': 'build',
+        'tags': ['bioisosteres', 'replacements', 'medchem', 'cited'],
+        'badge_colour': 'cyan',
+        'short': 'Literature replacements for the groups in your molecule',
+        'long': (
+            'Finds the groups in your structure that have well-attested bioisosteric '
+            'replacements -- carboxylic acids, amides, ethers, aryl rings, CF3, nitro '
+            '-- and gives the replacements with the reason a chemist reaches for each '
+            'and the paper it comes from. A cited table, not a model: nothing is '
+            'suggested that is not present in what you drew.'),
+        'tier': 'free',
+        'cost_class': 'free',
+        'icon': 'split',
+        'bert_tool': None,
+        'enabled': True,
+    },
+
+    # ── Structure tools ──────────────────────────────────────────────────
+    {
+        'id': 'pockets',
+        'name': 'Pocket Finder',
+        'slug': 'pockets',
+        'category': 'prepare',
+        'tags': ['fpocket', 'binding site', 'druggability', 'box', 'cavity'],
+        'badge_colour': 'blue',
+        'short': 'Where the binding sites are, and which are worth docking into',
+        'long': (
+            'fpocket\'s alpha-sphere detection over a structure, ranked by '
+            'druggability, with the centre and box size for each pocket and the '
+            'residues lining it. This replaces a geometric finder written here that '
+            'was measured at 6 to 11 angstrom from the true site on 3PTB and 1M17 and '
+            'was never shipped for that reason. The largest pocket is often not the '
+            'active site, so the lining residues are given to make the call checkable.'),
+        'tier': 'free',
+        'cost_class': 'free',
+        'icon': 'target',
+        'bert_tool': None,
+        'enabled': True,
+    },
+    {
+        'id': 'interactions',
+        'name': 'Interaction Fingerprint',
+        'slug': 'interactions',
+        'category': 'analyze',
+        'tags': ['interactions', 'contacts', 'poses', 'comparison'],
+        'badge_colour': 'violet',
+        'short': 'Which residues a pose touches, and how two poses differ',
+        'long': (
+            'Turn a docked pose into the set of residue contacts it makes -- hydrogen '
+            'bonds, hydrophobic contact, aromatic stacking -- and compare two poses '
+            'residue by residue. Two poses can score within a tenth of a kcal of each '
+            'other and touch entirely different parts of the pocket, and the score '
+            'alone will never tell you that.'),
+        'tier': 'free',
+        'cost_class': 'free',
+        'icon': 'link',
+        'bert_tool': None,
+        'enabled': True,
+    },
 ]
 
 

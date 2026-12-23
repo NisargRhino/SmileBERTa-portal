@@ -117,7 +117,35 @@ def frontend_calls():
             calls.append({'file': base, 'line': line, 'path': path,
                           'method': method, 'keys': keys,
                           'spread': opaque or bool(re.search(r'\.\.\.', args))})
+    calls.extend(_toolpage_calls())
     return calls
+
+
+def _toolpage_calls():
+    """Endpoints reached through the shared tool-page runtime.
+
+    `assets/js/toolkit.js` posts to `spec.endpoint`, so the literal path sits
+    in an `endpoint: '/x'` property rather than inside an `api('/x')` call.
+    Without this, thirteen genuinely wired tools report as routes that no page
+    calls, which is the opposite of what this audit is for: a standing list of
+    false positives stops being read, and then a real one hides in it.
+
+    The body keys cannot be recovered from the call site -- the runtime builds
+    the body from the field ids, or from the page's own `payload()` -- so these
+    are marked `spread`, the same treatment as any other call whose body is
+    assembled elsewhere.
+    """
+    out = []
+    for base in sorted(os.listdir(JS_DIR)):
+        if not base.endswith('.js'):
+            continue
+        src = read(os.path.join(JS_DIR, base))
+        for m in re.finditer(r"\bendpoint\s*:\s*'([^']+)'", src):
+            out.append({'file': base,
+                        'line': src[:m.start()].count('\n') + 1,
+                        'path': m.group(1), 'method': 'POST',
+                        'keys': set(), 'spread': True})
+    return out
 
 
 def normalise(path):

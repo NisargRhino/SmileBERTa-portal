@@ -1,0 +1,41 @@
+{
+  "unseen_ligand": {
+    "molecules": 3683,
+    "molecules_with_interactions": 3683,
+    "exact_match_rate": 0.0603,
+    "mean_jaccard": 0.5862,
+    "median_jaccard": 0.5789,
+    "mean_topk_rate": 0.796,
+    "at_least_half_right": 0.9476,
+    "mean_per_atom_accuracy": 0.7925,
+    "predict_nothing_accuracy": 0.6849,
+    "regime": "unseen_ligand",
+    "threshold": 0.5
+  },
+  "unseen_protein": {
+    "molecules": 3683,
+    "molecules_with_interactions": 3683,
+    "exact_match_rate": 0.0877,
+    "mean_jaccard": 0.6245,
+    "median_jaccard": 0.6364,
+    "mean_topk_rate": 0.8231,
+    "at_least_half_right": 0.95,
+    "mean_per_atom_accuracy": 0.8201,
+    "predict_nothing_accuracy": 0.6805,
+    "regime": "unseen_protein",
+    "threshold": 0.5
+  },
+  "both_unseen": {
+    "molecules": 170,
+    "molecules_with_interactions": 170,
+    "exact_match_rate": 0.0588,
+    "mean_jaccard": 0.5724,
+    "median_jaccard": 0.5604,
+    "mean_topk_rate": 0.7771,
+    "at_least_half_right": 0.9588,
+    "mean_per_atom_accuracy": 0.7935,
+    "predict_nothing_accuracy": 0.7,
+    "regime": "both_unseen",
+    "threshold": 0.5
+  }
+}

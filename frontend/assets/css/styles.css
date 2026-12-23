@@ -485,6 +485,44 @@ kbd { font-family: var(--mono); font-size: .7rem; padding: 1px 5px; border-radiu
 .icon-tile svg { width: 22px; height: 22px; }
 .notice { padding: 10px 14px; border-radius: 10px; font-size: .82rem; border: 1px solid rgba(251,191,36,.3); background: rgba(251,191,36,.06); color: #fde68a; }
 .notice.info { border-color: rgba(34,211,238,.3); background: rgba(34,211,238,.05); color: #a5f3fc; }
+/* `.notice.err` has been used by the tool pages since Phase 7 and never had a
+   rule, so every error message on the site rendered in the amber of the base
+   class and read as a warning rather than a failure. `.warn` is named
+   explicitly for the cases that really are advisory. */
+.notice.err { border-color: rgba(248,113,113,.35); background: rgba(248,113,113,.07); color: #fecaca; }
+.notice.warn { border-color: rgba(251,191,36,.3); background: rgba(251,191,36,.06); color: #fde68a; }
+
+/* ── Shared tool-page furniture (assets/js/toolkit.js) ─────────────────── */
+.tk-form { margin-bottom: 20px; }
+.tk-hint { font-size: .76rem; color: var(--muted); margin: 7px 0 0; line-height: 1.5; }
+.tk-check { display: flex; align-items: center; gap: 8px; margin-top: 11px; font-size: .84rem; cursor: pointer; }
+.tk-check input { width: 15px; height: 15px; accent-color: var(--cyan); }
+.tk-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+  gap: 1px; background: var(--border); border: 1px solid var(--border);
+  border-radius: var(--radius-lg); overflow: hidden; margin-bottom: 20px; }
+.tk-stat { background: var(--panel); padding: 13px 15px; }
+.tk-stat .k { font-size: .72rem; color: var(--muted); }
+.tk-stat .v { font-family: var(--display); font-size: 1.32rem; font-weight: 700; margin-top: 3px; word-break: break-word; }
+/* A value that could not be computed is not a value of zero. */
+.tk-stat .v.none { font-size: .88rem; font-weight: 500; color: var(--faint); font-family: var(--sans); }
+.tk-stat .s { font-size: .71rem; color: var(--faint); margin-top: 3px; line-height: 1.45; }
+.tk-scroll { overflow-x: auto; border: 1px solid var(--border); border-radius: var(--radius-lg); }
+table.tk-table { width: 100%; border-collapse: collapse; font-size: .82rem; }
+table.tk-table th, table.tk-table td { text-align: left; padding: 9px 12px; border-bottom: 1px solid var(--border); vertical-align: top; }
+table.tk-table th { color: var(--muted); font-weight: 600; font-size: .75rem; white-space: nowrap; background: var(--bg-2); position: sticky; top: 0; }
+table.tk-table tr:last-child td { border-bottom: 0; }
+table.tk-table td.mono, table.tk-table th.mono { font-family: var(--mono); font-size: .75rem; }
+table.tk-table a { color: var(--cyan); }
+.tk-note { font-size: .76rem; color: var(--muted); margin: 10px 2px 0; line-height: 1.5; }
+.tk-method { font-size: .74rem; color: var(--faint); margin: 16px 2px 0; line-height: 1.55; }
+.tk-basis { font-size: .76rem; color: var(--muted); margin: 7px 2px 0; line-height: 1.6; max-width: 76ch; }
+.tk-pill { display: inline-block; padding: 2px 8px; border-radius: 99px; font-size: .7rem;
+  border: 1px solid var(--border-strong); color: var(--muted); white-space: nowrap; }
+.tk-pill.good { border-color: rgba(52,211,153,.35); background: rgba(52,211,153,.08); color: #a7f3d0; }
+.tk-pill.warn { border-color: rgba(251,191,36,.35); background: rgba(251,191,36,.08); color: #fde68a; }
+.tk-pill.bad { border-color: rgba(248,113,113,.35); background: rgba(248,113,113,.08); color: #fecaca; }
+.tk-section { margin-top: 26px; }
+.tk-section h3 { font-size: .95rem; margin: 0 0 11px; }
 
 /* Model feedback bar */
 .fb-bar { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;

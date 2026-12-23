@@ -22,6 +22,9 @@ import entitlements
 import tools_extra
 import tools_chem
 import tools_bio
+import tools_data
+import tools_design
+import tools_pocket
 import library
 import academy
 import metrics
@@ -2400,6 +2403,185 @@ def admet_batch():
 @app.route('/admet/references', methods=['GET'])
 def admet_references():
     return jsonify({'references': admet.REFERENCES, 'unavailable': admet.UNAVAILABLE})
+
+
+# ── Public-data tools (tools_data.py) ─────────────────────────────────────
+# All six hit a free public API. They are metered like everything else, both
+# because a request still costs this service a worker and because hammering
+# someone else's free endpoint from one IP is how a platform gets blocked.
+
+@app.route('/compounds', methods=['POST'])
+@metered(entitlements.PREDICTION, tool='compound_lookup')
+def compound_lookup_route():
+    try:
+        return jsonify(tools_data.compound_lookup(body().get('query')))
+    except tools_data.ToolError as e:
+        return _tool_error(e)
+
+
+@app.route('/literature', methods=['POST'])
+@metered(entitlements.PREDICTION, tool='literature')
+def literature_route():
+    data = body()
+    try:
+        return jsonify(tools_data.literature(
+            data.get('query'), limit=data.get('limit', 10),
+            open_access_only=bool(data.get('open_access_only'))))
+    except tools_data.ToolError as e:
+        return _tool_error(e)
+
+
+@app.route('/trials', methods=['POST'])
+@metered(entitlements.PREDICTION, tool='trials')
+def trials_route():
+    data = body()
+    try:
+        return jsonify(tools_data.clinical_trials(
+            data.get('query'), limit=data.get('limit', 10),
+            status=data.get('status')))
+    except tools_data.ToolError as e:
+        return _tool_error(e)
+
+
+@app.route('/disease-targets', methods=['POST'])
+@metered(entitlements.PREDICTION, tool='disease_targets')
+def disease_targets_route():
+    data = body()
+    try:
+        return jsonify(tools_data.disease_associations(
+            data.get('target'), limit=data.get('limit', 15)))
+    except tools_data.ToolError as e:
+        return _tool_error(e)
+
+
+@app.route('/domains', methods=['POST'])
+@metered(entitlements.PREDICTION, tool='domains')
+def domains_route():
+    try:
+        return jsonify(tools_data.protein_domains(body().get('accession')))
+    except tools_data.ToolError as e:
+        return _tool_error(e)
+
+
+@app.route('/structures', methods=['POST'])
+@metered(entitlements.PREDICTION, tool='structures')
+def structures_route():
+    data = body()
+    try:
+        return jsonify(tools_data.structures_for_target(
+            data.get('accession'), limit=data.get('limit', 15)))
+    except tools_data.ToolError as e:
+        return _tool_error(e)
+
+
+# ── Design tools (tools_design.py) ────────────────────────────────────────
+
+@app.route('/tautomers', methods=['POST'])
+@metered(entitlements.PREDICTION, tool='tautomers')
+def tautomers_route():
+    try:
+        return jsonify(tools_design.tautomers(body().get('smiles')))
+    except tools_design.ToolError as e:
+        return _tool_error(e)
+
+
+@app.route('/reactions', methods=['GET'])
+def reactions_catalogue():
+    """The reaction list, so the page can offer a choice without guessing."""
+    return jsonify({'reactions': tools_design.named_reactions()})
+
+
+@app.route('/reactions', methods=['POST'])
+@metered(entitlements.PREDICTION, tool='reactions')
+def reactions_route():
+    data = body()
+    try:
+        return jsonify(tools_design.run_reaction(
+            data.get('reaction'), data.get('reactants'),
+            smarts=data.get('smarts')))
+    except tools_design.ToolError as e:
+        return _tool_error(e)
+
+
+@app.route('/synthesis', methods=['POST'])
+@metered(entitlements.PREDICTION, tool='synthesis')
+def synthesis_route():
+    try:
+        return jsonify(tools_design.synthesis_score(body().get('smiles')))
+    except tools_design.ToolError as e:
+        return _tool_error(e)
+
+
+@app.route('/overlay', methods=['POST'])
+@metered(entitlements.PREDICTION, tool='overlay')
+def overlay_route():
+    data = body()
+    try:
+        return jsonify(tools_design.align_molecules(
+            data.get('reference'), data.get('probe')))
+    except tools_design.ToolError as e:
+        return _tool_error(e)
+
+
+@app.route('/isosteres', methods=['POST'])
+@metered(entitlements.PREDICTION, tool='isosteres')
+def isosteres_route():
+    try:
+        return jsonify(tools_design.bioisosteres(body().get('smiles')))
+    except tools_design.ToolError as e:
+        return _tool_error(e)
+
+
+# ── Pocket detection (tools_pocket.py) ────────────────────────────────────
+
+@app.route('/pockets/status', methods=['GET'])
+def pockets_status():
+    """Whether fpocket is in this image.
+
+    The page asks before offering the tool, so a build without the binary
+    says so up front rather than failing on submit.
+    """
+    return jsonify(tools_pocket.status())
+
+
+@app.route('/pockets', methods=['POST'])
+@metered(entitlements.PREDICTION, tool='pockets')
+def pockets_route():
+    data = body()
+    try:
+        return jsonify(tools_pocket.find_pockets(
+            data.get('pdb'), top=data.get('top', 6)))
+    except tools_pocket.ToolError as e:
+        return _tool_error(e)
+
+
+# ── Interaction fingerprints (tools_chem.py) ──────────────────────────────
+# The functions have existed since Phase 7 and were never given a route, so
+# the capability shipped and no one could reach it.
+
+@app.route('/interactions', methods=['POST'])
+@metered(entitlements.PREDICTION, tool='interactions')
+def interactions_route():
+    data = body()
+    try:
+        # `residues` fixes the bit order so two fingerprints are comparable
+        # position by position. Omitted, it is derived from the contacts,
+        # which is only safe when comparing a pose with itself.
+        return jsonify(tools_chem.interaction_fingerprint(
+            data.get('contacts') or [], data.get('residues') or None))
+    except tools_chem.ToolError as e:
+        return _tool_error(e)
+
+
+@app.route('/interactions/compare', methods=['POST'])
+@metered(entitlements.PREDICTION, tool='interactions_compare')
+def interactions_compare_route():
+    data = body()
+    try:
+        return jsonify(tools_chem.compare_fingerprints(
+            data.get('first'), data.get('second')))
+    except tools_chem.ToolError as e:
+        return _tool_error(e)
 
 
 if __name__ == '__main__':

@@ -480,6 +480,274 @@
       "tier": "free",
       "cost": "free",
       "agent": null
+    },
+    {
+      "id": "compounds",
+      "href": "compounds",
+      "icon": "search",
+      "title": "Compound Lookup",
+      "desc": "A drug name, CAS number or InChIKey to a structure",
+      "long": "Type a drug name, a CAS number or an InChIKey and get the structure, the formula, PubChem's computed properties and the synonym list. This is the step that comes before every other tool here: everything on this platform wants SMILES, and a chemist starts with a name.",
+      "category": "search",
+      "tags": [
+        "PubChem",
+        "name to structure",
+        "CAS",
+        "InChIKey",
+        "synonyms"
+      ],
+      "badge": "PubChem",
+      "colour": "cyan",
+      "tier": "free",
+      "cost": "free",
+      "agent": null
+    },
+    {
+      "id": "literature",
+      "href": "literature",
+      "icon": "book",
+      "title": "Literature Search",
+      "desc": "Papers and preprints, with abstracts, for any target or drug",
+      "long": "Search Europe PMC for the published work on a target, a compound or a method, with abstracts in the result and preprints included. Ranked by citation count, which measures attention and not quality, so preprint and open-access status are shown next to every hit.",
+      "category": "search",
+      "tags": [
+        "Europe PMC",
+        "papers",
+        "abstracts",
+        "preprints",
+        "citations"
+      ],
+      "badge": "Europe PMC",
+      "colour": "amber",
+      "tier": "free",
+      "cost": "free",
+      "agent": "search_papers"
+    },
+    {
+      "id": "trials",
+      "href": "trials",
+      "icon": "activity",
+      "title": "Clinical Trials",
+      "desc": "What has actually been tried in humans, and how it went",
+      "long": "Interventional trials matching a drug, a target or a condition, with phase, status, enrolment and sponsor. Everything else on this platform is a prediction; this is the record of what happened when somebody dosed people. Registration is not success, and most compounds that reach phase I never reach a label.",
+      "category": "search",
+      "tags": [
+        "ClinicalTrials.gov",
+        "phases",
+        "sponsors",
+        "evidence"
+      ],
+      "badge": "ClinicalTrials.gov",
+      "colour": "violet",
+      "tier": "free",
+      "cost": "free",
+      "agent": null
+    },
+    {
+      "id": "disease_targets",
+      "href": "disease-targets",
+      "icon": "helix",
+      "title": "Target Validation",
+      "desc": "Which diseases a target is tied to, and on what evidence",
+      "long": "Open Targets associations for a gene, broken down by the kind of evidence behind each one: genetic association, known drugs, somatic mutations, pathways, expression, text mining. This is the question that belongs before any docking run -- not whether you can bind a protein, but whether binding it helps anyone. Associations resting on literature alone are flagged, because a much-discussed target accumulates score without causal evidence.",
+      "category": "search",
+      "tags": [
+        "Open Targets",
+        "genetics",
+        "disease",
+        "evidence",
+        "validation"
+      ],
+      "badge": "Open Targets",
+      "colour": "emerald",
+      "tier": "free",
+      "cost": "free",
+      "agent": null
+    },
+    {
+      "id": "domains",
+      "href": "domains",
+      "icon": "layers",
+      "title": "Protein Domains",
+      "desc": "The domains and families annotated on a protein",
+      "long": "InterPro domains, families and superfamilies for a UniProt entry, with residue boundaries. A protein is not one thing: EGFR is a ligand-binding region, a transmembrane helix and a kinase domain, and a small molecule targets one of those, not the protein. \"82% identical\" means nothing until you say over which domain.",
+      "category": "analyze",
+      "tags": [
+        "InterPro",
+        "Pfam",
+        "domains",
+        "families",
+        "boundaries"
+      ],
+      "badge": "InterPro",
+      "colour": "cyan",
+      "tier": "free",
+      "cost": "free",
+      "agent": null
+    },
+    {
+      "id": "structures",
+      "href": "structures",
+      "icon": "cube",
+      "title": "Structure Finder",
+      "desc": "Which experimental structures exist, and what is bound in them",
+      "long": "Every experimental PDB structure mapped to a UniProt accession, sorted by resolution, with the ligands actually bound in each one. Docking into a predicted model when a crystal structure exists is a self-inflicted wound, and a structure with a drug-like ligand already in the pocket is the best starting point there is: the pocket is in a conformation known to accommodate something, and the ligand defines the box.",
+      "category": "prepare",
+      "tags": [
+        "RCSB",
+        "PDB",
+        "resolution",
+        "ligands",
+        "crystal"
+      ],
+      "badge": "RCSB",
+      "colour": "blue",
+      "tier": "free",
+      "cost": "free",
+      "agent": null
+    },
+    {
+      "id": "tautomers",
+      "href": "tautomers",
+      "icon": "refresh",
+      "title": "Tautomer Explorer",
+      "desc": "The forms your molecule can take, and which to dock",
+      "long": "Enumerate a molecule's tautomers and see which hydrogen-bond donors and acceptors each one presents. The same compound on paper is different molecules to a docking program: 2-hydroxypyridine and 2-pyridone offer opposite donors to the same pocket, and the form a chemist draws is frequently not the one that predominates. A docking result is only as good as the tautomer handed to it.",
+      "category": "prepare",
+      "tags": [
+        "tautomers",
+        "preparation",
+        "donors",
+        "docking input"
+      ],
+      "badge": "tautomers",
+      "colour": "blue",
+      "tier": "free",
+      "cost": "free",
+      "agent": null
+    },
+    {
+      "id": "reactions",
+      "href": "reactions",
+      "icon": "merge",
+      "title": "Reaction Enumerator",
+      "desc": "Apply a real reaction and see what it would give",
+      "long": "Run amide couplings, Suzuki couplings, reductive aminations, sulfonamide formation, ester hydrolysis and nitro reduction over your starting materials, or supply your own reaction SMARTS. This is how an analogue series gets built by hand. It is enumeration, not synthesis planning: it says what the transformation would give, not whether it works or what the yield would be.",
+      "category": "build",
+      "tags": [
+        "reactions",
+        "SMARTS",
+        "analogues",
+        "enumeration",
+        "series"
+      ],
+      "badge": "reactions",
+      "colour": "violet",
+      "tier": "free",
+      "cost": "free",
+      "agent": null
+    },
+    {
+      "id": "synthesis",
+      "href": "synthesis",
+      "icon": "gauge",
+      "title": "Synthesisability",
+      "desc": "How hard this will be to make, with the published basis",
+      "long": "Synthetic accessibility (Ertl & Schuffenhauer 2009) and natural-product likeness (Ertl, Roggo & Schuffenhauer 2008), with the ring, stereocentre and sp3 counts behind them. Both are fragment-frequency statistics against a reference set: they say how usual a molecule looks, not whether a route to it exists. No route is proposed and no yield is predicted.",
+      "category": "analyze",
+      "tags": [
+        "SA score",
+        "NP likeness",
+        "complexity",
+        "make it"
+      ],
+      "badge": "SA score",
+      "colour": "amber",
+      "tier": "free",
+      "cost": "free",
+      "agent": null
+    },
+    {
+      "id": "overlay",
+      "href": "overlay",
+      "icon": "layers",
+      "title": "Shape Overlay",
+      "desc": "Overlay two molecules in 3D, even with nothing in common",
+      "long": "Open3DAlign overlays one molecule on another by MMFF94 atom type, so it works on molecules that share no scaffold at all. That is the scaffold-hopping question: a fingerprint says two compounds are unrelated, an overlay says whether they could still bind the same pocket the same way.",
+      "category": "analyze",
+      "tags": [
+        "Open3DAlign",
+        "shape",
+        "scaffold hop",
+        "3D",
+        "overlay"
+      ],
+      "badge": "Open3DAlign",
+      "colour": "emerald",
+      "tier": "free",
+      "cost": "free",
+      "agent": null
+    },
+    {
+      "id": "isosteres",
+      "href": "isosteres",
+      "icon": "split",
+      "title": "Bioisostere Finder",
+      "desc": "Literature replacements for the groups in your molecule",
+      "long": "Finds the groups in your structure that have well-attested bioisosteric replacements -- carboxylic acids, amides, ethers, aryl rings, CF3, nitro -- and gives the replacements with the reason a chemist reaches for each and the paper it comes from. A cited table, not a model: nothing is suggested that is not present in what you drew.",
+      "category": "build",
+      "tags": [
+        "bioisosteres",
+        "replacements",
+        "medchem",
+        "cited"
+      ],
+      "badge": "bioisosteres",
+      "colour": "cyan",
+      "tier": "free",
+      "cost": "free",
+      "agent": null
+    },
+    {
+      "id": "pockets",
+      "href": "pockets",
+      "icon": "target",
+      "title": "Pocket Finder",
+      "desc": "Where the binding sites are, and which are worth docking into",
+      "long": "fpocket's alpha-sphere detection over a structure, ranked by druggability, with the centre and box size for each pocket and the residues lining it. This replaces a geometric finder written here that was measured at 6 to 11 angstrom from the true site on 3PTB and 1M17 and was never shipped for that reason. The largest pocket is often not the active site, so the lining residues are given to make the call checkable.",
+      "category": "prepare",
+      "tags": [
+        "fpocket",
+        "binding site",
+        "druggability",
+        "box",
+        "cavity"
+      ],
+      "badge": "fpocket",
+      "colour": "blue",
+      "tier": "free",
+      "cost": "free",
+      "agent": null
+    },
+    {
+      "id": "interactions",
+      "href": "interactions",
+      "icon": "link",
+      "title": "Interaction Fingerprint",
+      "desc": "Which residues a pose touches, and how two poses differ",
+      "long": "Turn a docked pose into the set of residue contacts it makes -- hydrogen bonds, hydrophobic contact, aromatic stacking -- and compare two poses residue by residue. Two poses can score within a tenth of a kcal of each other and touch entirely different parts of the pocket, and the score alone will never tell you that.",
+      "category": "analyze",
+      "tags": [
+        "interactions",
+        "contacts",
+        "poses",
+        "comparison"
+      ],
+      "badge": "interactions",
+      "colour": "violet",
+      "tier": "free",
+      "cost": "free",
+      "agent": null
     }
   ];
   const LEARN = [
@@ -521,8 +789,8 @@
     }
   ];
   // The count, so no headline, nav label or pricing row types it in.
-  const TOOL_COUNT = 17;
-  const TOOL_COUNT_WORD = "seventeen";
+  const TOOL_COUNT = 30;
+  const TOOL_COUNT_WORD = "30";
   const AGENT_SKILLS = [
     "Drug Classification",
     "Fragment Linking",
@@ -530,6 +798,7 @@
     "Structure Studio",
     "ADMET Profiler",
     "Fragment Prediction",
+    "Literature Search",
     "Properties",
     "Literature"
   ];
