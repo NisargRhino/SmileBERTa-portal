@@ -164,11 +164,27 @@ code, .mono { font-family: var(--mono); font-size: .88em; }
 @keyframes pulse { 50% { opacity: .3; } }
 .avatar { width: 32px; height: 32px; border-radius: 50%; background: var(--grad); color: #04121f; font-weight: 700; display: grid; place-items: center; font-size: .85rem; cursor: pointer; border: 0; }
 .user-menu { position: relative; }
-.user-menu .nav-menu { left: auto; right: 0; min-width: 220px; }
+/* The account menu hangs off the right edge, and it grew: workspace, library,
+   Academy, the two admin entries, sign out and the usage meter. On a laptop
+   that was taller than the space below the nav bar, so the last entries and
+   the meter were cut off at the bottom of the window with no way to reach
+   them. Same remedy as the Tools menu: cap it in vh and let it scroll. The
+   width is set from the description lines it carries, which wrapped to three
+   lines each at 220px. */
+.user-menu .nav-menu {
+  left: auto; right: 0; min-width: 290px;
+  max-height: calc(100vh - var(--nav-h) - 24px);
+  overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin;
+}
 .nav-burger { display: none; background: none; border: 1px solid var(--border); color: #fff; border-radius: 8px; width: 38px; height: 38px; cursor: pointer; }
 .mobile-menu { display: none; }
 
-@media (max-width: 980px) {
+/* 1080, not 980. The bar carries two dropdowns and six links since About and
+   For labs came back to it, and that needs about 1,070px beside the brand and
+   the account area. At the old breakpoint the links and the avatar met in the
+   middle on a narrow laptop window. Everything in the bar is also in the
+   burger menu, so collapsing earlier loses nothing. */
+@media (max-width: 1080px) {
   .nav-links, .api-pill { display: none; }
   .nav-burger { display: grid; place-items: center; }
   .mobile-menu.open { display: block; position: fixed; top: var(--nav-h); left: 0; right: 0; bottom: 0; background: rgba(5,7,13,.98); z-index: 999; padding: 20px 24px; overflow-y: auto; }

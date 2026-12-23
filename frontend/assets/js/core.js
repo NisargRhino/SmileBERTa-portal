@@ -549,7 +549,7 @@
       "icon": "helix",
       "title": "Target Validation",
       "desc": "Which diseases a target is tied to, and on what evidence",
-      "long": "Open Targets associations for a gene, broken down by the kind of evidence behind each one: genetic association, known drugs, somatic mutations, pathways, expression, text mining. This is the question that belongs before any docking run: not whether you can bind a protein, but whether binding it helps anyone.flagged, because a much-discussed target accumulates score without causal evidence.",
+      "long": "Open Targets associations for a gene, broken down by the kind of evidence behind each one: genetic association, known drugs, somatic mutations, pathways, expression, text mining. This is the question that belongs before any docking run: not whether you can bind a protein, but whether binding it helps anyone. The evidence breakdown matters more than the score it adds up to: a target held up only by text mining is marked as such, because a much-discussed protein accumulates score without any causal evidence behind it.",
       "category": "search",
       "tags": [
         "Open Targets",
@@ -694,7 +694,7 @@
       "icon": "split",
       "title": "Bioisostere Finder",
       "desc": "Literature replacements for the groups in your molecule",
-      "long": "Finds the groups in your structure that have well-attested bioisosteric replacements: carboxylic acids, amides, ethers, aryl rings, CF3 and nitro. Each replacement comes with the reason a chemist reaches for it and the paper it comes from.suggested that is not present in what you drew.",
+      "long": "Finds the groups in your structure that have well-attested bioisosteric replacements: carboxylic acids, amides, ethers, aryl rings, CF3 and nitro. Each replacement comes with the reason a chemist reaches for it and the paper it comes from. Nothing is suggested for a group that is not present in what you drew, so an empty result means your molecule has none of the patterns this knows about.",
       "category": "build",
       "tags": [
         "bioisosteres",
@@ -735,7 +735,7 @@
       "icon": "link",
       "title": "Interaction Fingerprint",
       "desc": "Which residues a pose touches, and how two poses differ",
-      "long": "Turn a docked pose into the set of residue contacts it makes (hydrogen bonds, hydrophobic contact, aromatic stacking) and compare two poses residue by residue.other and touch entirely different parts of the pocket, and the score alone will never tell you that.",
+      "long": "Turn a docked pose into the set of residue contacts it makes (hydrogen bonds, hydrophobic contact, aromatic stacking) and compare two poses residue by residue. Give it a second pose and both fingerprints are built over the same residue list, so the bits line up and you get a Tanimoto plus the residues each pose touches alone. Two poses can score within a tenth of a kcal of each other while sitting in different parts of the pocket, and the score alone will never tell you that.",
       "category": "analyze",
       "tags": [
         "interactions",
@@ -1057,7 +1057,13 @@
     const rows = Object.entries(data.resources || {}).map(([key, r]) => {
       if (r.limit == null) return '';
       const total = r.total || r.limit;
-      const pct = total ? Math.min(100, Math.round((r.used || 0) / total * 100)) : 0;
+      // A row whose whole allowance is zero is not a limit someone is close
+      // to, it is a feature they do not have. "API calls 0 / 0" read as a
+      // quota already spent, and the public API it refers to does not exist
+      // yet (see UNBUILT in config/pricing.py), so the account menu was
+      // advertising the one thing the pricing page is careful not to sell.
+      if (!total) return '';
+      const pct = Math.min(100, Math.round((r.used || 0) / total * 100));
       const colour = pct >= 100 ? '#fca5a5' : (pct >= 80 ? '#fbbf24' : 'var(--cyan)');
       return `<div class="usage-row">
         <div class="usage-top"><span>${esc(RESOURCE_LABELS[key] || key)}</span>
@@ -1132,6 +1138,8 @@
         <a class="nav-link ${page === 'workspace' ? 'active' : ''}" href="workspace">Workspace</a>
         <a class="nav-link ${page === 'library' ? 'active' : ''}" href="library">Library</a>
         <a class="nav-link ${page === 'pricing' ? 'active' : ''}" href="pricing">Pricing</a>
+        <a class="nav-link ${page === 'for-labs' ? 'active' : ''}" href="for-labs">For labs</a>
+        <a class="nav-link ${page === 'about' || page === 'about-press' ? 'active' : ''}" href="about">About</a>
       </div>
       <div class="nav-right">
         <span class="api-pill unknown" title="${esc(API)}"><span class="api-dot"></span><span class="api-label">Connecting…</span></span>
@@ -1153,7 +1161,7 @@
       <h6>Agent</h6><a href="bert">Ask Bert</a>
       <h6>Tools</h6>${TOOLS.map((t) => `<a href="${t.href}">${t.title}</a>`).join('')}
       <h6>Academy</h6><a href="academy">SmileBERTa Academy</a>${LEARN.map((t) => `<a href="${t.href}">${t.title}</a>`).join('')}
-      <h6>Account</h6><a href="workspace">Workspace</a><a href="library">Library</a><a href="pricing">Pricing</a><a href="about">About</a>${auth.isAdmin() ? '<a href="admin">Admin dashboard</a><a href="metrics">Business metrics</a>' : ''}${user ? '<a href="#" data-signout>Sign out</a>' : '<a href="login">Sign in</a>'}
+      <h6>Account</h6><a href="workspace">Workspace</a><a href="library">Library</a><a href="pricing">Pricing</a><a href="for-labs">For labs</a><a href="about">About</a><a href="credits">Credits &amp; citations</a>${auth.isAdmin() ? '<a href="admin">Admin dashboard</a><a href="metrics">Business metrics</a>' : ''}${user ? '<a href="#" data-signout>Sign out</a>' : '<a href="login">Sign in</a>'}
     </div>`;
     const canHover = () => matchMedia('(hover: hover)').matches;
     $$('#site-nav [data-drop]').forEach((d) => {
