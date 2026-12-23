@@ -416,7 +416,7 @@
     }
     const [colour, label] = CONSENSUS_TONE[c.verdict] || CONSENSUS_TONE['not measured'];
     const rows = (c.engines || []).map((e) => `<tr>
-        <td>${esc(e.name)}${e.version ? `<div class="muted" style="font-size:.72rem">${esc(e.version)}</div>` : ''}</td>
+        <td>${esc(e.name)}<div class="muted" style="font-size:.72rem">${esc(e.scoring || '')}${e.version ? ' · ' + esc(e.version) : ''}</div></td>
         <td class="num" style="color:#fff">${fmt(e.best_affinity, 1)}</td>
         <td class="num">${e.poses}</td></tr>`).join('');
     host.innerHTML = `
@@ -429,9 +429,15 @@
           <div><div class="muted" style="font-size:.72rem;text-transform:uppercase;letter-spacing:.1em">Top poses apart</div>
             <div style="font-size:1.45rem;font-weight:700;color:${colour}">${
               c.top_pose_rmsd == null ? '&ndash;' : fmt(c.top_pose_rmsd, 2) + ' Å'}</div></div>
-          <div><div class="muted" style="font-size:.72rem;text-transform:uppercase;letter-spacing:.1em">Score gap</div>
-            <div style="font-size:1.45rem;font-weight:700">${fmt(c.affinity_gap, 2)} <span style="font-size:.85rem;color:var(--muted)">kcal/mol</span></div></div>
+          <div><div class="muted" style="font-size:.72rem;text-transform:uppercase;letter-spacing:.1em">Second scoring function</div>
+            <div style="font-size:1.45rem;font-weight:700">${esc(c.second_scoring || '?')}</div></div>
+          ${c.affinity_gap == null ? '' : `<div><div class="muted" style="font-size:.72rem;text-transform:uppercase;letter-spacing:.1em">Score gap</div>
+            <div style="font-size:1.45rem;font-weight:700">${fmt(c.affinity_gap, 2)} <span style="font-size:.85rem;color:var(--muted)">kcal/mol</span></div></div>`}
         </div>
+        ${c.independent === false ? `<div class="notice warn" style="font-size:.82rem;margin-bottom:12px">
+          <b>Both runs used the same scoring function.</b> This host has only smina's
+          default, which is Vina's own, so this checks that the search is reproducible
+          and is not a second opinion.</div>` : ''}
         <div class="table-wrap"><table class="table"><thead><tr>
           <th>Engine</th><th class="num">Best kcal/mol</th><th class="num">Poses</th>
         </tr></thead><tbody>${rows}</tbody></table></div>

@@ -87,6 +87,19 @@ CONSENSUS_AVAILABLE = bool(DOCKING_AVAILABLE and SMINA_VERSION)
 CONSENSUS_AGREE_A = 2.0
 CONSENSUS_MARGINAL_A = 3.0
 
+# The scoring function the second engine uses. Vinardo, not smina's default,
+# and this is the single most important line in the feature.
+#
+# smina's default scoring function IS Vina's. Running it with defaults
+# compares two implementations of one function, which is close to a tautology:
+# the first live run of this feature put the two top poses 0.031 A apart with
+# a score gap of 0.00 kcal/mol. That reads as a resounding agreement and means
+# almost nothing. Vinardo is separately parameterised against a different
+# training set, so a pose both functions like is a genuinely independent
+# result. Where the build has no Vinardo the code falls back to the default
+# and labels the comparison as not independent.
+SMINA_SCORING = os.environ.get('SMINA_SCORING', 'vinardo') or None
+
 MAX_BOX = 40.0
 MAX_RECEPTOR_ATOMS = 40000
 JOB_TTL = 3 * 3600
@@ -672,9 +685,23 @@ def _consensus_verdict(rmsd):
                         'not tell you which. Treat this result as unresolved.')
 
 
-def _run_smina(job_id, workdir, rec_path, lig_path, center, size, exh, modes):
-    """Dock again with smina, over the inputs Vina has already been given."""
-    out_path = os.path.join(workdir, 'smina_out.pdbqt')
+def _run_smina(job_id, workdir, rec_path, lig_path, center, size, exh, modes,
+               scoring=None):
+    """Dock again with smina, over the inputs Vina has already been given.
+
+    `scoring` matters more than anything else here. smina's default scoring
+    function *is* Vina's, so running it with defaults compares two
+    implementations of one function rather than two opinions: the first live
+    run of this feature put the two top poses 0.031 A apart with a score gap
+    of 0.00, which looks like a triumph and is very nearly a tautology.
+
+    The default is therefore Vinardo, a re-parameterised function published
+    separately, which makes the second opinion actually independent. If the
+    build does not have it the caller falls back to smina's default and the
+    payload says which function ran, because a consensus between two copies of
+    one function has to be labelled as that.
+    """
+    out_path = os.path.join(workdir, 'smina_%s.pdbqt' % (scoring or 'default'))
     cmd = [SMINA_BIN, '--receptor', rec_path, '--ligand', lig_path,
            '--center_x', f'{center[0]:.3f}', '--center_y', f'{center[1]:.3f}',
            '--center_z', f'{center[2]:.3f}',
@@ -683,6 +710,8 @@ def _run_smina(job_id, workdir, rec_path, lig_path, center, size, exh, modes):
            '--exhaustiveness', str(exh), '--num_modes', str(modes),
            '--energy_range', '4', '--cpu', str(VINA_CPU), '--seed', '42',
            '--quiet', '--out', out_path]
+    if scoring:
+        cmd += ['--scoring', scoring]
     start = time.time()
     proc = subprocess.run(cmd, capture_output=True, text=True,
                           timeout=VINA_TIMEOUT, preexec_fn=_limit_child)
@@ -696,9 +725,33 @@ def _run_smina(job_id, workdir, rec_path, lig_path, center, size, exh, modes):
         poses = _parse_smina_poses(f.read())
     if not poses:
         raise DockingError('smina produced no scored poses')
-    _log(job_id, 'smina: %d poses, best %.2f kcal/mol (%.0fs)'
-                 % (len(poses), poses[0]['affinity'], time.time() - start))
+    _log(job_id, 'smina (%s): %d poses, best %.2f kcal/mol (%.0fs)'
+                 % (scoring or 'default scoring', len(poses),
+                    poses[0]['affinity'], time.time() - start))
     return poses
+
+
+def _run_second_engine(job_id, workdir, rec_path, lig_path, center, size,
+                       exh, modes):
+    """smina with an independent scoring function, falling back if absent.
+
+    Returns (poses, scoring_name, independent). `independent` is False when
+    the run used smina's default, which is Vina's own function: the result is
+    then a check of one function's implementation, not a second opinion, and
+    every surface that shows it has to say so.
+    """
+    for scoring in (SMINA_SCORING, None):
+        try:
+            poses = _run_smina(job_id, workdir, rec_path, lig_path, center,
+                               size, exh, modes, scoring=scoring)
+            return poses, (scoring or 'vina (smina default)'), bool(scoring)
+        except DockingError as e:
+            if scoring is None:
+                raise
+            _log(job_id, 'smina has no "%s" scoring function here (%s); '
+                         'falling back to its default, which is Vina\'s own'
+                         % (scoring, str(e)[:120]))
+    raise DockingError('smina produced no result')
 
 
 def _run_job(job_id, spec):
@@ -796,27 +849,40 @@ def _run_job(job_id, spec):
             _update(job_id, status='running', progress=97,
                     message='smina: second scoring function')
             try:
-                s_poses = _run_smina(job_id, workdir, rec_path, lig_path,
-                                     center, size, exh, modes)
+                s_poses, scoring, independent = _run_second_engine(
+                    job_id, workdir, rec_path, lig_path, center, size, exh, modes)
                 rmsd = _pose_rmsd(poses[0]['sdf'], s_poses[0]['sdf'])
                 verdict, why = _consensus_verdict(rmsd)
+                if not independent:
+                    why = ('This host has only smina\'s default scoring '
+                           'function, which is Vina\'s own, so the two runs '
+                           'used the same function. Treat this as a check that '
+                           'the search is reproducible, not as a second '
+                           'opinion. ') + why
                 s_top = s_poses[0]
                 s_top['interactions'] = analyze_contacts(s_top['pdbqt'], rec_atoms, rec_xyz)
                 result['consensus'] = {
                     'available': True,
+                    'independent': independent,
+                    'second_scoring': scoring,
                     'engines': [
                         {'name': 'AutoDock Vina', 'version': VINA_VERSION,
-                         'best_affinity': poses[0]['affinity'],
+                         'scoring': 'vina', 'best_affinity': poses[0]['affinity'],
                          'poses': len(poses)},
                         {'name': 'smina', 'version': SMINA_VERSION,
-                         'best_affinity': s_top['affinity'],
+                         'scoring': scoring, 'best_affinity': s_top['affinity'],
                          'poses': len(s_poses)},
                     ],
                     'top_pose_rmsd': rmsd,
                     'verdict': verdict,
                     'why': why,
-                    'affinity_gap': round(abs(poses[0]['affinity']
-                                              - s_top['affinity']), 2),
+                    # Only when both runs used the same scoring function.
+                    # Vina kcal/mol and Vinardo kcal/mol are different scales,
+                    # and subtracting them would invite exactly the comparison
+                    # the caveat above tells people not to make.
+                    'affinity_gap': (None if independent else
+                                     round(abs(poses[0]['affinity']
+                                               - s_top['affinity']), 2)),
                     'smina_top_pose': {'affinity': s_top['affinity'],
                                        'sdf': s_top['sdf'],
                                        'interactions': s_top['interactions']},
@@ -824,17 +890,21 @@ def _run_job(job_id, spec):
                               'marginal_angstrom': CONSENSUS_MARGINAL_A},
                     'basis': ('Both engines were given the same receptor PDBQT, '
                               'the same ligand conformer and the same box, so '
-                              'the only difference is the scoring function. '
-                              'RMSD is symmetry-corrected heavy-atom CalcRMS '
-                              'between the two top poses, measured where they '
-                              'sit rather than after superposing them. The '
-                              'bands are the redocking convention and are not '
-                              'separately validated for comparing engines.'),
+                              'the only difference is the scoring function: '
+                              'Vina\'s against %s. RMSD is symmetry-corrected '
+                              'heavy-atom CalcRMS between the two top poses, '
+                              'measured where they sit in the pocket with no '
+                              'superposition first. The bands are the '
+                              'redocking convention and are not separately '
+                              'validated for comparing engines.' % scoring),
                     'caveat': ('Agreement means the pose does not depend on one '
                                'scoring function. It is not evidence the pose '
                                'is correct: two engines can be wrong together, '
                                'and smina is a fork of Vina, so they share '
-                               'assumptions as well as code.'),
+                               'assumptions as well as code. Affinities from '
+                               'two different scoring functions are on '
+                               'different scales and should not be subtracted '
+                               'to judge which pose is better.'),
                 }
                 _log(job_id, 'Consensus: top poses %s A apart -> %s'
                              % (rmsd if rmsd is not None else '?', verdict))

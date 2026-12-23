@@ -129,6 +129,37 @@ class SminaOutput(unittest.TestCase):
         self.assertEqual(docking._parse_smina_poses(self._text([('', 1.0)])), [])
 
 
+class TheSecondOpinionIsActuallySecond(unittest.TestCase):
+    """The flaw that nearly shipped.
+
+    smina's default scoring function is Vina's own. Run that way, a
+    "consensus" compares two implementations of one function: the first live
+    run put the top poses 0.031 A apart with a score gap of 0.00 kcal/mol,
+    which reads as a resounding agreement and is very nearly a tautology.
+    """
+
+    def test_the_default_scoring_function_is_not_vinas(self):
+        self.assertEqual(docking.SMINA_SCORING, 'vinardo')
+
+    def test_the_scoring_function_is_passed_to_smina(self):
+        import inspect
+        src = inspect.getsource(docking._run_smina)
+        self.assertIn("'--scoring'", src)
+
+    def test_a_same_function_run_is_labelled_as_such(self):
+        """Falling back must never be silent."""
+        import inspect
+        src = inspect.getsource(docking._run_job)
+        self.assertIn('independent', src)
+        self.assertIn("not as a second", src)
+
+    def test_scores_are_not_subtracted_across_scoring_functions(self):
+        """Vina kcal/mol and Vinardo kcal/mol are different scales."""
+        import inspect
+        src = inspect.getsource(docking._run_job)
+        self.assertIn('None if independent else', src)
+
+
 class Availability(unittest.TestCase):
     def test_consensus_needs_both_engines(self):
         self.assertEqual(
