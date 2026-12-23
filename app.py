@@ -1076,7 +1076,7 @@ def _dock_priority(user):
 
 
 @app.route('/dock/ticket', methods=['GET'])
-def dock_ticket():
+def dock_ticket_route():      # not `dock_ticket`: that name is the module
     """A short-lived, signed assertion of this caller's queue band.
 
     The docking host has no database and cannot know who is calling, so the
