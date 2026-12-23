@@ -1045,6 +1045,17 @@ def drug_classes():
 
 # ── Docking ──────────────────────────────────────────────────────────────────
 
+def _max_ligands(user):
+    """How many ligands this plan may screen in one job.
+
+    `ligands_per_batch` from the tier, which is what the pricing page already
+    shows, so virtual screening is gated by the number a buyer was sold rather
+    than by a constant invented here.
+    """
+    tier = pricing.TIERS.get(_plan_of(user) if user else 'free') or pricing.TIERS['free']
+    return max(1, int(tier.get('ligands_per_batch') or 1))
+
+
 def _dock_priority(user):
     """Which queue band this caller's plan buys.
 
@@ -1102,11 +1113,16 @@ def dock_submit():
     data = body()
     try:
         consensus = bool(data.get('consensus'))
+        # A screen is charged per ligand against the docking allowance, not as
+        # one job: twenty docks are twenty docks however they were submitted,
+        # and charging one would make the screen a way round the limit.
+        n_lig = len(data.get('ligands') or []) or 1
         job_id = docking.submit(data, user['id'] if user else None,
                                 ip=docking.client_ip(request), cid=docking.client_id(request),
                                 consensus=consensus,
                                 priority=_dock_priority(user),
-                                rate_weight=1.5 if consensus else 1.0)
+                                max_ligands=_max_ligands(user),
+                                rate_weight=(1.5 if consensus else 1.0) * n_lig)
         return jsonify({'job_id': job_id})
     except docking.DockingError as e:
         return err(str(e))

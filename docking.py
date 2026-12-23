@@ -206,7 +206,10 @@ def _worker():
     while True:
         _priority, _seq, job_id, spec = _queue.get()
         try:
-            _run_job(job_id, spec)
+            if spec.get('ligands'):
+                _run_screen(job_id, spec)
+            else:
+                _run_job(job_id, spec)
         except Exception:  # pragma: no cover - _run_job handles its own errors
             pass
         finally:
@@ -504,7 +507,7 @@ def _release_window(ident):
 
 
 def submit(params, user_id=None, ip=None, cid=None, validation=None, priority=0,
-           rate_weight=1.0, consensus=False):
+           rate_weight=1.0, consensus=False, max_ligands=1):
     """Queue a docking job and return its id.
 
     `validation` is set only by redock.py, never from a request body: it carries
@@ -526,7 +529,23 @@ def submit(params, user_id=None, ip=None, cid=None, validation=None, priority=0,
     receptor = params.get('receptor_pdb') or ''
     if len(receptor) < 100:
         raise DockingError('Receptor PDB is required')
-    if not (params.get('ligand_smiles') or params.get('ligand_molblock')):
+
+    # A screen is a list of ligands into one site: one job, one queue slot,
+    # one receptor preparation. Submitting them as separate jobs would be
+    # slower (receptor prep repeated per ligand) and would let one caller's
+    # screen fill the queue ahead of everybody else's single docks.
+    ligands = params.get('ligands')
+    if ligands is not None:
+        if not isinstance(ligands, (list, tuple)):
+            raise DockingError('`ligands` must be a list of SMILES')
+        ligands = [str(s).strip() for s in ligands if str(s or '').strip()]
+        if not ligands:
+            raise DockingError('Give at least one ligand to screen')
+        if len(ligands) > max_ligands:
+            raise DockingError(
+                'This plan allows %d ligand%s in one screen and you sent %d.'
+                % (max_ligands, '' if max_ligands == 1 else 's', len(ligands)))
+    elif not (params.get('ligand_smiles') or params.get('ligand_molblock')):
         raise DockingError('Ligand SMILES is required')
     try:
         center = [float(v) for v in params['center']]
@@ -587,7 +606,8 @@ def submit(params, user_id=None, ip=None, cid=None, validation=None, priority=0,
                 {'receptor_pdb': receptor, 'chains': params.get('chains'),
                  'smiles': params.get('ligand_smiles'), 'molblock': params.get('ligand_molblock'),
                  'center': center, 'size': size, 'exhaustiveness': exh, 'num_modes': modes,
-                 'validation': validation, 'consensus': bool(consensus)}))
+                 'validation': validation, 'consensus': bool(consensus),
+                 'ligands': ligands}))
     return job_id
 
 
@@ -650,6 +670,138 @@ def _limit_child():
         resource.setrlimit(resource.RLIMIT_AS, (cap, cap))
     except Exception:
         pass
+
+
+def _run_screen(job_id, spec):
+    """Dock a list of ligands into one site and rank them (Phase 7.11).
+
+    One job, not N jobs. The receptor is cleaned and converted to PDBQT once
+    and every ligand reuses it, which is most of the saving: receptor prep is
+    the slow serial part and is why submitting a hundred separate docks would
+    be both slower and a denial of service against the queue. It also keeps
+    one caller's screen in one queue slot, so a screen cannot starve everybody
+    else's single docks the way a hundred queued jobs would.
+
+    A ligand that fails is recorded with its reason and the screen continues.
+    Twenty good results and five explained failures is a useful answer; the
+    whole run dying on one unparseable SMILES is not.
+
+    The ranking is by Vina affinity and nothing else. Scores from one scoring
+    function in one pocket are comparable to each other, which is exactly the
+    case a screen is, and that is the only comparison this makes. It does not
+    predict activity and the payload says so.
+    """
+    receptor_pdb, chains = spec['receptor_pdb'], spec['chains']
+    center, size = spec['center'], spec['size']
+    exh, modes = spec['exhaustiveness'], 1      # one pose per ligand: only the best matters
+    ligands = spec['ligands']
+    workdir = tempfile.mkdtemp(prefix='screen_')
+    try:
+        import sys
+        if 'models' in sys.modules:
+            try:
+                sys.modules['models'].unload_all()
+            except Exception:
+                pass
+        _update(job_id, status='preparing', progress=1, message='Preparing receptor')
+        clean = clean_receptor(receptor_pdb, chains)
+        rec_atoms = parse_pdb_atoms(clean)
+        rec_pdbqt, cached = _cached_receptor_pdbqt(clean)
+        rec_xyz = np.array([a['xyz'] for a in rec_atoms])
+        rec_path = os.path.join(workdir, 'receptor.pdbqt')
+        with open(rec_path, 'w') as f:
+            f.write(rec_pdbqt)
+        _log(job_id, 'Receptor prepared once for %d ligands%s'
+                     % (len(ligands), ' (reused from cache)' if cached else ''))
+
+        hits, failures = [], []
+        started = time.time()
+        for i, smiles in enumerate(ligands):
+            pct = 3 + int(94 * i / max(1, len(ligands)))
+            _update(job_id, status='running', progress=pct,
+                    message='Docking %d of %d' % (i + 1, len(ligands)))
+            try:
+                lig_pdbqt, canonical, heavy = ligand_to_pdbqt(smiles=smiles)
+                lig_path = os.path.join(workdir, 'lig_%d.pdbqt' % i)
+                out_path = os.path.join(workdir, 'out_%d.pdbqt' % i)
+                with open(lig_path, 'w') as f:
+                    f.write(lig_pdbqt)
+                cmd = [VINA_BIN, '--receptor', rec_path, '--ligand', lig_path,
+                       '--center_x', f'{center[0]:.3f}', '--center_y', f'{center[1]:.3f}',
+                       '--center_z', f'{center[2]:.3f}',
+                       '--size_x', f'{size[0]:.2f}', '--size_y', f'{size[1]:.2f}',
+                       '--size_z', f'{size[2]:.2f}',
+                       '--exhaustiveness', str(exh), '--num_modes', str(modes),
+                       '--cpu', str(VINA_CPU), '--seed', '42', '--out', out_path]
+                proc = subprocess.run(cmd, capture_output=True, text=True,
+                                      timeout=VINA_TIMEOUT, preexec_fn=_limit_child)
+                if proc.returncode != 0 or not os.path.exists(out_path):
+                    raise DockingError('Vina failed on this ligand')
+                with open(out_path) as f:
+                    models = split_models(f.read())
+                m = re.search(r'REMARK VINA RESULT:\s+(-?\d+\.\d+)', models[0]) if models else None
+                if not m:
+                    raise DockingError('no pose produced')
+                pose = models[0]
+                hits.append({
+                    'rank': 0,                      # filled in after sorting
+                    'smiles': canonical,
+                    'input_smiles': smiles,
+                    'affinity': float(m.group(1)),
+                    'heavy_atoms': heavy,
+                    # Ligand efficiency, which is the number a medicinal chemist
+                    # actually ranks on: affinity divided by heavy atoms. Without
+                    # it a screen just finds the biggest molecule, because Vina's
+                    # score grows with size.
+                    'ligand_efficiency': round(float(m.group(1)) / heavy, 3) if heavy else None,
+                    'sdf': pose_to_sdf(pose),
+                    'interactions': analyze_contacts(pose, rec_atoms, rec_xyz),
+                })
+            except (DockingError, ChemError) as e:
+                failures.append({'smiles': smiles, 'reason': str(e)[:160]})
+                _log(job_id, 'Skipped %s: %s' % (smiles[:40], str(e)[:80]))
+            except Exception as e:                       # pragma: no cover
+                failures.append({'smiles': smiles, 'reason': str(e)[:160]})
+
+        if not hits:
+            raise DockingError('No ligand in this set could be docked. '
+                               + (failures[0]['reason'] if failures else ''))
+        hits.sort(key=lambda h: h['affinity'])
+        for n, h in enumerate(hits, start=1):
+            h['rank'] = n
+        _log(job_id, 'Screen done: %d docked, %d skipped, best %.2f kcal/mol (%.0fs)'
+                     % (len(hits), len(failures), hits[0]['affinity'],
+                        time.time() - started))
+        _update(job_id, status='done', progress=100, message='Complete', result={
+            'screen': True,
+            'center': center, 'size': size, 'exhaustiveness': exh,
+            'receptor_pdb': clean,
+            'docked': len(hits), 'skipped': len(failures),
+            'hits': hits, 'failures': failures,
+            'elapsed_seconds': round(time.time() - started),
+            'basis': ('Ranked by AutoDock Vina affinity in one pocket with one '
+                      'receptor preparation, which is the one comparison these '
+                      'scores support. Ligand efficiency is the affinity '
+                      'divided by heavy atom count, and is usually the more '
+                      'honest ranking: Vina scores grow with molecular size, '
+                      'so ranking on affinity alone finds the biggest molecule '
+                      'in the set.'),
+            'caveat': ('A docking score is not a prediction of activity. This '
+                       'orders a set for which compounds to look at first, and '
+                       'a hit list from it still has to be tested. One pose '
+                       'per ligand was kept, so nothing here says whether the '
+                       'pose is the right one: redock a few of the top hits '
+                       'before trusting the order.'),
+        })
+    except (DockingError, ChemError) as e:
+        _log(job_id, 'Error: ' + str(e))
+        _update(job_id, status='error', error=str(e), message='Failed')
+    except Exception as e:                                 # pragma: no cover
+        _log(job_id, 'Unexpected error: ' + str(e))
+        _update(job_id, status='error', error='Unexpected error: ' + str(e),
+                message='Failed')
+    finally:
+        shutil.rmtree(workdir, ignore_errors=True)
 
 
 _SMINA_SCORE_RE = re.compile(

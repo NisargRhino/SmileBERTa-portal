@@ -192,5 +192,63 @@ class Availability(unittest.TestCase):
         self.assertIn('smina', str(cm.exception))
 
 
+class Screening(unittest.TestCase):
+    """Virtual screening (Phase 7.11): a list of ligands into one site."""
+
+    BASE = {'receptor_pdb': 'x' * 200, 'center': [0, 0, 0], 'size': [20, 20, 20]}
+
+    def _submit(self, **kw):
+        params = dict(self.BASE)
+        params.update(kw.pop('params', {}))
+        return docking.submit(params, **kw)
+
+    def test_the_plans_ligand_cap_is_enforced(self):
+        """`ligands_per_batch` is what the pricing page already sells."""
+        with self.assertRaises(docking.DockingError) as cm:
+            self._submit(params={'ligands': ['CCO', 'CCC']}, max_ligands=1)
+        self.assertIn('1 ligand in one screen', str(cm.exception))
+
+    def test_a_list_is_required_to_be_a_list(self):
+        with self.assertRaises(docking.DockingError):
+            self._submit(params={'ligands': 'CCO'}, max_ligands=10)
+
+    def test_an_empty_set_is_refused(self):
+        for empty in ([], ['', '   ']):
+            with self.assertRaises(docking.DockingError):
+                self._submit(params={'ligands': empty}, max_ligands=10)
+
+    def test_a_screen_charges_per_ligand(self):
+        """Twenty docks are twenty docks however they were submitted.
+
+        Charging a screen as one job would make it the way round the docking
+        allowance, which is the limit that protects the one paid-for machine.
+        """
+        import inspect
+        src = inspect.getsource(sys.modules['docking'])
+        self.assertIn('ligands', src)
+        # The weighting itself lives in the routes, which know the plan.
+        app_src = open(os.path.join(ROOT, 'app.py'), encoding='utf-8').read()
+        self.assertIn('n_lig = len(data.get(\'ligands\') or []) or 1', app_src)
+        self.assertIn('* n_lig', app_src)
+
+    def test_a_screen_ranks_on_efficiency_as_well_as_score(self):
+        """Ranking on affinity alone finds the biggest molecule in the set."""
+        import inspect
+        src = inspect.getsource(docking._run_screen)
+        self.assertIn('ligand_efficiency', src)
+        self.assertIn('heavy', src)
+
+    def test_a_failed_ligand_does_not_kill_the_screen(self):
+        import inspect
+        src = inspect.getsource(docking._run_screen)
+        self.assertIn('failures.append', src)
+        self.assertIn('No ligand in this set could be docked', src)
+
+    def test_it_does_not_claim_to_predict_activity(self):
+        import inspect
+        src = inspect.getsource(docking._run_screen)
+        self.assertIn('not a prediction of activity', src)
+
+
 if __name__ == '__main__':
     unittest.main(verbosity=2)

@@ -120,7 +120,7 @@ TOOLS = [
         'name': 'Docking',
         'slug': 'docking',
         'category': 'dock',
-        'tags': ['Physics', 'docking', 'AutoDock Vina', 'smina', 'consensus',
+        'tags': ['Physics', 'docking', 'AutoDock Vina', 'smina', 'consensus', 'screening', 'batch',
                  'poses', 'affinity'],
         'badge_colour': 'green',
         'short': 'Protein–ligand docking, cross-checked by a second engine',
@@ -130,7 +130,10 @@ TOOLS = [
             'cross-check box and the same prepared receptor, ligand and box go to smina '
             'as well, and you get the distance between the two engines’ top poses: '
             'agreement means the pose does not rest on one scoring function, which is '
-            'something a single score can never tell you.'),
+            'something a single score can never tell you. Paste one SMILES per line to '
+            'screen a set instead: the receptor is prepared once, every ligand is docked '
+            'into the same box, and the table ranks them by affinity and by ligand '
+            'efficiency, which is usually the more honest order.'),
         'tier': 'free',
         'cost_class': 'docking',
         'icon': 'target',

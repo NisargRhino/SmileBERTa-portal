@@ -11,6 +11,11 @@ from flask_cors import CORS
 
 import dock_ticket
 import docking
+
+# A ceiling for callers who reach this service directly, with no API in front
+# of them to read a plan. Generous enough for the Lab tier's 100, small enough
+# that one screen cannot occupy the box for a day.
+MAX_SCREEN_LIGANDS = int(os.environ.get('MAX_SCREEN_LIGANDS', '100'))
 import redock
 
 app = Flask(__name__)
@@ -67,12 +72,17 @@ def dock_submit():
         # handing everybody priority. See dock_ticket.py.
         band = dock_ticket.band_of(request.headers.get('X-Dock-Ticket')
                                    or body.get('ticket'))
+        # The ligand cap is the API's to enforce, because only it knows the
+        # plan. This service applies a hard ceiling of its own so a direct
+        # caller cannot queue a thousand-ligand screen on a two-core box.
+        n_lig = len(body.get('ligands') or []) or 1
         return jsonify({'job_id': docking.submit(body,
                                                  ip=docking.client_ip(request),
                                                  cid=docking.client_id(request),
                                                  consensus=consensus,
                                                  priority=band,
-                                                 rate_weight=1.5 if consensus else 1.0)})
+                                                 max_ligands=MAX_SCREEN_LIGANDS,
+                                                 rate_weight=(1.5 if consensus else 1.0) * n_lig)})
     except docking.DockingError as e:
         return jsonify({'error': str(e)}), 400
 

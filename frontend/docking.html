@@ -68,7 +68,16 @@
       </section>
       <section>
         <div class="step" id="st-2"><span class="n">2</span><h4>Ligand</h4></div>
-        <textarea class="textarea mono input-sm" id="lig-smiles" rows="2" placeholder="Ligand SMILES" spellcheck="false" style="min-height:60px"></textarea>
+        <!-- One SMILES docks one ligand and shows poses. Several lines runs a
+             screen: the receptor is prepared once, each ligand is docked into
+             the same box, and the result is a ranked table. Same box, same
+             receptor, same settings, which is the only state in which these
+             scores can be compared with each other. -->
+        <textarea class="textarea mono input-sm" id="lig-smiles" rows="2" placeholder="Ligand SMILES, or one per line to screen a set" spellcheck="false" style="min-height:60px"></textarea>
+        <div class="row-between" style="margin:6px 0 2px">
+          <span class="muted" style="font-size:.76rem" id="lig-count"></span>
+          <button class="btn btn-xs btn-ghost" id="lig-screen-example" type="button">Load a set</button>
+        </div>
         <div class="row" style="gap:5px;margin:8px 0" id="lig-examples"></div>
         <div id="lig-source"></div>
         <div class="mol-2d" id="lig-preview"><span class="muted" style="font-size:.8rem">Ligand preview</span></div>

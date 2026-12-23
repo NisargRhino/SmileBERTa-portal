@@ -358,7 +358,10 @@
     $('#run-log').classList.remove('hidden'); $('#run-log').textContent = '';
     $('#run-status').innerHTML = 'Submitting job…';
     try {
+      const list = ligandList();
+      const screening = list.length > 1 && !ligMolblock;
       const body = { receptor_pdb: receptor.text, chains, center: c, size: s, exhaustiveness: +$('#exh').value, num_modes: +$('#modes').value };
+      if (screening) body.ligands = list;
       const wantConsensus = !!($('#consensus') && $('#consensus').checked && !$('#consensus').disabled);
       if (wantConsensus) body.consensus = true;
       // A signed assertion of this account's queue band. The docking host has
@@ -369,7 +372,8 @@
         const t = await api('/dock/ticket', { method: 'GET', timeout: 15000 });
         if (t && t.ticket) body.ticket = t.ticket;
       } catch (e) { /* free band; the job still runs */ }
-      if (ligMolblock) body.ligand_molblock = ligMolblock; else body.ligand_smiles = smiles;
+      if (ligMolblock) body.ligand_molblock = ligMolblock;
+      else if (!screening) body.ligand_smiles = smiles;
       const { job_id } = await api('/dock', { body, timeout: 120000, base: SB.DOCK_API, auth: false });
       job = job_id;
       const t0 = Date.now();
@@ -380,11 +384,107 @@
         $('#run-status').innerHTML = `<b style="color:#fff">${esc(j.message)}</b> <span class="muted">· ${Math.round((Date.now() - t0) / 1000)}s</span>`;
         $('#run-log').innerHTML = j.log.map((l) => `<div class="${l.includes('Error') ? 'err' : l.includes('Done') ? 'ok' : ''}">${esc(l)}</div>`).join('');
         $('#run-log').scrollTop = 1e6;
-        if (j.status === 'done') { showResults(j.result); toast('Docking complete', 'ok'); break; }
+        if (j.status === 'done') {
+          if (j.result && j.result.screen) {
+            renderScreen(j.result);
+            toast(`Screen complete: ${j.result.docked} docked`, 'ok');
+          } else {
+            showResults(j.result);
+            toast('Docking complete', 'ok');
+          }
+          break;
+        }
         if (j.status === 'error') { $('#run-status').innerHTML = `<span style="color:var(--red)">${esc(j.error)}</span>`; break; }
       }
     } catch (e) { $('#run-status').innerHTML = `<span style="color:var(--red)">${esc(e.message)}</span>`; }
     finally { btn.classList.remove('loading'); btn.innerHTML = icon('play') + ' Run docking'; $('#run-progress').classList.add('hidden'); }
+  }
+
+  // ── Virtual screening (Phase 7.11) ───────────────────────────────────────
+  // Several SMILES, one receptor preparation, one queue slot. The same box
+  // and the same settings for every ligand, which is the only arrangement in
+  // which a set of Vina scores can be compared with each other.
+  const SCREEN_EXAMPLE = [
+    'CC(=O)Oc1ccccc1C(=O)O',
+    'CC(C)Cc1ccc(C(C)C(=O)O)cc1',
+    'CN1C=NC2=C1C(=O)N(C)C(=O)N2C',
+    'CC(=O)Nc1ccc(O)cc1',
+    'OC(=O)c1ccccc1O',
+  ];
+
+  function ligandList() {
+    const raw = ($('#lig-smiles').value || '').trim();
+    if (!raw) return [];
+    return raw.split(/[\n;]+/).map((l) => l.trim()).filter(Boolean);
+  }
+
+  function updateLigCount() {
+    const n = ligandList().length;
+    const el = $('#lig-count');
+    if (!el) return;
+    if (n <= 1) { el.textContent = ''; return; }
+    el.textContent = `${n} ligands: this will run as a screen and return a ranked table`;
+  }
+
+  function renderScreen(r) {
+    $('#results-panel').classList.remove('hidden');
+    renderConsensus(null);
+    const best = r.hits[0];
+    $('#best').innerHTML =
+      `<div class="muted" style="font-size:.72rem;text-transform:uppercase;letter-spacing:.12em">Best of ${r.docked}</div>`
+      + `<div class="v" style="margin:6px 0">${fmt(best.affinity, 1)} <span style="font-size:1rem;color:var(--muted)">kcal/mol</span></div>`
+      + `<div class="muted" style="font-size:.8rem;font-family:var(--mono);word-break:break-all">${esc(best.smiles)}</div>`;
+
+    const rows = r.hits.map((h) => `<tr class="pose-row" data-screen="${h.rank}">
+        <td>${h.rank}</td>
+        <td class="mono" style="font-size:.74rem;max-width:230px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="${esc(h.smiles)}">${esc(h.smiles)}</td>
+        <td class="num" style="color:#fff">${fmt(h.affinity, 1)}</td>
+        <td class="num">${h.ligand_efficiency == null ? '–' : fmt(h.ligand_efficiency, 3)}</td>
+        <td class="num">${h.heavy_atoms}</td></tr>`).join('');
+    $('#pose-body').closest('.table-wrap').innerHTML =
+      `<table class="table"><thead><tr><th>#</th><th>SMILES</th>
+        <th class="num">kcal/mol</th><th class="num">LE</th><th class="num">Atoms</th>
+      </tr></thead><tbody id="pose-body">${rows}</tbody></table>`;
+
+    const failed = r.failures && r.failures.length
+      ? `<div class="notice warn" style="margin-top:12px;font-size:.82rem">
+           <b>${r.skipped} skipped.</b> ${esc(r.failures.slice(0, 3).map((f) => f.smiles + ': ' + f.reason).join(' · '))}
+           ${r.failures.length > 3 ? ' and ' + (r.failures.length - 3) + ' more' : ''}</div>`
+      : '';
+    $('#consensus-result').innerHTML = failed
+      + `<div class="panel" style="margin-top:14px"><div class="panel-body">
+          <p class="text-2" style="font-size:.84rem;margin:0 0 9px;line-height:1.65">${esc(r.basis || '')}</p>
+          <p class="muted" style="font-size:.79rem;margin:0;line-height:1.65">${esc(r.caveat || '')}</p>
+        </div></div>`;
+
+    // Clicking a row shows that ligand's pose in the viewer, like a pose row.
+    result = { poses: r.hits.map((h) => ({ mode: h.rank, affinity: h.affinity,
+                                           sdf: h.sdf, pdbqt: '', interactions: h.interactions })) };
+    $$('[data-screen]').forEach((tr) => tr.addEventListener('click', () => {
+      $$('.pose-row').forEach((x) => x.classList.remove('selected'));
+      tr.classList.add('selected');
+      showScreenPose(+tr.dataset.screen - 1, r);
+    }));
+    $$('[data-screen]')[0] && $$('[data-screen]')[0].classList.add('selected');
+    showScreenPose(0, r);
+  }
+
+  function showScreenPose(i, r) {
+    const h = r.hits[i];
+    if (!h || !viewer) return;
+    // The screen keeps one pose per ligand as SDF; there is no PDBQT to
+    // colour by atom type, so the SDF goes straight into the viewer.
+    if (poseModel) { try { viewer.removeModel(poseModel); } catch (e) { /* already gone */ } }
+    poseModel = viewer.addModel(h.sdf, 'sdf');
+    poseModel.setStyle({}, { stick: { radius: 0.17, colorscheme: 'cyanCarbon' } });
+    viewer.render();
+    const c = h.interactions || {};
+    $('#contacts-panel').classList.remove('hidden');
+    $('#pose-n').textContent = String(h.rank);
+    $('#contacts').innerHTML =
+      `<div class="muted" style="font-size:.8rem;margin-bottom:8px;font-family:var(--mono);word-break:break-all">${esc(h.smiles)}</div>`
+      + ((c.residues || []).map((x) => `<span class="badge" style="margin:0 4px 4px 0">${esc(x.residue)}</span>`).join('')
+         || '<p class="muted" style="font-size:.84rem;margin:0">No contacts recorded for this pose.</p>');
   }
 
   // ── Consensus docking ────────────────────────────────────────────────────
@@ -524,6 +624,13 @@
     $('#rec-examples').innerHTML = RECEPTORS.map(([id, n]) => `<button class="chip" data-id="${id}" title="${n}">${id} · ${n}</button>`).join('');
     $$('#rec-examples .chip').forEach((c) => c.addEventListener('click', () => { $('#pdb-id').value = c.dataset.id; fetchPDB(c.dataset.id); }));
     $('#lig-examples').innerHTML = LIGANDS.map(([n, s]) => `<button class="chip" data-s="${esc(s)}">${n}</button>`).join('');
+    $('#lig-smiles').addEventListener('input', updateLigCount);
+    $('#lig-screen-example').addEventListener('click', () => {
+      $('#lig-smiles').value = SCREEN_EXAMPLE.join('\n');
+      ligMolblock = null;
+      updateLigCount();
+      previewLig();
+    });
     $$('#lig-examples .chip').forEach((c) => c.addEventListener('click', () => { $('#lig-smiles').value = c.dataset.s; ligMolblock = null; $('#lig-source').innerHTML = ''; previewLig(); }));
     $('#fetch').addEventListener('click', () => fetchPDB($('#pdb-id').value));
     $('#pdb-id').addEventListener('keydown', (e) => { if (e.key === 'Enter') fetchPDB(e.target.value); });
