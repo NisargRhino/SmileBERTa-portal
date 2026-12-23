@@ -346,7 +346,10 @@ def tool_dock(pdb_id, ligand_smiles, pocket_ligand=None, exhaustiveness=8, ctx=N
                 raise BertError('Docking finished but produced no poses.')
             top = poses[0]
             contacts = top.get('interactions') or {}
+            saved = _save_dock_run(ctx, pdb_id, info, ligand_smiles, pocket,
+                                   job.get('result') or {}, job_id)
             return {
+                'saved_to_workspace': saved,
                 'pdb_id': pdb_id, 'structure_title': info['title'][:120],
                 'ligand_smiles': ligand_smiles,
                 'pocket': {'from_ligand': pocket['ligand'], 'center': pocket['center'],
@@ -367,6 +370,58 @@ def tool_dock(pdb_id, ligand_smiles, pocket_ligand=None, exhaustiveness=8, ctx=N
         if status == 'error':
             raise BertError(f'Docking failed: {job.get("error") or "unknown error"}')
     raise BertError(f'Docking did not finish within {DOCK_TIMEOUT}s (job {job_id}).')
+
+
+def _save_dock_run(ctx, pdb_id, info, ligand_smiles, pocket, result, job_id):
+    """Put a dock Bert ran into the user's workspace, like a tool page would.
+
+    The launch brief names this as a known gap and the single most annoying
+    thing to lose, and it was: the tool pages call POST /items when a run
+    finishes, Bert called nothing, so a 35-second docking job was reported in
+    the chat and then gone. The same poses, receptor and box are stored, with
+    the same `kind` the docking page uses, so a Bert-run dock is re-openable
+    and re-runnable exactly like a hand-run one.
+
+    What it returns goes back to the model, so it can tell the user the run
+    was kept, or why it was not. It never raises: a dock that worked must not
+    be reported as a failure because the save did not fit under a cap.
+    """
+    user_id = (ctx or {}).get('user_id')
+    if not user_id:
+        return {'saved': False, 'reason': 'not signed in, so this run was not saved'}
+    try:
+        import db
+        import entitlements
+        import library
+        try:
+            plan = entitlements.get_entitlements(user_id=user_id)['plan'] or 'free'
+        except Exception:
+            plan = 'free'
+        poses = result.get('poses') or []
+        top = poses[0] if poses else {}
+        name = '%s + %s' % (pdb_id, (ligand_smiles or '')[:40])
+        summary = 'Docked by Bert. Best affinity %s kcal/mol over %d pose(s).' % (
+            top.get('affinity'), len(poses))
+        data = {
+            'source': 'bert',
+            'pdb_id': pdb_id,
+            'structure_title': (info.get('title') or '')[:200],
+            'ligand_smiles': ligand_smiles,
+            'center': pocket.get('center'),
+            'size': pocket.get('size'),
+            'pocket_from_ligand': pocket.get('ligand'),
+            'poses': poses,
+            'job_id': job_id,
+        }
+        with db.connect() as conn:
+            item_id, reason = library.save_run(
+                conn, user_id, plan, 'docking', name, summary, data)
+        if item_id:
+            return {'saved': True, 'item_id': item_id,
+                    'where': 'the user can reopen this from their workspace'}
+        return {'saved': False, 'reason': reason}
+    except Exception as exc:                                  # noqa: BLE001
+        return {'saved': False, 'reason': 'could not be saved: %s' % str(exc)[:120]}
 
 
 def _err_text(response):

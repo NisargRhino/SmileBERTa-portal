@@ -378,5 +378,71 @@ class SSEPersistence(unittest.TestCase):
         self.assertEqual(calls[0]['name'], 'dock')
 
 
+class SavingARunNobodySaved(Base):
+    """library.save_run, the path a Bert-initiated dock takes.
+
+    The brief lists "every tool run saves to the library, including
+    Bert-initiated docking" on the Phase 8 checklist and calls the docking
+    case out by name. Only the tool pages called POST /items, so a dock Bert
+    ran was reported in the chat and then lost.
+    """
+
+    def test_a_run_lands_in_the_workspace(self):
+        item_id, reason = library.save_run(
+            self.conn, self.uid, 'free', 'docking', '3PTB + benzamidine',
+            'Docked by Bert.', {'source': 'bert', 'poses': [{'affinity': -7.1}]})
+        self.assertIsNone(reason)
+        row = self.conn.one('SELECT kind, name, data, bytes FROM items WHERE id = ?',
+                            (item_id,))
+        self.assertEqual(row['kind'], 'docking')
+        self.assertEqual(json.loads(row['data'])['source'], 'bert')
+        self.assertGreater(row['bytes'], 0, 'storage must be accounted, or the cap is a lie')
+
+    def test_it_uses_the_same_kind_as_the_docking_page(self):
+        """Otherwise the workspace filter would not show it."""
+        item_id, _ = library.save_run(self.conn, self.uid, 'free', 'docking',
+                                      'x', 'y', {})
+        self.assertEqual(
+            self.conn.one('SELECT kind FROM items WHERE id = ?', (item_id,))['kind'],
+            'docking')
+
+    def test_over_the_storage_cap_it_refuses_and_says_why(self):
+        limit = library.storage_limit('free')
+        self.conn.insert(
+            'INSERT INTO items (user_id, kind, name, data, bytes) VALUES (?, ?, ?, ?, ?)',
+            (self.uid, 'molecule', 'big', '{}', limit))
+        self.conn.commit()
+        item_id, reason = library.save_run(self.conn, self.uid, 'free', 'docking',
+                                           'x', 'y', {'poses': []})
+        self.assertIsNone(item_id)
+        self.assertIn('storage limit', reason)
+
+    def test_a_refusal_deletes_nothing(self):
+        """The brief: nothing is removed without warning."""
+        limit = library.storage_limit('free')
+        self.conn.insert(
+            'INSERT INTO items (user_id, kind, name, data, bytes) VALUES (?, ?, ?, ?, ?)',
+            (self.uid, 'molecule', 'big', '{}', limit))
+        self.conn.commit()
+        library.save_run(self.conn, self.uid, 'free', 'docking', 'x', 'y', {})
+        self.assertEqual(
+            self.conn.one('SELECT COUNT(*) AS n FROM items WHERE user_id = ?',
+                          (self.uid,))['n'], 1)
+
+    def test_signed_out_is_a_reason_not_a_crash(self):
+        item_id, reason = library.save_run(self.conn, None, 'free', 'docking',
+                                           'x', 'y', {})
+        self.assertIsNone(item_id)
+        self.assertIn('signed in', reason)
+
+    def test_an_unlimited_plan_is_not_treated_as_a_zero_cap(self):
+        """storage_limit returns None for no limit; None is not 0."""
+        self.assertIsNotNone(library.storage_limit('free'))
+        item_id, reason = library.save_run(self.conn, self.uid, 'lab', 'docking',
+                                           'x', 'y', {'poses': []})
+        self.assertIsNone(reason)
+        self.assertIsNotNone(item_id)
+
+
 if __name__ == '__main__':
     unittest.main(verbosity=2)

@@ -328,6 +328,46 @@ def storage_limit(plan):
     return None if mb is None else int(mb) * 1024 * 1024
 
 
+MAX_ITEMS_PER_USER = 1000
+
+
+def save_run(conn, user_id, plan, kind, name, summary, data):
+    """Save a tool run the user did not save by hand.
+
+    This exists for the one gap the launch brief names outright: a docking
+    job Bert ran was reported in the chat and then lost, because only the
+    tool pages ever called POST /items. A dock is the most expensive thing on
+    the platform and the most annoying to have to run a second time.
+
+    It enforces what POST /items enforces, through the same accounting rather
+    than a second copy of it: the per-user item ceiling and the plan's
+    storage cap. Over either it saves nothing, touches nothing that already
+    exists, and returns the reason, so the caller can say so. Failing quietly
+    would make a lost run look like a saved one, which is the failure this is
+    here to end.
+
+    Returns (item_id, None) or (None, reason).
+    """
+    if not user_id:
+        return None, 'not signed in'
+    n = conn.one('SELECT COUNT(*) AS n FROM items WHERE user_id = ?', (user_id,))['n']
+    if n >= MAX_ITEMS_PER_USER:
+        return None, ('your workspace is full (%d items), so this run was not '
+                      'saved' % MAX_ITEMS_PER_USER)
+    blob = data if isinstance(data, str) else json.dumps(data or {})
+    size = item_bytes(name, summary, blob)
+    state = storage_state(conn, user_id, plan)
+    if state['limit'] is not None and state['used'] + size > state['limit']:
+        return None, ('this run was not saved: it would put you over your '
+                      'storage limit')
+    item_id = conn.insert(
+        'INSERT INTO items (user_id, kind, name, summary, data, bytes) '
+        'VALUES (?, ?, ?, ?, ?, ?)',
+        (user_id, kind, (name or 'Untitled')[:200], (summary or '')[:500], blob, size))
+    conn.commit()
+    return item_id, None
+
+
 def storage_state(conn, user_id, plan):
     """Used, limit and what happens next.
 
