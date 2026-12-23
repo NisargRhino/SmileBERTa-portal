@@ -84,6 +84,21 @@ CONSENSUS_AVAILABLE = bool(DOCKING_AVAILABLE and SMINA_VERSION)
 # same mistake or the same correct call, and nothing about which. It is
 # evidence that the pose is not an artefact of one scoring function. It is not
 # evidence that the pose is right. The payload says so and the page repeats it.
+#
+# Measured on this deployment, 2026-12-23, exhaustiveness 8, Vina 1.2.7
+# against smina/Vinardo:
+#
+#   ligand and target                    verdict     apart    vina   vinardo
+#   benzamidine into trypsin (3PTB)      agree      0.363 A  -6.07   -5.61
+#   erlotinib into EGFR (1M17)           agree      0.414 A  -7.29   -7.85
+#   imatinib into EGFR (1M17)            disagree   4.179 A  -9.25   -9.48
+#
+# The third row is the case worth building this for. Imatinib is not the drug
+# for that site, and it scores better than erlotinib on both functions: -9.25
+# against -7.29. A single score would rank it first. The two engines put it in
+# different places 4.2 A apart, which is the signal that the score is not
+# describing a pose either function is confident about. That is the whole
+# argument for the feature, and the bands are not merely always-green.
 CONSENSUS_AGREE_A = 2.0
 CONSENSUS_MARGINAL_A = 3.0
 
