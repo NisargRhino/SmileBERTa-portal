@@ -35,6 +35,26 @@ if VINA_BIN:
         VINA_VERSION = subprocess.run([VINA_BIN, '--version'], capture_output=True, text=True, timeout=20).stdout.strip()[:80] or None
     except Exception:
         VINA_VERSION = None
+
+# ── The second engine ────────────────────────────────────────────────────────
+# smina is a Vina fork with its own scoring function and the same command-line
+# interface, which is the whole reason consensus docking is cheap to build
+# here: the receptor and ligand are prepared once and handed to both binaries
+# unchanged, so the only difference between the two runs is the engine. A
+# comparison where the inputs also differed would measure the preparation.
+#
+# Discovered the same way Vina is, and optional in the same way fpocket is on
+# the API image: if the binary is absent the consensus route refuses with an
+# explanation instead of quietly docking once and calling it a consensus.
+SMINA_BIN = os.environ.get('SMINA_BIN') or shutil.which('smina')
+SMINA_VERSION = None
+if SMINA_BIN:
+    try:
+        out = subprocess.run([SMINA_BIN, '--version'], capture_output=True,
+                             text=True, timeout=20)
+        SMINA_VERSION = (out.stdout or out.stderr).strip().splitlines()[0][:80] or None
+    except Exception:
+        SMINA_VERSION = None
 # Open Babel is imported only when there is a Vina binary to use it with.
 # DOCKING_AVAILABLE has always required both, so when Vina is absent the import
 # cannot change the outcome -- it just costs ~76 MB resident. That is the
@@ -53,6 +73,19 @@ if VINA_VERSION:
         OPENBABEL_AVAILABLE = False
 
 DOCKING_AVAILABLE = bool(OPENBABEL_AVAILABLE and VINA_VERSION)
+CONSENSUS_AVAILABLE = bool(DOCKING_AVAILABLE and SMINA_VERSION)
+
+# How far apart two top poses may sit and still count as agreement. These are
+# the redocking bands from redock.py, deliberately: 2 Å is the convention for
+# "reproduced the pose" in the docking literature and reusing it keeps one
+# number meaning one thing across this codebase.
+#
+# Be careful what agreement means. Two engines agreeing says they made the
+# same mistake or the same correct call, and nothing about which. It is
+# evidence that the pose is not an artefact of one scoring function. It is not
+# evidence that the pose is right. The payload says so and the page repeats it.
+CONSENSUS_AGREE_A = 2.0
+CONSENSUS_MARGINAL_A = 3.0
 
 MAX_BOX = 40.0
 MAX_RECEPTOR_ATOMS = 40000
@@ -425,16 +458,26 @@ def _release_window(ident):
             hits.pop()
 
 
-def submit(params, user_id=None, ip=None, cid=None, validation=None, priority=0, rate_weight=1.0):
+def submit(params, user_id=None, ip=None, cid=None, validation=None, priority=0,
+           rate_weight=1.0, consensus=False):
     """Queue a docking job and return its id.
 
     `validation` is set only by redock.py, never from a request body: it carries
     the crystal pose a redocking run is scored against. `priority` 1 puts the job
     behind every ordinary dock, and `rate_weight` is what it costs the caller's
     hourly allowance.
+
+    `consensus` runs smina over the same prepared inputs after Vina and reports
+    how far apart the two top poses sit. It is a parameter rather than its own
+    job kind because everything up to the search is identical, and preparing
+    the receptor twice would be both slower and less comparable.
     """
     if not DOCKING_AVAILABLE:
         raise DockingError('Docking engine is not installed on this server')
+    if consensus and not CONSENSUS_AVAILABLE:
+        raise DockingError(
+            'The second docking engine (smina) is not installed on this server, '
+            'so a consensus cannot be run. An ordinary docking run still works.')
     receptor = params.get('receptor_pdb') or ''
     if len(receptor) < 100:
         raise DockingError('Receptor PDB is required')
@@ -499,7 +542,7 @@ def submit(params, user_id=None, ip=None, cid=None, validation=None, priority=0,
                 {'receptor_pdb': receptor, 'chains': params.get('chains'),
                  'smiles': params.get('ligand_smiles'), 'molblock': params.get('ligand_molblock'),
                  'center': center, 'size': size, 'exhaustiveness': exh, 'num_modes': modes,
-                 'validation': validation}))
+                 'validation': validation, 'consensus': bool(consensus)}))
     return job_id
 
 
@@ -509,6 +552,26 @@ def queue_stats():
         queued = sum(1 for j in _jobs.values() if j['status'] == 'queued')
     return {'running': running, 'queued': queued, 'concurrency': DOCK_CONCURRENCY,
             'vina_cpu': VINA_CPU, 'receptors_cached': len(_rec_cache)}
+
+
+def engines():
+    """Which docking engines this host actually has.
+
+    Served so a page can hide or explain the consensus option instead of
+    offering it and failing, which is how the pocket finder reports fpocket.
+    """
+    return {
+        'vina': {'available': bool(VINA_VERSION), 'version': VINA_VERSION},
+        'smina': {'available': bool(SMINA_VERSION), 'version': SMINA_VERSION,
+                  'citation': 'Koes, D. R.; Baumgartner, M. P.; Camacho, C. J. '
+                              'Lessons Learned in Empirical Scoring with smina '
+                              'from the CSAR 2011 Benchmarking Exercise. '
+                              'J. Chem. Inf. Model. 2013, 53, 1893-1904.'},
+        'consensus': {'available': CONSENSUS_AVAILABLE,
+                      'message': (None if CONSENSUS_AVAILABLE else
+                                  'smina is not installed on this docking host, '
+                                  'so only AutoDock Vina is available.')},
+    }
 
 
 def get_job(job_id):
@@ -542,6 +605,100 @@ def _limit_child():
         resource.setrlimit(resource.RLIMIT_AS, (cap, cap))
     except Exception:
         pass
+
+
+_SMINA_SCORE_RE = re.compile(
+    r'REMARK\s+(?:minimizedAffinity|CNNaffinity|VINA RESULT:)\s+(-?\d+\.?\d*)')
+
+
+def _parse_smina_poses(pdbqt_text):
+    """Scored poses out of a smina output file.
+
+    smina writes `REMARK minimizedAffinity <kcal/mol>` where Vina writes
+    `REMARK VINA RESULT: <affinity> <rmsd_lb> <rmsd_ub>`. Some builds emit the
+    Vina form instead, so both are accepted. A model with no score line at all
+    is skipped rather than defaulted to zero, because a zero affinity would
+    sort to the top of a comparison and look like a perfect result.
+    """
+    poses = []
+    for i, model in enumerate(split_models(pdbqt_text)):
+        m = _SMINA_SCORE_RE.search(model)
+        if not m:
+            continue
+        poses.append({'mode': i + 1, 'affinity': float(m.group(1)),
+                      'pdbqt': model, 'sdf': pose_to_sdf(model)})
+    return poses
+
+
+def _pose_rmsd(sdf_a, sdf_b):
+    """Heavy-atom RMSD between two poses of the same ligand, as docked.
+
+    `CalcRMS`, never `GetBestRMS`. GetBestRMS superposes the two molecules
+    before measuring, which answers "are these the same shape" when the
+    question here is "are these in the same place in the pocket". The same
+    rule is written down in redock.py and for the same reason; superposing
+    would turn two poses in opposite ends of the site into a perfect match.
+
+    Returns None rather than a number when it cannot be measured, so a
+    failure can never be read as agreement.
+    """
+    try:
+        from rdkit.Chem import rdMolAlign
+        a = Chem.MolFromMolBlock(sdf_a, sanitize=False, removeHs=True)
+        b = Chem.MolFromMolBlock(sdf_b, sanitize=False, removeHs=True)
+        if a is None or b is None:
+            return None
+        if a.GetNumAtoms() != b.GetNumAtoms():
+            return None
+        return round(float(rdMolAlign.CalcRMS(a, b)), 3)
+    except Exception:
+        return None
+
+
+def _consensus_verdict(rmsd):
+    if rmsd is None:
+        return 'not measured', ('The two poses could not be compared, so this '
+                                'run says nothing either way.')
+    if rmsd <= CONSENSUS_AGREE_A:
+        return 'agree', ('Both engines put the ligand in the same place, within '
+                         '%.1f A. That means the pose does not depend on one '
+                         'scoring function. It does not mean the pose is right.'
+                         % CONSENSUS_AGREE_A)
+    if rmsd <= CONSENSUS_MARGINAL_A:
+        return 'partial', ('The two top poses overlap but differ in detail. '
+                           'Compare the contacts before trusting either.')
+    return 'disagree', ('The engines put the ligand in different places. At '
+                        'least one of them is wrong, and the scores alone will '
+                        'not tell you which. Treat this result as unresolved.')
+
+
+def _run_smina(job_id, workdir, rec_path, lig_path, center, size, exh, modes):
+    """Dock again with smina, over the inputs Vina has already been given."""
+    out_path = os.path.join(workdir, 'smina_out.pdbqt')
+    cmd = [SMINA_BIN, '--receptor', rec_path, '--ligand', lig_path,
+           '--center_x', f'{center[0]:.3f}', '--center_y', f'{center[1]:.3f}',
+           '--center_z', f'{center[2]:.3f}',
+           '--size_x', f'{size[0]:.2f}', '--size_y', f'{size[1]:.2f}',
+           '--size_z', f'{size[2]:.2f}',
+           '--exhaustiveness', str(exh), '--num_modes', str(modes),
+           '--energy_range', '4', '--cpu', str(VINA_CPU), '--seed', '42',
+           '--quiet', '--out', out_path]
+    start = time.time()
+    proc = subprocess.run(cmd, capture_output=True, text=True,
+                          timeout=VINA_TIMEOUT, preexec_fn=_limit_child)
+    if proc.returncode != 0 or not os.path.exists(out_path):
+        tail = (proc.stdout or '') + (proc.stderr or '')
+        lines = [l for l in tail.strip().splitlines() if l.strip()]
+        raise DockingError('smina failed: %s'
+                           % (' | '.join(lines[-3:])[:220]
+                              or 'exit code %s' % proc.returncode))
+    with open(out_path) as f:
+        poses = _parse_smina_poses(f.read())
+    if not poses:
+        raise DockingError('smina produced no scored poses')
+    _log(job_id, 'smina: %d poses, best %.2f kcal/mol (%.0fs)'
+                 % (len(poses), poses[0]['affinity'], time.time() - start))
+    return poses
 
 
 def _run_job(job_id, spec):
@@ -630,6 +787,64 @@ def _run_job(job_id, spec):
                      f'({time.time() - start:.0f}s)')
         result = {'ligand_smiles': canonical, 'center': center, 'size': size,
                   'exhaustiveness': exh, 'poses': poses, 'receptor_pdb': clean}
+
+        if spec.get('consensus'):
+            # The second engine, over the receptor and ligand files Vina has
+            # just used. Nothing is re-prepared: if the two runs differed in
+            # protonation or conformer the comparison would be measuring the
+            # preparation rather than the scoring functions.
+            _update(job_id, status='running', progress=97,
+                    message='smina: second scoring function')
+            try:
+                s_poses = _run_smina(job_id, workdir, rec_path, lig_path,
+                                     center, size, exh, modes)
+                rmsd = _pose_rmsd(poses[0]['sdf'], s_poses[0]['sdf'])
+                verdict, why = _consensus_verdict(rmsd)
+                s_top = s_poses[0]
+                s_top['interactions'] = analyze_contacts(s_top['pdbqt'], rec_atoms, rec_xyz)
+                result['consensus'] = {
+                    'available': True,
+                    'engines': [
+                        {'name': 'AutoDock Vina', 'version': VINA_VERSION,
+                         'best_affinity': poses[0]['affinity'],
+                         'poses': len(poses)},
+                        {'name': 'smina', 'version': SMINA_VERSION,
+                         'best_affinity': s_top['affinity'],
+                         'poses': len(s_poses)},
+                    ],
+                    'top_pose_rmsd': rmsd,
+                    'verdict': verdict,
+                    'why': why,
+                    'affinity_gap': round(abs(poses[0]['affinity']
+                                              - s_top['affinity']), 2),
+                    'smina_top_pose': {'affinity': s_top['affinity'],
+                                       'sdf': s_top['sdf'],
+                                       'interactions': s_top['interactions']},
+                    'bands': {'agree_angstrom': CONSENSUS_AGREE_A,
+                              'marginal_angstrom': CONSENSUS_MARGINAL_A},
+                    'basis': ('Both engines were given the same receptor PDBQT, '
+                              'the same ligand conformer and the same box, so '
+                              'the only difference is the scoring function. '
+                              'RMSD is symmetry-corrected heavy-atom CalcRMS '
+                              'between the two top poses, measured where they '
+                              'sit rather than after superposing them. The '
+                              'bands are the redocking convention and are not '
+                              'separately validated for comparing engines.'),
+                    'caveat': ('Agreement means the pose does not depend on one '
+                               'scoring function. It is not evidence the pose '
+                               'is correct: two engines can be wrong together, '
+                               'and smina is a fork of Vina, so they share '
+                               'assumptions as well as code.'),
+                }
+                _log(job_id, 'Consensus: top poses %s A apart -> %s'
+                             % (rmsd if rmsd is not None else '?', verdict))
+            except (DockingError, ChemError) as e:
+                # The Vina result is good and is returned. Only the second
+                # opinion is missing, and saying which is the honest answer.
+                result['consensus'] = {'available': False, 'error': str(e)[:240],
+                                       'note': 'The AutoDock Vina result above '
+                                               'is unaffected.'}
+                _log(job_id, 'Consensus unavailable: %s' % str(e)[:160])
         if spec.get('validation'):
             # A redocking run: measure every pose against the crystal pose it was
             # supposed to reproduce. Imported here so docking.py keeps working on

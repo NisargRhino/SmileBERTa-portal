@@ -20,7 +20,7 @@
   <meta name="twitter:title" content="Docking | SmileBERTa">
   <meta name="twitter:description" content="Load any PDB target, define a search box around the pocket, and dock ligands with AutoDock Vina. Inspect poses, affinities and hydrogen bonds.">
   <meta name="twitter:image" content="https://smileberta.com/assets/img/og-cover.png">
-  <script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"Docking","url":"https://smileberta.com/docking","description":"Protein\u2013ligand docking with AutoDock Vina","applicationCategory":"ScienceApplication","operatingSystem":"Any, runs in a web browser","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"publisher":{"@type":"Organization","name":"SmileBERTa","url":"https://smileberta.com"}}</script>
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"Docking","url":"https://smileberta.com/docking","description":"Protein\u2013ligand docking, cross-checked by a second engine","applicationCategory":"ScienceApplication","operatingSystem":"Any, runs in a web browser","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"publisher":{"@type":"Organization","name":"SmileBERTa","url":"https://smileberta.com"}}</script>
   <!-- END GENERATED META -->
   <link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
   <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -90,6 +90,17 @@
         <div class="step"><span class="n">4</span><h4>Settings</h4></div>
         <label class="field"><span>Exhaustiveness <b id="exh-v" style="color:#fff">4</b></span><input type="range" id="exh" min="1" max="16" value="4"></label>
         <label class="field"><span>Number of poses <b id="modes-v" style="color:#fff">9</b></span><input type="range" id="modes" min="1" max="20" value="9"></label>
+        <!-- Consensus docking. Hidden until /dock/engines says the host has a
+             second engine, so the option is never offered and then refused. -->
+        <label class="field hidden" id="consensus-field" style="flex-direction:row;align-items:flex-start;gap:9px">
+          <input type="checkbox" id="consensus" style="margin-top:3px;flex:0 0 auto">
+          <span style="flex:1">Cross-check with a second engine
+            <span class="muted" style="display:block;font-size:.76rem;line-height:1.5;margin-top:3px">
+              Docks again with smina over the same prepared receptor, ligand and box,
+              then measures how far apart the two top poses sit. Costs a second
+              search, so it takes about twice as long.</span></span>
+        </label>
+        <p class="kbd-hint hidden" id="consensus-off" style="margin:0 0 10px"></p>
         <button class="btn btn-primary btn-block btn-lg" id="run"></button>
         <p class="kbd-hint" style="margin:8px 0 0">Runs on a small free server: small ligands finish in under a minute, large flexible ones can take several minutes. Raise exhaustiveness for a more thorough search.</p>
       </section>
@@ -122,6 +133,7 @@
         <div class="row-between" style="margin-bottom:12px"><div class="panel-title" style="margin:0">Results</div>
           <div class="row" style="gap:4px"><button class="btn btn-xs" id="save"></button><div class="nav-drop" data-drop style="position:relative"><button class="btn btn-xs" type="button">Download ▾</button><div class="nav-menu" style="min-width:190px;left:auto;right:0"><a href="#" data-dl="sdf"><span class="mi-title">Poses (SDF)</span></a><a href="#" data-dl="pdbqt"><span class="mi-title">Poses (PDBQT)</span></a><a href="#" data-dl="complex"><span class="mi-title">Complex, best pose (PDB)</span></a><a href="#" data-dl="csv"><span class="mi-title">Scores (CSV)</span></a></div></div></div></div>
         <div class="best" id="best"></div>
+        <div id="consensus-result"></div>
         <div class="table-wrap" style="margin-top:14px"><table class="table"><thead><tr><th>#</th><th class="num">kcal/mol</th><th class="num">RMSD lb/ub</th><th></th></tr></thead><tbody id="pose-body"></tbody></table></div>
       </section>
       <section id="contacts-panel" class="hidden">

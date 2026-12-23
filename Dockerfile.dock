@@ -9,6 +9,38 @@ RUN apt-get update && apt-get install -y --no-install-recommends libxrender1 lib
 # If you ever redeploy this image somewhere with <1 GB RAM, go back to 1.1.2.
 ADD https://github.com/ccsb-scripps/AutoDock-Vina/releases/download/v1.2.7/vina_1.2.7_linux_x86_64 /usr/local/bin/vina
 RUN chmod +x /usr/local/bin/vina && vina --version
+
+# smina: the second scoring function, and the whole basis of consensus docking.
+# A Vina fork with the same command-line interface, so docking.py prepares the
+# receptor and ligand once and hands the identical files to both binaries. If
+# the two runs were prepared separately the comparison would be measuring the
+# preparation rather than the scoring functions.
+#
+# Pinned by checksum, not by version. Upstream publishes one unversioned file
+# called `smina.static`, so there is no tag to pin to and the hash is the pin.
+# If upstream replaces the binary this build fails loudly instead of silently
+# changing every consensus verdict anyone has saved. The hash is of the file
+# served on 2026-12-22: 9,853,920 bytes, a statically linked x86-64 ELF.
+#
+# curl, not ADD, because the download is a redirect chain through a mirror.
+# The build is deliberately NOT allowed to fail when smina cannot be fetched: a
+# mirror being down must not take docking offline. docking.CONSENSUS_AVAILABLE
+# reports its absence, /dock/engines serves that to the page, and a consensus
+# request is refused with an explanation rather than quietly docking once and
+# calling the result a consensus. Same policy as fpocket on the API image,
+# where the first attempt at an optional binary took the whole deploy down.
+RUN set -eux; \
+    apt-get update && apt-get install -y --no-install-recommends curl; \
+    (curl -fsSL --retry 3 --max-time 300 -o /tmp/smina.static \
+        "https://sourceforge.net/projects/smina/files/smina.static/download" \
+     && echo "ffe5e1e78c947f76b0df8805e2c54383d0bbaf2e827a633b643a708cf682a958  /tmp/smina.static" \
+        | sha256sum -c - \
+     && install -m 0755 /tmp/smina.static /usr/local/bin/smina \
+     && smina --version \
+     || echo "smina unavailable: consensus docking will report itself as off"); \
+    rm -f /tmp/smina.static; \
+    apt-get purge -y curl; apt-get autoremove -y; rm -rf /var/lib/apt/lists/*
+
 COPY requirements-dock.txt .
 RUN pip install --no-cache-dir -r requirements-dock.txt
 COPY docking.py chem_tools.py redock.py db.py dock_service.py ./

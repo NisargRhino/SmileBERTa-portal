@@ -246,6 +246,55 @@
     </div>
   </section>
 
+  <!-- Consensus docking. The launch brief names this as the differentiator to
+       pitch and asks for it on the homepage. The copy is deliberately careful:
+       it claims that agreement removes a dependence on one scoring function,
+       and nothing about the pose being correct. -->
+  <section class="section" id="consensus" style="padding-top:20px">
+    <div class="container">
+      <div class="section-head reveal">
+        <div class="eyebrow">Two engines, one answer</div>
+        <h2>A docking score you can <span class="grad-text">check</span>.</h2>
+        <p>One docking score is one program's opinion. SmileBERTa prepares the receptor,
+          the ligand and the box once, hands the identical files to AutoDock Vina and to
+          smina, and measures how far apart the two top poses land.</p>
+      </div>
+      <div class="card card-glow reveal" style="padding:26px">
+        <div class="two-col" style="gap:26px;align-items:start">
+          <div>
+            <div class="eyebrow" style="margin-bottom:10px">What it tells you</div>
+            <p class="text-2" style="font-size:.92rem;line-height:1.7;margin:0 0 12px">
+              Two engines putting the ligand in the same place means the pose does not
+              rest on a single scoring function. Two engines disagreeing means at least
+              one is wrong, and the scores alone will not tell you which.</p>
+            <p class="muted" style="font-size:.84rem;line-height:1.7;margin:0">
+              It is not proof the pose is correct. smina is a fork of Vina, so they share
+              assumptions as well as code, and they can be wrong together. The result
+              page says so next to every verdict.</p>
+          </div>
+          <div class="stack" style="gap:10px">
+            <div class="row-between" style="padding:12px 15px;border:1px solid rgba(52,211,153,.35);background:rgba(52,211,153,.07);border-radius:12px">
+              <span style="font-weight:600;font-size:.9rem">Within 2 Å</span>
+              <span style="color:#6ee7b7;font-size:.85rem">Engines agree</span>
+            </div>
+            <div class="row-between" style="padding:12px 15px;border:1px solid rgba(251,191,36,.3);background:rgba(251,191,36,.06);border-radius:12px">
+              <span style="font-weight:600;font-size:.9rem">2 to 3 Å</span>
+              <span style="color:#fcd34d;font-size:.85rem">Partial agreement</span>
+            </div>
+            <div class="row-between" style="padding:12px 15px;border:1px solid rgba(248,113,113,.3);background:rgba(248,113,113,.06);border-radius:12px">
+              <span style="font-weight:600;font-size:.9rem">Over 3 Å</span>
+              <span style="color:#fca5a5;font-size:.85rem">Unresolved</span>
+            </div>
+            <p class="muted" style="font-size:.78rem;margin:6px 0 0;line-height:1.6">
+              The same bands the redocking check uses, measured where the poses
+              actually sit in the pocket, with no superposition first.</p>
+          </div>
+        </div>
+      </div>
+      <p class="center" style="margin-top:22px"><a href="docking">Run a cross-checked dock →</a></p>
+    </div>
+  </section>
+
   <section class="section" style="padding-top:20px">
     <div class="container">
       <div class="section-head reveal">

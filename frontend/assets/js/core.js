@@ -216,13 +216,15 @@
       "href": "docking",
       "icon": "target",
       "title": "Docking",
-      "desc": "Protein–ligand docking with AutoDock Vina",
-      "long": "Load any PDB target, define a search box around the pocket, and dock ligands with AutoDock Vina. Inspect poses, affinities and hydrogen bonds.",
+      "desc": "Protein–ligand docking, cross-checked by a second engine",
+      "long": "Load any PDB target, define a search box around the pocket, and dock ligands with AutoDock Vina. Inspect poses, affinities and hydrogen bonds. Tick the cross-check box and the same prepared receptor, ligand and box go to smina as well, and you get the distance between the two engines’ top poses: agreement means the pose does not rest on one scoring function, which is something a single score can never tell you.",
       "category": "dock",
       "tags": [
         "Physics",
         "docking",
         "AutoDock Vina",
+        "smina",
+        "consensus",
         "poses",
         "affinity"
       ],

@@ -359,6 +359,8 @@
     $('#run-status').innerHTML = 'Submitting job…';
     try {
       const body = { receptor_pdb: receptor.text, chains, center: c, size: s, exhaustiveness: +$('#exh').value, num_modes: +$('#modes').value };
+      const wantConsensus = !!($('#consensus') && $('#consensus').checked && !$('#consensus').disabled);
+      if (wantConsensus) body.consensus = true;
       if (ligMolblock) body.ligand_molblock = ligMolblock; else body.ligand_smiles = smiles;
       const { job_id } = await api('/dock', { body, timeout: 120000, base: SB.DOCK_API, auth: false });
       job = job_id;
@@ -377,6 +379,68 @@
     finally { btn.classList.remove('loading'); btn.innerHTML = icon('play') + ' Run docking'; $('#run-progress').classList.add('hidden'); }
   }
 
+  // ── Consensus docking ────────────────────────────────────────────────────
+  // Two engines over identical inputs. The verdict is deliberately plain about
+  // what agreement does and does not mean: a shared pose is evidence it is not
+  // an artefact of one scoring function, and nothing more than that.
+  const CONSENSUS_TONE = {
+    agree: ['var(--green)', 'Engines agree'],
+    partial: ['var(--amber)', 'Partial agreement'],
+    disagree: ['var(--red)', 'Engines disagree'],
+    'not measured': ['var(--muted)', 'Not measured'],
+  };
+
+  async function checkEngines() {
+    const field = $('#consensus-field');
+    const off = $('#consensus-off');
+    if (!field) return;
+    let d;
+    try { d = await api('/dock/engines', { timeout: 20000, base: SB.DOCK_API, auth: false }); }
+    catch (e) { return; }                 // offline: the status pill already says so
+    if (d.consensus && d.consensus.available) { field.classList.remove('hidden'); return; }
+    // Say why rather than hiding it silently: "where did the option go" is a
+    // worse question than "this host does not have the second engine".
+    off.classList.remove('hidden');
+    off.textContent = (d.consensus && d.consensus.message)
+      || 'A second docking engine is not installed on this host, so cross-checking is unavailable.';
+  }
+
+  function renderConsensus(c) {
+    const host = $('#consensus-result');
+    if (!host) return;
+    if (!c) { host.innerHTML = ''; return; }
+    if (!c.available) {
+      host.innerHTML = `<div class="notice warn" style="margin-top:14px;font-size:.84rem">
+        <b>The second engine did not run.</b> ${esc(c.error || '')} ${esc(c.note || '')}</div>`;
+      return;
+    }
+    const [colour, label] = CONSENSUS_TONE[c.verdict] || CONSENSUS_TONE['not measured'];
+    const rows = (c.engines || []).map((e) => `<tr>
+        <td>${esc(e.name)}${e.version ? `<div class="muted" style="font-size:.72rem">${esc(e.version)}</div>` : ''}</td>
+        <td class="num" style="color:#fff">${fmt(e.best_affinity, 1)}</td>
+        <td class="num">${e.poses}</td></tr>`).join('');
+    host.innerHTML = `
+      <div class="panel" style="margin-top:14px"><div class="panel-body">
+        <div class="row-between" style="align-items:baseline;margin-bottom:10px">
+          <strong style="font-size:.9rem">Second opinion</strong>
+          <span class="badge" style="color:${colour};border-color:${colour}">${esc(label)}</span>
+        </div>
+        <div class="row" style="gap:22px;flex-wrap:wrap;margin-bottom:12px">
+          <div><div class="muted" style="font-size:.72rem;text-transform:uppercase;letter-spacing:.1em">Top poses apart</div>
+            <div style="font-size:1.45rem;font-weight:700;color:${colour}">${
+              c.top_pose_rmsd == null ? '&ndash;' : fmt(c.top_pose_rmsd, 2) + ' Å'}</div></div>
+          <div><div class="muted" style="font-size:.72rem;text-transform:uppercase;letter-spacing:.1em">Score gap</div>
+            <div style="font-size:1.45rem;font-weight:700">${fmt(c.affinity_gap, 2)} <span style="font-size:.85rem;color:var(--muted)">kcal/mol</span></div></div>
+        </div>
+        <div class="table-wrap"><table class="table"><thead><tr>
+          <th>Engine</th><th class="num">Best kcal/mol</th><th class="num">Poses</th>
+        </tr></thead><tbody>${rows}</tbody></table></div>
+        <p class="text-2" style="font-size:.84rem;margin:12px 0 0;line-height:1.6">${esc(c.why || '')}</p>
+        <p class="muted" style="font-size:.78rem;margin:9px 0 0;line-height:1.6">${esc(c.caveat || '')}</p>
+        <p class="muted" style="font-size:.76rem;margin:9px 0 0;line-height:1.6">${esc(c.basis || '')}</p>
+      </div></div>`;
+  }
+
   function kiText(dg) {
     const ki = Math.exp(dg / 0.5925);
     if (ki < 1e-9) return fmt(ki * 1e12, 1) + ' pM';
@@ -389,6 +453,7 @@
     result = r; delete result.receptor_pdb;
     const best = r.poses[0];
     $('#results-panel').classList.remove('hidden');
+    renderConsensus(r.consensus);
     $('#best').innerHTML = `<div class="muted" style="font-size:.72rem;text-transform:uppercase;letter-spacing:.12em">Best binding affinity</div><div class="v" style="margin:6px 0">${fmt(best.affinity, 1)} <span style="font-size:1rem;color:var(--muted)">kcal/mol</span></div><div class="muted" style="font-size:.8rem">≈ K<sub>i</sub> ${kiText(best.affinity)} at 298 K (rough estimate)</div>`;
     const min = Math.min(...r.poses.map((p) => p.affinity));
     $('#pose-body').innerHTML = r.poses.map((p, i) => `<tr class="pose-row ${i ? '' : 'selected'}" data-i="${i}"><td>${p.mode}</td><td class="num" style="color:#fff">${fmt(p.affinity, 1)}</td><td class="num">${fmt(p.rmsd_lb, 1)} / ${fmt(p.rmsd_ub, 1)}</td><td style="width:60px"><div class="aff-bar" style="width:${Math.max(8, p.affinity / min * 100)}%"></div></td></tr>`).join('');
@@ -434,7 +499,7 @@
       const st = $('#run-status');
       st.innerHTML = '<span class="spinner" style="width:12px;height:12px"></span> Waking the docking engine…';
       for (let i = 0; i < 20; i++) {
-        try { const r = await fetch(SB.DOCK_API + '/health', { cache: 'no-store' }); if (r.ok) { const h = await r.json(); st.innerHTML = h.docking ? '<span style="color:var(--green)">●</span> Docking engine ready (AutoDock Vina)' : '<span style="color:var(--red)">●</span> Docking engine unavailable'; return; } } catch (e) { /* retry */ }
+        try { const r = await fetch(SB.DOCK_API + '/health', { cache: 'no-store' }); if (r.ok) { const h = await r.json(); st.innerHTML = h.docking ? ('<span style="color:var(--green)">●</span> Docking engine ready (AutoDock Vina' + (h.consensus ? ' + smina' : '') + ')') : '<span style="color:var(--red)">●</span> Docking engine unavailable'; checkEngines(); return; } } catch (e) { /* retry */ }
         await SB.sleep(5000);
       }
       st.innerHTML = '<span style="color:var(--amber)">●</span> Docking engine is not responding yet. You can still try running.';

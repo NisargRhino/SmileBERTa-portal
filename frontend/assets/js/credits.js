@@ -28,6 +28,19 @@
           },
         },
         {
+          name: 'smina', version: 'smina.static (SourceForge)', licence: 'GPL-2.0',
+          used: 'The second scoring function behind the docking page’s cross-check. '
+              + 'Given the same prepared receptor, ligand and box as Vina, so the only '
+              + 'difference between the two runs is the scoring function.',
+          cite: 'Koes, D. R.; Baumgartner, M. P.; Camacho, C. J. Lessons Learned in '
+              + 'Empirical Scoring with smina from the CSAR 2011 Benchmarking Exercise. '
+              + 'J. Chem. Inf. Model. 2013, 53, 1893–1904.',
+          doi: '10.1021/ci300604z',
+          note: 'smina is a fork of AutoDock Vina, so the two share assumptions as well '
+              + 'as code. Agreement between them is evidence that a pose does not depend '
+              + 'on one scoring function, and is not evidence that the pose is correct.',
+        },
+        {
           name: 'Open Babel', version: '3.1.1', licence: 'GPL-2.0',
           used: 'Receptor and ligand preparation: protonation, partial charges and conversion to PDBQT before docking.',
           cite: "O'Boyle, N. M.; Banck, M.; James, C. A.; Morley, C.; Vandermeersch, T.; Hutchison, G. R. Open Babel: An Open Chemical Toolbox. J. Cheminform. 2011, 3, 33.",

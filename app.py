@@ -968,13 +968,27 @@ def drug_classes():
 
 # ── Docking ──────────────────────────────────────────────────────────────────
 
+@app.route('/dock/engines', methods=['GET'])
+def dock_engines():
+    """Which docking engines are installed. Mirrored from the dock service.
+
+    The frontend asks `SB.DOCK_API` for this in production; it lives here too
+    because local development points both at this service.
+    """
+    return jsonify(docking.engines())
+
+
 @app.route('/dock', methods=['POST'])
 @metered(entitlements.DOCKING, tool='dock')
 def dock_submit():
     user = current_user()
+    data = body()
     try:
-        job_id = docking.submit(body(), user['id'] if user else None,
-                                ip=docking.client_ip(request), cid=docking.client_id(request))
+        consensus = bool(data.get('consensus'))
+        job_id = docking.submit(data, user['id'] if user else None,
+                                ip=docking.client_ip(request), cid=docking.client_id(request),
+                                consensus=consensus,
+                                rate_weight=1.5 if consensus else 1.0)
         return jsonify({'job_id': job_id})
     except docking.DockingError as e:
         return err(str(e))

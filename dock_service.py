@@ -37,20 +37,33 @@ def health():
     # gateway address and share a single rate-limit bucket, locking everyone out
     # at the hourly cap. No address is disclosed, only whether the header exists.
     return jsonify({'status': 'ok', 'service': 'docking', 'docking': docking.DOCKING_AVAILABLE, 'vina': docking.VINA_VERSION,
+                    'smina': docking.SMINA_VERSION, 'consensus': docking.CONSENSUS_AVAILABLE,
                     'uptime': round(time.time() - STARTED_AT), 'rss_mb': docking.rss_mb(),
                     'forwarded': bool(request.headers.get('X-Forwarded-For')),
                     'redock_cache': redock.cache_stats(),
                     'queue': docking.queue_stats()})
 
 
+@app.route('/dock/engines', methods=['GET'])
+def dock_engines():
+    """Which engines this host has, so a page can stop offering what it lacks."""
+    return jsonify(docking.engines())
+
+
 @app.route('/dock', methods=['POST'])
 def dock_submit():
     try:
+        body = request.get_json(silent=True) or {}
         # No database here, so nobody can be authenticated: every caller is
-        # rate-limited by client IP.
-        return jsonify({'job_id': docking.submit(request.get_json(silent=True) or {},
+        # rate-limited by client IP. `consensus` costs a second search over the
+        # same prepared inputs, so it is charged as one and a half jobs against
+        # the hourly allowance rather than one.
+        consensus = bool(body.get('consensus'))
+        return jsonify({'job_id': docking.submit(body,
                                                  ip=docking.client_ip(request),
-                                                 cid=docking.client_id(request))})
+                                                 cid=docking.client_id(request),
+                                                 consensus=consensus,
+                                                 rate_weight=1.5 if consensus else 1.0)})
     except docking.DockingError as e:
         return jsonify({'error': str(e)}), 400
 
