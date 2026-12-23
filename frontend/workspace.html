@@ -33,6 +33,16 @@
     .item-card .foot { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
     .stat-row { display: grid; grid-template-columns: repeat(6, 1fr); gap: 10px; }
     @media (max-width: 900px) { .stat-row { grid-template-columns: repeat(3, 1fr); } }
+    .ob-step { display: grid; grid-template-columns: auto 1fr auto; gap: 13px;
+      align-items: center; padding: 13px 2px; border-bottom: 1px solid var(--border); }
+    .ob-step:last-child { border-bottom: 0; }
+    .ob-step .tick { width: 24px; height: 24px; border-radius: 50%; display: grid;
+      place-items: center; font-size: .8rem; font-weight: 700; flex-shrink: 0;
+      border: 1px solid var(--border-strong); color: var(--muted); }
+    .ob-step.done .tick { background: rgba(52,211,153,.12); border-color: rgba(52,211,153,.45); color: #6ee7b7; }
+    .ob-step.done .t { color: var(--muted); text-decoration: line-through; }
+    .ob-step .t { font-weight: 600; font-size: .92rem; }
+    .ob-step .d { font-size: .8rem; color: var(--muted); margin-top: 3px; line-height: 1.55; }
   </style>
   <script src="assets/js/core.js" defer></script>
   <script src="assets/js/workspace.js" defer></script>
@@ -51,6 +61,14 @@
     </div>
     <div id="ws" class="hidden">
       <div id="persist-note"></div>
+      <!-- First-run checklist (Phase 10.2). Each step is answered from what the
+           account has actually done, so it cannot disagree with reality, and
+           the panel removes itself once all three are ticked. -->
+      <section class="panel hidden" id="onboard" style="margin-bottom:24px">
+        <div class="panel-head"><h3 style="margin:0">Getting started</h3>
+          <span class="muted" style="font-size:.78rem" id="onboard-count"></span></div>
+        <div class="panel-body" id="onboard-steps"></div>
+      </section>
       <div id="consent-note"></div>
       <div class="stat-row" id="stats" style="margin-bottom:28px"></div>
       <div class="row-between" style="margin-bottom:16px">

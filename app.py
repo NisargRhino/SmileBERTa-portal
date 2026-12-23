@@ -2092,6 +2092,46 @@ def admin_inquiry_update(user, inquiry_id):
     return jsonify({'inquiry': {**row, 'created_at': _iso(row['created_at'])}})
 
 
+@app.route('/account/onboarding', methods=['GET'])
+@login_required
+def account_onboarding(user):
+    """The first-run checklist (Phase 10.2), measured rather than remembered.
+
+    Each step is answered from what the account has actually done, so it
+    cannot drift: there is no flag to set, nothing to get out of step with
+    reality, and anybody who did a step before this shipped already has it
+    ticked. The panel removes itself once all three are done.
+    """
+    uid = user['id']
+    with db.connect() as conn:
+        ran = conn.one('SELECT COUNT(*) AS n FROM usage_events WHERE user_id = ?',
+                       (uid,))['n']
+        saved = conn.one('SELECT COUNT(*) AS n FROM items WHERE user_id = ?',
+                         (uid,))['n']
+        asked = conn.one('SELECT COUNT(*) AS n FROM usage_events WHERE user_id = ? '
+                         "AND resource LIKE 'bert%'", (uid,))['n']
+    steps = [
+        {'key': 'run', 'done': bool(ran),
+         'title': 'Run a tool',
+         'detail': 'Dock benzamidine into trypsin. The receptor and the box fill '
+                   'themselves in, so it is one button and about ten seconds.',
+         'href': 'docking', 'cta': 'Open Docking'},
+        {'key': 'save', 'done': bool(saved),
+         'title': 'Keep the result',
+         'detail': 'Press Save on a result and it lands here, re-openable and '
+                   're-runnable. Anything Bert docks is saved for you.',
+         'href': 'tools', 'cta': 'Browse the tools'},
+        {'key': 'bert', 'done': bool(asked),
+         'title': 'Ask Bert to do it for you',
+         'detail': 'Bert drives the same tools from a plain sentence and reports '
+                   'what it ran and what it found.',
+         'href': 'bert', 'cta': 'Ask Bert'},
+    ]
+    done = sum(1 for s in steps if s['done'])
+    return jsonify({'steps': steps, 'done': done, 'total': len(steps),
+                    'complete': done == len(steps)})
+
+
 # ── Outreach: activation and nudge emails (Phase 10.2, Phase 9.3) ────────────
 # Selection and sending live in outreach.py. These routes are what runs them,
 # and the unsubscribe, which must work without an account.

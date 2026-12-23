@@ -174,9 +174,60 @@
     renderInquiries();
   }
 
+  // ── Outreach ──────────────────────────────────────────────────────────────
+  // Preview is free and sends nothing. Sending is one button and is the only
+  // thing on this deployment that makes an email go out, because there is no
+  // scheduler: that is said on the panel rather than left to be discovered.
+  async function loadOutreach() {
+    let d;
+    try { d = await api('/admin/outreach'); }
+    catch (e) {
+      $('#outreach').innerHTML = `<p class="muted" style="font-size:.85rem;margin:0">${esc(e.message)}</p>`;
+      return;
+    }
+    const a = d.activation || [], n = d.course_nudge || [];
+    $('#out-note').textContent = `${a.length + n.length} waiting to be sent`;
+    const list = (label, rows) => rows.length
+      ? `<div style="margin-bottom:12px"><label class="label">${esc(label)} (${rows.length})</label>
+          <div style="font-size:.82rem;color:var(--text-2);margin-top:5px;line-height:1.7">${
+            rows.map((x) => esc(x)).join('<br>')}</div></div>`
+      : `<div style="margin-bottom:12px"><label class="label">${esc(label)}</label>
+          <div class="muted" style="font-size:.82rem;margin-top:5px">Nobody.</div></div>`;
+    $('#outreach').innerHTML =
+      list('Activation: signed up, ran nothing', a)
+      + list('Nudge: started a course, stalled', n)
+      + (d.smtp_configured
+        ? `<button class="btn btn-sm btn-primary" id="out-send"${a.length + n.length ? '' : ' disabled'}>Send these now</button>`
+        : '<div class="notice warn" style="font-size:.82rem;margin:0">'
+          + '<b>No SMTP configured.</b> Set SMTP_HOST and the other SMTP_* variables '
+          + 'before anything can be sent.</div>')
+      + `<p class="muted" style="font-size:.78rem;margin:11px 0 0;line-height:1.6">${esc(d.note || '')}</p>`;
+
+    const btn = $('#out-send');
+    btn && btn.addEventListener('click', async () => {
+      const ok = await modal({
+        title: 'Send these emails?',
+        body: `<p class="text-2">${a.length} activation and ${n.length} nudge
+          email${a.length + n.length === 1 ? '' : 's'} go out now. Each person is
+          written to once, ever, for each reason: this cannot be undone and
+          cannot be repeated.</p>`,
+        actions: [{ label: 'Cancel', value: false },
+                  { label: 'Send', primary: true, value: true }],
+      });
+      if (!ok) return;
+      btn.disabled = true;
+      try {
+        const r = await api('/admin/outreach', { method: 'POST', body: {} });
+        toast(`Sent ${(r.activation || []).length + (r.course_nudge || []).length}`, 'ok');
+        loadOutreach();
+      } catch (e) { toast(e.message, 'error'); btn.disabled = false; }
+    });
+  }
+
   $('#q').addEventListener('input', SB.debounce(renderUsers, 150));
-  $('#refresh').addEventListener('click', () => { load(); loadCosts(); loadInquiries(); });
+  $('#refresh').addEventListener('click', () => { load(); loadCosts(); loadInquiries(); loadOutreach(); });
   load();
   loadCosts();
   loadInquiries();
+  loadOutreach();
 })();

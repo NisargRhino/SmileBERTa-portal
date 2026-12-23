@@ -132,4 +132,26 @@
   });
 
   loadAll();
+
+  // ── First-run checklist (Phase 10.2) ─────────────────────────────────────
+  // Measured, not remembered: the server answers each step from usage_events
+  // and items, so nothing here can disagree with what the account has done,
+  // and somebody who was already using the site sees it already finished.
+  async function loadOnboarding() {
+    const host = document.getElementById('onboard');
+    if (!host) return;
+    let d;
+    try { d = await api('/account/onboarding'); }
+    catch (e) { return; }                       // never block the workspace
+    if (d.complete) return;                     // nothing to nag about
+    host.classList.remove('hidden');
+    document.getElementById('onboard-count').textContent = `${d.done} of ${d.total} done`;
+    document.getElementById('onboard-steps').innerHTML = d.steps.map((s, i) => `
+      <div class="ob-step${s.done ? ' done' : ''}">
+        <span class="tick">${s.done ? '\u2713' : i + 1}</span>
+        <div><div class="t">${esc(s.title)}</div><div class="d">${esc(s.detail)}</div></div>
+        <div>${s.done ? '' : `<a class="btn btn-sm" href="${esc(s.href)}">${esc(s.cta)}</a>`}</div>
+      </div>`).join('');
+  }
+  loadOnboarding();
 })();
