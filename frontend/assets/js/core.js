@@ -714,7 +714,7 @@
       "icon": "target",
       "title": "Pocket Finder",
       "desc": "Where the binding sites are, and which are worth docking into",
-      "long": "fpocket's alpha-sphere detection over a structure, ranked by druggability, with the centre and box size for each pocket and the residues lining it. This replaces a geometric finder written here that was measured at 6 to 11 angstrom from the true site on 3PTB and 1M17 and was never shipped for that reason. The largest pocket is often not the active site, so the lining residues are given to make the call checkable.",
+      "long": "fpocket's alpha-sphere detection over a structure, ranked by druggability, with the centre and box size for each pocket and the residues lining it. Measured on three structures with the ligand stripped, the top-ranked pocket's box fully contained the real ligand in one case of three: on trypsin the correct cavity was found to within 0.4 angstrom and ranked second. Work down the ranked list, and check the lining residues against what you expect.",
       "category": "prepare",
       "tags": [
         "fpocket",

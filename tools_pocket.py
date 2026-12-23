@@ -21,6 +21,25 @@ fpocket is the real answer. It is the standard alpha-sphere method
 what the field actually uses, and it is a C program with no Python
 dependencies.
 
+It is better than the geometric finder and it is not a solved problem.
+Measured against the deployed service, ligands stripped first, distance from
+the top-ranked pocket's centre to the crystal ligand's centroid:
+
+    PDB    ligand   top pocket   box covers       best pocket
+    3PTB   BEN       12.10 A     3 of 9 atoms     #2, at 0.40 A
+    1M17   AQ4        6.33 A    23 of 29 atoms    #1, at 6.33 A
+    1XKK   FMM        2.42 A    40 of 40 atoms    #1, at 2.42 A
+
+Read that carefully, because it is the useful part. **The top-ranked pocket's
+box fully contained the true ligand in one case out of three.** On 3PTB the
+right cavity was found essentially exactly, and ranked second: druggability
+put a different site first, and a run that took pocket #1 without looking
+would have docked into the wrong part of trypsin while appearing to succeed.
+
+So the tool returns the lining residues for every pocket, and the ranked list
+rather than a single answer. Checking the residues against what you expect is
+not optional advice here; it is what the measurements say is required.
+
 It is not on PyPI and not in the Debian archive, so it is built from source in
 the Dockerfile as a separate stage and only the binary is copied into the
 runtime image. The build tools therefore do not ship.
@@ -180,10 +199,13 @@ def find_pockets(pdb_text, top=6, min_spheres=15):
         'sorted_by': 'druggability score, descending',
         'basis': ('Druggability is fpocket\'s logistic model over cavity shape '
                   'and chemistry, not a statement about the target\'s relevance '
-                  'to disease. The largest pocket is often not the active site, '
-                  'and a high-scoring cavity in a crystal structure can be a '
-                  'lattice contact or a cryoprotectant site, so the lining '
-                  'residues are returned to make that checkable.'),
+                  'to disease. Measured on three structures with the ligand '
+                  'stripped (3PTB, 1M17, 1XKK), the top-ranked pocket\'s box '
+                  'fully contained the real ligand in one case of three: on '
+                  '3PTB the correct cavity was found to within 0.4 angstrom '
+                  'but ranked second. Check the lining residues against what '
+                  'you expect before trusting the first row, and consider the '
+                  'top few rather than the top one.'),
     }
 
 
