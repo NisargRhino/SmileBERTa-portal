@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <!-- BEGIN GENERATED META (scripts/sync_meta.py; edit config/site.py) -->
+  <title>Your lab | SmileBERTa</title>
+  <meta name="description" content="Invite your group to one Lab plan, pool its limits across every seat, and see which Academy courses each member has worked through.">
+  <link rel="canonical" href="https://smileberta.com/org">
+  <meta name="robots" content="noindex, nofollow">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="SmileBERTa">
+  <meta property="og:title" content="Your lab | SmileBERTa">
+  <meta property="og:description" content="Invite your group to one Lab plan, pool its limits across every seat, and see which Academy courses each member has worked through.">
+  <meta property="og:url" content="https://smileberta.com/org">
+  <meta property="og:image" content="https://smileberta.com/assets/img/og-cover.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="SmileBERTa">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Your lab | SmileBERTa">
+  <meta name="twitter:description" content="Invite your group to one Lab plan, pool its limits across every seat, and see which Academy courses each member has worked through.">
+  <meta name="twitter:image" content="https://smileberta.com/assets/img/og-cover.png">
+  <!-- END GENERATED META -->
+  <link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="assets/css/styles.css">
+  <style>
+    .og-row { display: grid; grid-template-columns: 1fr auto; gap: 14px; align-items: center;
+      padding: 13px 15px; border: 1px solid var(--border); border-radius: var(--radius);
+      background: var(--panel); margin-bottom: 9px; }
+    .og-row .t { font-weight: 600; font-size: .93rem; }
+    .og-row .m { font-size: .77rem; color: var(--muted); margin-top: 3px; }
+    .seatbar { height: 10px; border-radius: 5px; background: var(--bg-2); overflow: hidden;
+      border: 1px solid var(--border); }
+    .seatbar i { display: block; height: 100%; background: linear-gradient(90deg, var(--cyan), #6366f1); }
+    .seatbar.full i { background: #f59e0b; }
+    .invite-link { font-family: var(--mono); font-size: .76rem; word-break: break-all;
+      color: var(--text-2); background: var(--bg-2); border: 1px solid var(--border);
+      border-radius: 9px; padding: 9px 11px; margin-top: 8px; }
+    .prog-table th, .prog-table td { white-space: nowrap; }
+    .prog-cell { display: inline-flex; align-items: center; gap: 7px; }
+    .prog-cell .bar { width: 54px; height: 6px; border-radius: 3px; background: var(--bg-2);
+      border: 1px solid var(--border); overflow: hidden; }
+    .prog-cell .bar i { display: block; height: 100%; background: var(--cyan); }
+    .prog-cell.done .bar i { background: var(--green); }
+  </style>
+  <script src="assets/js/core.js" defer></script>
+  <script src="assets/js/org.js" defer></script>
+</head>
+<body>
+  <div id="site-nav"></div>
+  <main class="container">
+    <div class="page-head">
+      <div class="crumbs"><a href="./">Home</a><span>/</span><span>Your lab</span></div>
+      <div class="eyebrow">Seats and shared limits</div>
+      <h1>Your lab</h1>
+      <p class="lead">Invite your group, pool one plan's limits across everyone, and see
+        who has worked through which Academy course.</p>
+    </div>
+
+    <div id="og-signin" class="notice info hidden">
+      <b>Sign in to manage your lab.</b> <a href="login">Sign in or create an account</a>.
+    </div>
+
+    <div id="og-pending" class="notice hidden"></div>
+
+    <!-- No organisation yet -->
+    <div id="og-none" class="hidden">
+      <div class="panel"><div class="panel-body">
+        <h3 style="margin-top:0">Start an organisation</h3>
+        <p class="text-2" id="og-none-why" style="font-size:.9rem"></p>
+        <div id="og-create" class="hidden">
+          <label class="field" style="max-width:420px"><span>Name</span>
+            <input class="input" id="og-name" maxlength="120" placeholder="Brah Lab, UCLA"></label>
+          <button class="btn btn-primary" id="og-create-btn">Create organisation</button>
+          <p class="muted" style="font-size:.79rem;margin-top:12px;line-height:1.6">
+            Your subscription moves onto the organisation, so every member you invite
+            draws on the same allowance and the same billing period. You stay the owner
+            and the payer.</p>
+        </div>
+        <div id="og-upgrade" class="hidden">
+          <a class="btn btn-primary" href="pricing">See the Lab plan</a>
+        </div>
+      </div></div>
+    </div>
+
+    <!-- Has an organisation -->
+    <div id="og-main" class="hidden">
+      <div class="panel" style="margin-bottom:20px"><div class="panel-body">
+        <div class="row" style="justify-content:space-between;align-items:baseline;margin-bottom:9px">
+          <strong style="font-size:.95rem" id="og-title"></strong>
+          <span class="muted" style="font-size:.82rem" id="og-seat-text"></span>
+        </div>
+        <div class="seatbar" id="og-seatbar"><i style="width:0%"></i></div>
+        <p class="muted" style="font-size:.78rem;margin:10px 0 0;line-height:1.6">
+          A seat counts as taken the moment it is offered, not when the invite is
+          accepted, so an outstanding invite is already holding one. Revoke it to get
+          the seat back.</p>
+      </div></div>
+
+      <section class="panel" style="margin-bottom:20px">
+        <div class="panel-head"><h3 style="margin:0">Members</h3>
+          <span class="muted" style="font-size:.78rem" id="og-member-count"></span></div>
+        <div class="panel-body" id="og-members"></div>
+      </section>
+
+      <section class="panel hidden" id="og-invite-panel" style="margin-bottom:20px">
+        <div class="panel-head"><h3 style="margin:0">Invite someone</h3></div>
+        <div class="panel-body">
+          <div class="row" style="gap:8px;flex-wrap:wrap;align-items:flex-end">
+            <label class="field" style="flex:1;min-width:240px;margin:0"><span>Their email</span>
+              <input class="input" id="og-email" type="email" placeholder="student@university.edu"></label>
+            <button class="btn btn-primary" id="og-invite-btn">Send invite</button>
+          </div>
+          <p class="muted" style="font-size:.79rem;margin:12px 0 0;line-height:1.6">
+            The link is shown here as well as emailed, because email gets filtered and
+            the invite is a record either way. Anyone holding the link can take the seat
+            until it is accepted or revoked.</p>
+          <div id="og-invites" style="margin-top:16px"></div>
+        </div>
+      </section>
+
+      <section class="panel hidden" id="og-progress-panel">
+        <div class="panel-head"><h3 style="margin:0">Academy progress</h3>
+          <span class="muted" style="font-size:.78rem" id="og-progress-note"></span></div>
+        <div class="panel-body" id="og-progress"></div>
+      </section>
+    </div>
+  </main>
+  <div id="site-footer"></div>
+</body>
+</html>

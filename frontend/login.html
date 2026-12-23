@@ -69,6 +69,10 @@
         </div>
         <h1 id="auth-title">Welcome back</h1>
         <p class="muted" id="auth-sub" style="margin-bottom:26px">Sign in to access your workspace.</p>
+        <div class="notice info hidden" id="auth-invite" style="margin-bottom:22px">
+          <b>You have been invited to a lab.</b> Create an account or sign in, and your
+          seat is taken automatically. The lab's plan then covers your usage.
+        </div>
         <form id="auth-form" novalidate>
           <label class="field"><span>Username</span><input class="input" id="username" autocomplete="username" required minlength="3" maxlength="40" placeholder="e.g. ada.lovelace"></label>
           <label class="field"><span>Password</span>
@@ -93,7 +97,20 @@
       const { $, $$, api, auth, icon, param } = SB;
       let mode = param('mode') === 'register' ? 'register' : 'login';
       const next = param('next');
-      const safeNext = next && /^[\w-]+(\.html)?(\?[^#]*)?$/.test(next) ? next.replace(/\.html/, '') : 'workspace';
+      let safeNext = next && /^[\w-]+(\.html)?(\?[^#]*)?$/.test(next) ? next.replace(/\.html/, '') : 'workspace';
+
+      // An invite link to a Lab seat lands here when the invitee has no
+      // account yet: accepting a seat needs one. The code is carried through
+      // sign-up and the org page redeems it, so nobody has to find the email
+      // again after registering. It is matched strictly because it goes
+      // straight back into a URL.
+      const invite = param('invite');
+      if (invite && /^[\w-]{10,64}$/.test(invite)) {
+        safeNext = 'org?invite=' + encodeURIComponent(invite);
+        const note = document.getElementById('auth-invite');
+        if (note) note.classList.remove('hidden');
+        if (!param('mode')) mode = 'register';
+      }
       if (auth.loggedIn()) { location.href = safeNext; return; }
 
       $('.pw-toggle').innerHTML = icon('eye');

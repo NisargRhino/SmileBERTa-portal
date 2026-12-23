@@ -215,6 +215,26 @@ def invalidate(scope, resource):
         _cache.pop(_cache_key(scope, resource), None)
 
 
+def invalidate_all():
+    """Drop the whole usage cache.
+
+    Joining or leaving an organisation changes which subscription a user
+    resolves to, and so every one of their limits at once. Targeting that
+    user's entries is not possible from here: cache keys are scoped by
+    'org:<id>' when pooled and 'id:<ident>' otherwise, and the ident is the
+    metering identity, which this module is not given. Calling invalidate()
+    with a resource of None would pop 'scope|None', a key nothing writes, and
+    would look like a flush while doing nothing.
+
+    Flushing everything is correct and cheap: the cache holds one small row
+    per scope and resource, its TTL is ten seconds anyway, and a membership
+    change is rare. The alternative is a member who was just given a Lab seat
+    still seeing free limits with no way to know to wait.
+    """
+    with _cache_lock:
+        _cache.clear()
+
+
 def _window_start(resource, ent):
     if LIMIT_FIELDS[resource][1] == 'day':
         now = _now()

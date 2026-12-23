@@ -28,6 +28,7 @@ import tools_pocket
 import library
 import academy
 import metrics
+import orgs
 from config import pricing
 from config import site as SITE
 import docking
@@ -1804,6 +1805,46 @@ def lab_inquiry():
     return jsonify({'ok': True})
 
 
+def _send_email(to, subject, text, reply_to=None):
+    """Send one plain-text email, when SMTP is configured. Never raises.
+
+    Returns True only if it was actually handed to a server, so a caller can
+    tell the user whether to expect it rather than claiming a send that never
+    happened. With no SMTP_HOST set this logs and returns False, which is the
+    correct answer on a fresh deploy: every feature that sends mail here also
+    works without it, because the row in the database is the record and the
+    email is only a notification.
+
+    Configured with SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_PASSWORD, SMTP_FROM.
+    """
+    host = os.environ.get('SMTP_HOST')
+    if not host or not to:
+        print('[mail] not sent (no SMTP configured): %r to %s' % (subject, to))
+        return False
+    try:
+        import smtplib
+        from email.message import EmailMessage
+        msg = EmailMessage()
+        msg['Subject'] = subject
+        msg['From'] = os.environ.get('SMTP_FROM',
+                                     os.environ.get('SMTP_USER', to))
+        msg['To'] = to
+        if reply_to:
+            msg['Reply-To'] = reply_to
+        msg.set_content(text)
+        with smtplib.SMTP(host, int(os.environ.get('SMTP_PORT', 587)),
+                          timeout=15) as s:
+            s.starttls()
+            smtp_user = os.environ.get('SMTP_USER')
+            if smtp_user:
+                s.login(smtp_user, os.environ.get('SMTP_PASSWORD', ''))
+            s.send_message(msg)
+        return True
+    except Exception as e:                                    # noqa: BLE001
+        print('[mail] failed (%r to %s): %s' % (subject, to, e))
+        return False
+
+
 def notify_lab_inquiry(name, email, institution, group_size, message):
     """Email the inquiry, when SMTP is configured. Never raises.
 
@@ -1891,6 +1932,123 @@ def admin_inquiry_update(user, inquiry_id):
     if not row:
         return err('No such inquiry', 404)
     return jsonify({'inquiry': {**row, 'created_at': _iso(row['created_at'])}})
+
+
+# ── Organisations and seats (Phase 4.2, Phase 9.6) ───────────────────────────
+# The Lab tier has advertised ten seats since the pricing page shipped and
+# nothing could create an organisation, so `seats` sat in pricing.UNBUILT and
+# the table rendered it struck through. These routes are what let it come out.
+
+@app.route('/org', methods=['GET'])
+@login_required
+def org_state(user):
+    with db.connect() as conn:
+        return jsonify(orgs.state(conn, user['id'], _plan_of(user)))
+
+
+@app.route('/org', methods=['POST'])
+@login_required
+def org_create(user):
+    try:
+        with db.connect() as conn:
+            org_id = orgs.create_org(conn, user['id'], body().get('name'),
+                                     _plan_of(user))
+            return jsonify(orgs.state(conn, user['id'], _plan_of(user))
+                           | {'created': org_id})
+    except orgs.OrgError as e:
+        return err(str(e), 400)
+
+
+@app.route('/org/invites', methods=['POST'])
+@login_required
+def org_invite(user):
+    """Offer a seat. The response carries the link the owner shares.
+
+    The link is returned rather than only emailed. An email can be lost in a
+    spam folder and there is no guarantee SMTP is configured at all, so the
+    owner always has the code in front of them. If a mailer is configured the
+    invite is also sent, and a send failure does not fail the invite: the
+    seat is offered either way and the row is the record.
+    """
+    with db.connect() as conn:
+        org = orgs.org_for_user(conn, user['id'])
+        if not org:
+            return err('You are not in an organisation yet.', 400)
+        try:
+            inv = orgs.invite(conn, org['id'], user['id'], body().get('email'))
+        except orgs.OrgError as e:
+            return err(str(e), 400)
+        state = orgs.state(conn, user['id'], _plan_of(user))
+
+    link = '%s/login?invite=%s' % (SITE.SITE_URL.rstrip('/'), inv['code'])
+    emailed = False
+    if inv.get('email'):
+        emailed = _send_email(
+            inv['email'],
+            'You have been invited to %s on SmileBERTa' % org['name'],
+            'You have been given a seat on %s\'s SmileBERTa Lab plan.\n\n'
+            'Open this link to join:\n%s\n\n'
+            'If you do not have an account yet, create one first and then open '
+            'the link again.\n' % (org['name'], link))
+    return jsonify({'invite': {'id': inv['id'], 'email': inv['email'],
+                               'code': inv['code'], 'link': link},
+                    'emailed': emailed, **state})
+
+
+@app.route('/org/invites/<int:invite_id>/revoke', methods=['POST'])
+@login_required
+def org_invite_revoke(user, invite_id):
+    with db.connect() as conn:
+        org = orgs.org_for_user(conn, user['id'])
+        if not org:
+            return err('You are not in an organisation.', 400)
+        try:
+            orgs.revoke_invite(conn, org['id'], user['id'], invite_id)
+        except orgs.OrgError as e:
+            return err(str(e), 400)
+        return jsonify(orgs.state(conn, user['id'], _plan_of(user)))
+
+
+@app.route('/org/invites/accept', methods=['POST'])
+@login_required
+def org_invite_accept(user):
+    try:
+        with db.connect() as conn:
+            joined = orgs.accept(conn, user['id'], body().get('code'))
+    except orgs.OrgError as e:
+        return err(str(e), 400)
+    with db.connect() as conn:
+        return jsonify({'joined': joined,
+                        **orgs.state(conn, user['id'], _plan_of(user))})
+
+
+@app.route('/org/members/<int:member_id>/remove', methods=['POST'])
+@login_required
+def org_member_remove(user, member_id):
+    with db.connect() as conn:
+        org = orgs.org_for_user(conn, user['id'])
+        if not org:
+            return err('You are not in an organisation.', 400)
+        try:
+            orgs.remove_member(conn, org['id'], user['id'], member_id)
+        except orgs.OrgError as e:
+            return err(str(e), 400)
+    with db.connect() as conn:
+        return jsonify(orgs.state(conn, user['id'], _plan_of(user)))
+
+
+@app.route('/org/progress', methods=['GET'])
+@login_required
+def org_progress(user):
+    """The instructor view: who has finished what."""
+    with db.connect() as conn:
+        org = orgs.org_for_user(conn, user['id'])
+        if not org:
+            return err('You are not in an organisation.', 400)
+        try:
+            return jsonify(orgs.progress_report(conn, org['id'], user['id'], academy))
+        except orgs.OrgError as e:
+            return err(str(e), 403)
 
 
 # ── Billing (Phase 5) ────────────────────────────────────────────────────────

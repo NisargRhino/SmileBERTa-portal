@@ -83,6 +83,7 @@
     eyeOff: '<path d="M17.9 17.9A10 10 0 0 1 12 20c-7 0-11-8-11-8a18.5 18.5 0 0 1 5.1-5.9M9.9 4.2A9 9 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.2 3.2M1 1l22 22"/>',
     search: '<circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/>',
     user: '<path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/>',
+    users: '<path d="M17 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9.5" cy="7" r="3.5"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/>',
     spark: '<path d="M12 2.6l2.1 5.9 5.9 2.1-5.9 2.1L12 18.6l-2.1-5.9L4 10.6l5.9-2.1z"/><path d="M18.5 15.5l.8 2.2 2.2.8-2.2.8-.8 2.2-.8-2.2-2.2-.8 2.2-.8z" opacity=".7"/>',
     logout: '<path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/>',
     menu: '<path d="M3 12h18M3 6h18M3 18h18"/>',
@@ -1149,6 +1150,7 @@
               <a href="workspace"><span class="mi-icon">${icon('folder')}</span><span><span class="mi-title">My workspace</span><span class="mi-desc">Saved molecules, runs and structures</span></span></a>
               <a href="library"><span class="mi-icon">${icon('book')}</span><span><span class="mi-title">Library</span><span class="mi-desc">Conversations, prompts and projects</span></span></a>
               <a href="academy"><span class="mi-icon">${icon('cap')}</span><span><span class="mi-title">My Academy</span><span class="mi-desc">Courses, progress and certificates</span></span></a>
+              <a href="org"><span class="mi-icon">${icon('users')}</span><span><span class="mi-title">Your lab</span><span class="mi-desc">Seats, invites and group progress</span></span></a>
               ${auth.isAdmin() ? `<a href="admin"><span class="mi-icon">${icon('lock')}</span><span><span class="mi-title">Admin dashboard</span><span class="mi-desc">Users, activity and server health</span></span></a>
               <a href="metrics"><span class="mi-icon">${icon('activity')}</span><span><span class="mi-title">Business metrics</span><span class="mi-desc">Signups, MRR, churn and unit economics</span></span></a>` : ''}
               <a href="#" data-signout><span class="mi-icon">${icon('logout')}</span><span><span class="mi-title">Sign out</span></span></a>
@@ -1161,7 +1163,7 @@
       <h6>Agent</h6><a href="bert">Ask Bert</a>
       <h6>Tools</h6>${TOOLS.map((t) => `<a href="${t.href}">${t.title}</a>`).join('')}
       <h6>Academy</h6><a href="academy">SmileBERTa Academy</a>${LEARN.map((t) => `<a href="${t.href}">${t.title}</a>`).join('')}
-      <h6>Account</h6><a href="workspace">Workspace</a><a href="library">Library</a><a href="pricing">Pricing</a><a href="for-labs">For labs</a><a href="about">About</a><a href="credits">Credits &amp; citations</a>${auth.isAdmin() ? '<a href="admin">Admin dashboard</a><a href="metrics">Business metrics</a>' : ''}${user ? '<a href="#" data-signout>Sign out</a>' : '<a href="login">Sign in</a>'}
+      <h6>Account</h6><a href="workspace">Workspace</a><a href="library">Library</a><a href="pricing">Pricing</a><a href="org">Your lab</a><a href="for-labs">For labs</a><a href="about">About</a><a href="credits">Credits &amp; citations</a>${auth.isAdmin() ? '<a href="admin">Admin dashboard</a><a href="metrics">Business metrics</a>' : ''}${user ? '<a href="#" data-signout>Sign out</a>' : '<a href="login">Sign in</a>'}
     </div>`;
     const canHover = () => matchMedia('(hover: hover)').matches;
     $$('#site-nav [data-drop]').forEach((d) => {
@@ -1313,7 +1315,7 @@
           <p class="muted" style="margin-top:14px;max-width:320px;font-size:.88rem">Open, AI-powered drug discovery tools: transformer models, physics-based docking and interactive 3D chemistry in the browser.</p></div>
         <div><h6>Tools</h6>${TOOLS.map((t) => `<a href="${t.href}">${t.title}</a>`).join('')}</div>
         <div><h6>Learn</h6>${LEARN.map((t) => `<a href="${t.href}">${t.title}</a>`).join('')}</div>
-        <div><h6>Platform</h6><a href="bert">Ask Bert</a><a href="workspace">Workspace</a><a href="library">Library</a><a href="tools">All tools</a><a href="academy">Academy</a><a href="for-labs">For labs</a><a href="pricing">Pricing</a><a href="login">Sign in</a><a href="about">About</a><a href="credits">Credits &amp; citations</a><a href="terms">Terms &amp; privacy</a><a href="about-press">Press kit</a><a href="${LINKS.huggingface}" target="_blank" rel="noopener">Models on Hugging Face</a></div>
+        <div><h6>Platform</h6><a href="bert">Ask Bert</a><a href="workspace">Workspace</a><a href="library">Library</a><a href="org">Your lab</a><a href="tools">All tools</a><a href="academy">Academy</a><a href="for-labs">For labs</a><a href="pricing">Pricing</a><a href="login">Sign in</a><a href="about">About</a><a href="credits">Credits &amp; citations</a><a href="terms">Terms &amp; privacy</a><a href="about-press">Press kit</a><a href="${LINKS.huggingface}" target="_blank" rel="noopener">Models on Hugging Face</a></div>
       </div>
       <div class="footer-backers">${backersStrip({ compact: true })}</div>
       <div class="footer-bottom"><span>© ${new Date().getFullYear()} SmileBERTa. <a href="terms">For research and education, not for clinical use.</a></span><span>Built with <a href="credits">RDKit · PyTorch · AutoDock Vina · 3Dmol.js</a></span></div>

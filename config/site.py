@@ -107,6 +107,15 @@ STATIC_PAGES = {
             'which is what makes it worth sharing.'),
         'noindex': True,
     },
+    'org': {
+        'title': 'Your lab',
+        'description': (
+            'Invite your group to one Lab plan, pool its limits across every seat, and '
+            'see which Academy courses each member has worked through.'),
+        # Nothing on this page means anything without an account, and an invite
+        # code in the URL is a capability. Neither belongs in an index.
+        'noindex': True,
+    },
     'library': {
         'title': 'Library',
         'description': (

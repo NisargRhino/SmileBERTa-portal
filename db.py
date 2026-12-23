@@ -334,12 +334,17 @@ def run_migrations():
                 sql = fh.read()
             sql = sql.replace('{PK}', 'SERIAL PRIMARY KEY' if IS_POSTGRES
                               else 'INTEGER PRIMARY KEY AUTOINCREMENT')
-            for stmt in sql.split(';'):
-                # Strip comment-only fragments, which both drivers reject.
-                body = '\n'.join(l for l in stmt.splitlines()
+            # Comments come out BEFORE the split, not after. Splitting first
+            # and stripping second means a semicolon inside a `--` comment
+            # ends a statement: the text after it survives as a fragment with
+            # no `--` of its own, gets executed, and the error names a word
+            # from the prose. That cost half an hour on 0007, whose comment
+            # said "lost in a spam folder; the row is the record".
+            stripped = '\n'.join(l for l in sql.splitlines()
                                  if not l.strip().startswith('--'))
-                if body.strip():
-                    conn.execute(body)
+            for stmt in stripped.split(';'):
+                if stmt.strip():
+                    conn.execute(stmt)
             conn.execute('INSERT INTO schema_migrations (name) VALUES (?)', (name,))
             conn.commit()
             print('[db] applied migration %s' % name)

@@ -219,11 +219,8 @@ TIERS = {
 # Rows that the pricing table must not sell as included.
 #
 # The launch brief is explicit: "Every row in that table must be real on the
-# day it ships." These three are not, and each was checked rather than assumed:
+# day it ships." These are not, and each was checked rather than assumed:
 #
-#   seats           No organisation or membership exists. There is no way to
-#                   invite a second person to an account, so "10 seats" on the
-#                   Lab tier is a promise nothing can keep.
 #   api_calls       There is no public API. `entitlements.API_CALLS` exists as
 #                   a resource constant with a limit attached, but no route
 #                   accepts a key, so the limit governs nothing.
@@ -237,8 +234,13 @@ TIERS = {
 # included, and `tests/test_pricing.py` fails if a key here is also presented
 # as a feature. Delete a key from this set on the day the feature is built,
 # not before.
+# `seats` came out of this set on 2026-12-23, the day orgs.py shipped: a Lab
+# owner can create an organisation, invite by email against the seat count,
+# and see each member's Academy progress, and entitlements pools a member's
+# limits onto the organisation's subscription. Verified by joining a free
+# account to a Lab org and watching its Bert allowance go from 10 to 1,200,
+# and back to 10 on removal.
 UNBUILT = {
-    'seats': 'No multi-user accounts yet: there is no way to invite anyone.',
     'api_calls_per_month': 'There is no public API yet.',
     'docking_queue': 'The queue does not read your plan yet; everyone is FIFO.',
 }
