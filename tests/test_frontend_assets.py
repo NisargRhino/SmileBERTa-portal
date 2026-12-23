@@ -161,5 +161,104 @@ class NavReachability(unittest.TestCase):
                       'the lead menu item is no longer the Academy')
 
 
+class TopBarReach(unittest.TestCase):
+    """Pages that must be reachable from the nav bar, not only the footer.
+
+    Both of these were only in the footer. A page nobody can find from the
+    top of the site is, for most visitors, a page that does not exist: the
+    About page carries the Techstars backing and the live stats, and
+    /for-labs is the entire institutional sales path.
+    """
+
+    @classmethod
+    def setUpClass(cls):
+        cls.src = open(CORE_JS, encoding='utf-8').read()
+        start = cls.src.index('<div class="nav-links">')
+        cls.bar = cls.src[start:cls.src.index('</div>', cls.src.index('nav-right'))]
+
+    def test_about_is_in_the_nav_bar(self):
+        self.assertRegex(self.bar, r'class="nav-link[^"]*"\s+href="about"')
+
+    def test_for_labs_is_in_the_nav_bar(self):
+        self.assertRegex(self.bar, r'class="nav-link[^"]*"\s+href="for-labs"')
+
+    def test_the_account_menu_can_scroll(self):
+        """It outgrew the window once; it will again."""
+        css = open(os.path.join(ROOT, 'frontend', 'assets', 'css', 'styles.css'),
+                   encoding='utf-8').read()
+        block = css[css.index('.user-menu .nav-menu'):][:400]
+        self.assertIn('overflow-y: auto', block)
+        self.assertIn('max-height', block)
+
+
+class CitationsCoverTheTools(unittest.TestCase):
+    """Every external service the backend calls is named on the credits page.
+
+    The credits page is the site's claim that every number can be traced to
+    whoever produced it. Thirteen tools shipped against eight public
+    databases and none of the eight were added, so the page quietly became
+    a list of what the site used to depend on. A citation page that is
+    behind is worse than none, because it reads as complete.
+
+    This checks the hostnames the backend actually requests, so adding a
+    tool that calls a new service fails here until it is credited.
+    """
+
+    # hostname fragment -> the name that must appear on the credits page
+    SERVICES = {
+        'pubchem.ncbi.nlm.nih.gov': 'PubChem',
+        'europepmc.org': 'Europe PMC',
+        'clinicaltrials.gov': 'ClinicalTrials.gov',
+        'api.platform.opentargets.org': 'Open Targets',
+        'www.ebi.ac.uk': 'InterPro',
+        'rest.uniprot.org': 'UniProt',
+        'alphafold.ebi.ac.uk': 'AlphaFold',
+        'search.rcsb.org': 'RCSB',
+    }
+
+    BACKEND = ('tools_data.py', 'tools_bio.py', 'tools_extra.py',
+               'tools_chem.py', 'tools_design.py', 'bert.py')
+
+    @classmethod
+    def setUpClass(cls):
+        cls.credits = open(os.path.join(ROOT, 'frontend', 'assets', 'js', 'credits.js'),
+                           encoding='utf-8').read()
+        # The entry titles, not any mention anywhere in the file. A service
+        # named only inside another entry's prose is not credited.
+        cls.entries = re.findall(r"name:\s*'([^']+)'", cls.credits)
+        cls.backend = ''
+        for name in cls.BACKEND:
+            path = os.path.join(ROOT, name)
+            if os.path.exists(path):
+                cls.backend += open(path, encoding='utf-8').read()
+
+    def test_every_service_called_is_credited(self):
+        for host, name in self.SERVICES.items():
+            if host not in self.backend:
+                continue
+            self.assertTrue(
+                any(e == name or e.startswith(name + ' ') for e in self.entries),
+                '%s is called in the backend but there is no credits entry '
+                'named %s (entries: %s)' % (host, name, ', '.join(self.entries[:40])))
+
+    def test_no_new_host_is_uncredited(self):
+        """A host nobody has mapped above is a citation nobody has written."""
+        found = set(re.findall(r'https://([a-z0-9.-]+)', self.backend))
+        allowed = set(self.SERVICES) | {
+            'data.rcsb.org', 'files.rcsb.org', 'www.rcsb.org',   # same source
+            'platform.opentargets.org',                          # link target
+            'pubmed.ncbi.nlm.nih.gov', 'doi.org',                # link targets
+            'www.rdkit.org', 'smileberta.com',                   # own or credited
+            '5-161-192-134.sslip.io',                            # own dock host
+        }
+        self.assertEqual(found - allowed, set(),
+                         'these hosts are called but not mapped to a citation')
+
+    def test_fpocket_is_credited_as_software(self):
+        """It is the one new binary on the image, not a web service."""
+        self.assertIn('fpocket', self.credits)
+        self.assertIn('10.1186/1471-2105-10-168', self.credits)
+
+
 if __name__ == '__main__':
     unittest.main(verbosity=2)
