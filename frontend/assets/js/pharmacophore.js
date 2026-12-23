@@ -117,22 +117,23 @@
   let reverseResult = null;
 
   async function checkReverse() {
-    // Probed with a real request: the reverse model is a separate checkpoint
-    // and may be absent while the forward one is present.
-    try {
-      await api('/pharmacophore/fragments', { body: { pdb_id: '', probe: true } });
-    } catch (e) {
-      const msg = String(e.message || '');
-      if (/no trained reverse model|not installed/i.test(msg)) {
-        $('#reverse-unavailable').hidden = false;
-        $('#reverse-unavailable-msg').innerHTML =
-          `<b>The pocket → fragment model is not loaded on this server.</b>
-           <div style="margin-top:7px">${esc(msg)}</div>`;
-        return;
-      }
-      // Any other error (a missing pdb_id, which is what we sent) means the
-      // route is live.
+    // The reverse model is a separate checkpoint and may be absent while the
+    // forward one is present, so the page has to ask. It used to ask by
+    // posting an empty request to the metered /pharmacophore/fragments and
+    // matching the wording of the error, which charged the visitor one
+    // prediction call for opening the page and broke if the message was ever
+    // reworded. /pharmacophore/reverse/status is free and answers directly.
+    let st = null;
+    try { st = await api('/pharmacophore/reverse/status', { method: 'GET' }); }
+    catch (e) { /* server unreachable: the status pill already says so */ }
+    if (st && st.available === false) {
+      $('#reverse-unavailable').hidden = false;
+      $('#reverse-unavailable-msg').innerHTML =
+        `<b>The pocket → fragment model is not loaded on this server.</b>
+         <div style="margin-top:7px">${esc(st.reason || 'No trained reverse model on this host.')}</div>`;
+      return;
     }
+    if (!st) return;   // unknown: show nothing rather than a dead form
     $('#reverse-tool').hidden = false;
     $('#rev-examples').innerHTML = REV_EXAMPLES
       .map(([n], i) => `<button class="chip" data-i="${i}">${esc(n)}</button>`).join('');

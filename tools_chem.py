@@ -635,6 +635,65 @@ def interaction_fingerprint(contacts, residues=None):
     }
 
 
+def _residue_names(contacts):
+    """Every residue named in a contact list, in first-seen order."""
+    seen = []
+    for c in contacts or ():
+        if not isinstance(c, dict):
+            continue
+        res = c.get('residue') or c.get('resname') or ''
+        if res and res not in seen:
+            seen.append(res)
+    return seen
+
+
+def compare_poses(first, second):
+    """Two contact lists compared over the union of their residues.
+
+    Comparing two fingerprints built independently almost always refuses:
+    each is ordered over only the residues its own pose happened to touch, so
+    the two bit strings cover different residue sets and usually different
+    lengths. Building both over the union of the two residue lists is what
+    makes the comparison mean anything, and it is why this takes contact
+    lists instead of two finished fingerprints.
+
+    `compare_fingerprints` below still takes bit strings, for the case where
+    both were already built over a known shared residue order.
+    """
+    if not isinstance(first, (list, tuple)) or not isinstance(second, (list, tuple)):
+        raise ToolError('Give two contact lists, one per pose.')
+    if not first or not second:
+        raise ToolError('Both poses need at least one contact. Comparing a '
+                        'pose against nothing would score zero and mean '
+                        'nothing.')
+    order = _residue_names(first)
+    for res in _residue_names(second):
+        if res not in order:
+            order.append(res)
+    if not order:
+        raise ToolError('Neither contact list names a residue.')
+    fp_a = interaction_fingerprint(first, residues=order)
+    fp_b = interaction_fingerprint(second, residues=order)
+    cmp_ = compare_fingerprints(fp_a, fp_b)
+    touched_a = {r['residue'] for r in fp_a['residues'] if r['total']}
+    touched_b = {r['residue'] for r in fp_b['residues'] if r['total']}
+    return {
+        **cmp_,
+        'residue_order': order,
+        'first': fp_a,
+        'second': fp_b,
+        'shared_residues': [r for r in order if r in touched_a and r in touched_b],
+        'residues_only_first': [r for r in order if r in touched_a and r not in touched_b],
+        'residues_only_second': [r for r in order if r in touched_b and r not in touched_a],
+        'method': 'Both fingerprints built over the union of the two residue '
+                  'lists (%d residues, %d bits), then compared bit by bit.'
+                  % (len(order), fp_a['length']),
+        'basis': 'Tanimoto over per-residue interaction bits. A high value '
+                 'means the two poses touch the same residues in the same '
+                 'ways. It does not say which pose is right.',
+    }
+
+
 def compare_fingerprints(a, b):
     """Tanimoto between two interaction fingerprints.
 

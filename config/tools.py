@@ -436,9 +436,10 @@ TOOLS = [
             'behind each one: genetic association, known drugs, somatic mutations, '
             'pathways, expression, text mining. This is the question that belongs '
             'before any docking run: not whether you can bind a protein, but whether '
-            'binding it helps anyone.'
-            'flagged, because a much-discussed target accumulates score without '
-            'causal evidence.'),
+            'binding it helps anyone. The evidence breakdown matters more than the '
+            'score it adds up to: a target held up only by text mining is marked as '
+            'such, because a much-discussed protein accumulates score without any '
+            'causal evidence behind it.'),
         'tier': 'free',
         'cost_class': 'free',
         'icon': 'helix',
@@ -584,8 +585,9 @@ TOOLS = [
             'Finds the groups in your structure that have well-attested bioisosteric '
             'replacements: carboxylic acids, amides, ethers, aryl rings, CF3 and '
             'nitro. Each replacement comes with the reason a chemist reaches for it '
-            'and the paper it comes from.'
-            'suggested that is not present in what you drew.'),
+            'and the paper it comes from. Nothing is suggested for a group that is '
+            'not present in what you drew, so an empty result means your molecule '
+            'has none of the patterns this knows about.'),
         'tier': 'free',
         'cost_class': 'free',
         'icon': 'split',
@@ -627,9 +629,11 @@ TOOLS = [
         'long': (
             'Turn a docked pose into the set of residue contacts it makes (hydrogen '
             'bonds, hydrophobic contact, aromatic stacking) and compare two poses '
-            'residue by residue.'
-            'other and touch entirely different parts of the pocket, and the score '
-            'alone will never tell you that.'),
+            'residue by residue. Give it a second pose and both fingerprints are '
+            'built over the same residue list, so the bits line up and you get a '
+            'Tanimoto plus the residues each pose touches alone. Two poses can score '
+            'within a tenth of a kcal of each other while sitting in different parts '
+            'of the pocket, and the score alone will never tell you that.'),
         'tier': 'free',
         'cost_class': 'free',
         'icon': 'link',

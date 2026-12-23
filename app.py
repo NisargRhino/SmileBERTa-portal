@@ -1855,6 +1855,44 @@ def admin_inquiries(user):
     return jsonify({'inquiries': [{**r, 'created_at': _iso(r['created_at'])} for r in rows]})
 
 
+@app.route('/admin/inquiries/<int:inquiry_id>', methods=['POST'])
+@login_required
+def admin_inquiry_update(user, inquiry_id):
+    """Mark a lead followed up, and keep a note on it.
+
+    POST, not PATCH, although PATCH is what this does. The CORS policy on
+    this app allows GET, POST, PUT, DELETE and OPTIONS, so a PATCH is
+    refused at the preflight and never reaches the handler. The site and the
+    API are different origins in production, so that is not a local quirk.
+    Every other write route here is a POST; this matches them.
+
+    The table has carried `handled` and `notes` since it was created, but
+    nothing could write them, so every lead stayed permanently unhandled and
+    the brief's "follow up within 24 hours, every time" had nothing to track
+    against. A lead is never deleted here: marking it handled is reversible,
+    which is the point of a record.
+    """
+    if not is_admin_name(user['username']):
+        return err('Admins only', 403)
+    data = body()
+    sets, args = [], []
+    if 'handled' in data:
+        sets.append('handled = ?')
+        args.append(1 if data.get('handled') else 0)
+    if 'notes' in data:
+        sets.append('notes = ?')
+        args.append((data.get('notes') or '').strip()[:2000] or None)
+    if not sets:
+        return err('Nothing to update', 400)
+    args.append(inquiry_id)
+    with db.connect() as conn:
+        conn.execute('UPDATE lab_inquiries SET %s WHERE id = ?' % ', '.join(sets), args)
+        row = conn.one('SELECT * FROM lab_inquiries WHERE id = ?', (inquiry_id,))
+    if not row:
+        return err('No such inquiry', 404)
+    return jsonify({'inquiry': {**row, 'created_at': _iso(row['created_at'])}})
+
+
 # ── Billing (Phase 5) ────────────────────────────────────────────────────────
 
 @app.route('/billing/config', methods=['GET'])
@@ -2112,6 +2150,33 @@ def pharmacophore_status():
         })
     except Exception as e:
         return jsonify({'available': False, 'reason': str(e)[:160]})
+
+
+@app.route('/pharmacophore/reverse/status')
+def pharmacophore_reverse_status():
+    """Whether the pocket-to-fragment model is loaded on this host.
+
+    The page used to answer this by posting an empty request to
+    /pharmacophore/fragments and reading the wording of the error it got
+    back. That route is metered, so simply opening the page spent one of the
+    visitor's prediction-tool calls for the day before they had asked for
+    anything, and the check depended on an error string staying phrased the
+    way a regular expression in the page expected. A free status route costs
+    nothing and says so plainly.
+    """
+    try:
+        from pharmacophore import reverse_serve as RS
+    except Exception as e:
+        return jsonify({'available': False,
+                        'reason': 'reverse model not installed: %s' % str(e)[:140]})
+    try:
+        if not RS.available():
+            return jsonify({'available': False,
+                            'reason': (getattr(RS, 'last_error', None)
+                                       or 'No trained reverse model on this host')})
+    except Exception as e:
+        return jsonify({'available': False, 'reason': str(e)[:160]})
+    return jsonify({'available': True})
 
 
 @app.route('/pharmacophore', methods=['POST'])
@@ -2564,6 +2629,13 @@ def pockets_route():
 def interactions_route():
     data = body()
     try:
+        # A second contact list turns this into a comparison. It is the same
+        # route because the two have to agree on a residue order to mean
+        # anything, and only the server can build that order from both lists.
+        second = data.get('compare_to') or data.get('second')
+        if second:
+            return jsonify(tools_chem.compare_poses(
+                data.get('contacts') or [], second))
         # `residues` fixes the bit order so two fingerprints are comparable
         # position by position. Omitted, it is derived from the contacts,
         # which is only safe when comparing a pose with itself.
@@ -2576,6 +2648,14 @@ def interactions_route():
 @app.route('/interactions/compare', methods=['POST'])
 @metered(entitlements.PREDICTION, tool='interactions_compare')
 def interactions_compare_route():
+    """Two finished fingerprints, for callers that already hold bit strings.
+
+    The page does not use this: two fingerprints built independently cover
+    different residue sets and this refuses them, which is correct and also
+    useless from a form. The page posts both contact lists to /interactions
+    instead and lets the server pick a shared residue order. This stays for
+    a caller that already has two fingerprints over a known common order.
+    """
     data = body()
     try:
         return jsonify(tools_chem.compare_fingerprints(

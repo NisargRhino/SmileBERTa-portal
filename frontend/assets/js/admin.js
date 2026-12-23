@@ -91,8 +91,92 @@
           : 'Measured cost in config/pricing.py: ' + usd(d.configured_cost_per_message) + '.'}</p>`;
   }
 
+  // ── Lab inquiries ─────────────────────────────────────────────────────────
+  // The /for-labs form has written to lab_inquiries since Phase 2, and the
+  // read route existed, but no page ever called it, so every lead submitted
+  // was invisible. The brief treats these as the single most important thing
+  // to answer within a day, so they lead with their age.
+  let inquiries = [];
+
+  function age(iso) {
+    if (!iso) return '';
+    const hours = (Date.now() - new Date(String(iso).replace(' ', 'T') + (/[Z+]/.test(iso) ? '' : 'Z'))) / 3.6e6;
+    if (hours < 1) return 'just now';
+    if (hours < 48) return Math.round(hours) + 'h old';
+    return Math.round(hours / 24) + 'd old';
+  }
+
+  function renderInquiries() {
+    const open = inquiries.filter((r) => !r.handled);
+    $('#inq-note').textContent = inquiries.length
+      ? `${open.length} waiting · ${inquiries.length} total`
+      : 'No lab inquiries yet';
+    if (!inquiries.length) {
+      $('#inquiries').innerHTML = '<p class="muted" style="font-size:.85rem;margin:0">Nothing has come in through the For labs form yet.</p>';
+      return;
+    }
+    $('#inquiries').innerHTML = inquiries.map((r) => {
+      const late = !r.handled && age(r.created_at).endsWith('h old') && parseInt(age(r.created_at), 10) >= 24;
+      return `<div class="card" style="padding:14px;margin-bottom:10px;${r.handled ? 'opacity:.55' : ''}">
+        <div class="row-between" style="gap:10px;align-items:flex-start">
+          <div class="grow">
+            <b style="color:#fff">${esc(r.name || 'Someone')}</b>
+            ${r.institution ? `<span class="muted"> · ${esc(r.institution)}</span>` : ''}
+            ${r.group_size ? `<span class="badge cyan" style="margin-left:6px">${esc(r.group_size)}</span>` : ''}
+            ${r.handled ? '<span class="badge" style="margin-left:6px">followed up</span>'
+              : `<span class="badge ${late ? 'red' : 'violet'}" style="margin-left:6px">${esc(age(r.created_at))}</span>`}
+            <div style="font-size:.82rem;margin-top:4px"><a href="mailto:${esc(r.email)}">${esc(r.email)}</a>
+              <span class="muted"> · ${fmtDate(r.created_at)}${r.source ? ' · from ' + esc(r.source) : ''}</span></div>
+            ${r.message ? `<p class="text-2" style="font-size:.85rem;margin:8px 0 0;white-space:pre-wrap">${esc(r.message)}</p>` : ''}
+            ${r.notes ? `<p class="muted" style="font-size:.79rem;margin:8px 0 0">Note: ${esc(r.notes)}</p>` : ''}
+          </div>
+          <div style="display:flex;gap:6px;flex-shrink:0">
+            <button class="btn btn-xs btn-ghost" data-inq-note="${r.id}">Note</button>
+            <button class="btn btn-xs ${r.handled ? 'btn-ghost' : 'btn-primary'}" data-inq="${r.id}">${r.handled ? 'Reopen' : 'Mark followed up'}</button>
+          </div>
+        </div></div>`;
+    }).join('');
+
+    const patch = async (id, payload) => {
+      try {
+        const d = await api('/admin/inquiries/' + id, { method: 'POST', body: payload });
+        inquiries = inquiries.map((x) => (x.id === id ? d.inquiry : x));
+        renderInquiries();
+      } catch (e) { toast(e.message, 'error'); }
+    };
+    $$('[data-inq]').forEach((b) => b.addEventListener('click', () => {
+      const r = inquiries.find((x) => x.id === +b.dataset.inq);
+      patch(r.id, { handled: !r.handled });
+    }));
+    $$('[data-inq-note]').forEach((b) => b.addEventListener('click', async () => {
+      const r = inquiries.find((x) => x.id === +b.dataset.inqNote);
+      // The modal removes its own node before it resolves, so the value has
+      // to be read inside the action rather than looked up afterwards.
+      const val = await modal({
+        title: 'Note on this lead',
+        body: `<textarea class="input" id="inq-note-text" rows="4" placeholder="What you said, and what happens next">${esc(r.notes || '')}</textarea>`,
+        actions: [
+          { label: 'Cancel', value: null },
+          { label: 'Save note', primary: true, value: (m) => m.querySelector('#inq-note-text').value },
+        ],
+      });
+      if (val == null) return;
+      patch(r.id, { notes: val });
+    }));
+  }
+
+  async function loadInquiries() {
+    try { inquiries = (await api('/admin/inquiries')).inquiries || []; }
+    catch (e) {
+      $('#inquiries').innerHTML = `<p class="muted" style="font-size:.85rem;margin:0">${esc(e.message)}</p>`;
+      return;
+    }
+    renderInquiries();
+  }
+
   $('#q').addEventListener('input', SB.debounce(renderUsers, 150));
-  $('#refresh').addEventListener('click', () => { load(); loadCosts(); });
+  $('#refresh').addEventListener('click', () => { load(); loadCosts(); loadInquiries(); });
   load();
   loadCosts();
+  loadInquiries();
 })();

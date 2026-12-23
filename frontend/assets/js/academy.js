@@ -1,6 +1,12 @@
 /* Academy index: courses, progress and certificates. */
 (function () {
-  const { api, esc, $, $$, icon, reportError } = SB;
+  const { api, esc, $, $$, icon, reportError, TIERS } = SB;
+
+  // The cheapest paid tier, named from the registry rather than written in
+  // here, so renaming a plan cannot leave the Academy advertising the old one.
+  const UNLOCK_TIER = (Object.values(TIERS || {})
+    .filter((t) => t.price_monthly > 0)
+    .sort((a, b) => a.price_monthly - b.price_monthly)[0] || {}).name || 'a paid plan';
 
   function courseCard(c, prog) {
     const p = prog || { percent: 0, completed: 0, total: c.units, next: null, units: {} };
@@ -12,7 +18,15 @@
       return `<li>
         <span class="${done ? 'tick' : 'num'}">${done ? '✓' : i + 1}</span>
         ${u.locked
-          ? `<span class="muted">${esc(u.title)}</span><span class="lock">plan</span>`
+          // The label used to read just "plan", which told nobody anything:
+          // not that the unit was locked, not what would unlock it, and the
+          // reading time vanished too. It now names the tier, from TIERS
+          // rather than from a word typed in here, and keeps the minutes so
+          // a locked unit still shows what you would be getting.
+          ? `<span class="muted">${esc(u.title)}</span>
+             <span class="muted" style="font-size:.74rem">${u.minutes} min</span>
+             <span class="lock" title="Free accounts get the first unit of every course">
+               ${icon('lock')} ${esc(UNLOCK_TIER)}</span>`
           : `<a href="academy-unit?course=${esc(c.slug)}&unit=${esc(u.slug)}">${esc(u.title)}</a>
              <span class="muted" style="font-size:.74rem">${u.minutes} min</span>`}
       </li>`;

@@ -274,5 +274,53 @@ class Pockets(unittest.TestCase):
         self.assertIn('not_fpocket', inspect.getsource(tc.find_pockets))
 
 
+class ComparingTwoPoses(unittest.TestCase):
+    """compare_poses, which is what the page can actually reach.
+
+    `compare_fingerprints` takes two finished fingerprints and refuses when
+    their lengths differ. From a form that is almost always, because each
+    fingerprint is ordered over only the residues its own pose touched. These
+    tests pin the thing that fixes it: both sides built over the union.
+    """
+
+    A = [{'residue': 'MET793', 'type': 'hbond'},
+         {'residue': 'LEU718', 'type': 'hydrophobic'},
+         {'residue': 'THR790', 'type': 'hbond'}]
+    B = [{'residue': 'MET793', 'type': 'hbond'},
+         {'residue': 'LYS745', 'type': 'salt'}]
+
+    def test_disjoint_residue_sets_still_compare(self):
+        """The whole point: independently built fingerprints would refuse."""
+        with self.assertRaises(tc.ToolError):
+            tc.compare_fingerprints(tc.interaction_fingerprint(self.A),
+                                    tc.interaction_fingerprint(self.B))
+        r = tc.compare_poses(self.A, self.B)
+        self.assertEqual(r['first']['length'], r['second']['length'])
+
+    def test_a_pose_against_itself_is_one(self):
+        self.assertEqual(tc.compare_poses(self.A, self.A)['tanimoto'], 1.0)
+
+    def test_residues_are_split_three_ways(self):
+        r = tc.compare_poses(self.A, self.B)
+        self.assertEqual(r['shared_residues'], ['MET793'])
+        self.assertEqual(sorted(r['residues_only_first']), ['LEU718', 'THR790'])
+        self.assertEqual(r['residues_only_second'], ['LYS745'])
+
+    def test_the_union_order_is_reported(self):
+        """Without the order the bit string cannot be read back."""
+        r = tc.compare_poses(self.A, self.B)
+        self.assertEqual(r['residue_order'],
+                         ['MET793', 'LEU718', 'THR790', 'LYS745'])
+
+    def test_nothing_to_compare_is_refused(self):
+        for bad in ([], 'MET793', None):
+            with self.assertRaises(tc.ToolError):
+                tc.compare_poses(bad, self.B)
+
+    def test_it_does_not_claim_which_pose_is_right(self):
+        r = tc.compare_poses(self.A, self.B)
+        self.assertIn('does not say which pose is right', r['basis'])
+
+
 if __name__ == '__main__':
     unittest.main(verbosity=2)
